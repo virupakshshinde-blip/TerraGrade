@@ -1,4 +1,5 @@
 import { Grid, Pt } from './grid';
+import { units, YD3, type UnitSystem } from './units';
 
 export interface Haul {
   cut: number; // m³ to dig
@@ -75,4 +76,67 @@ export function haulCost(h: Haul, r: HaulRates) {
   const extra = Math.max(0, h.distance - 100) / 100;
   const unit = r.perM3 + r.per100m * extra;
   return { unit, total: unit * h.cut, hours: r.m3PerHour > 0 ? h.cut / r.m3PerHour : NaN };
+}
+
+// ---- units for haul rates
+// Rates are always kept in metric (per m³, per 100 m, m³/hour). The units only change how they are typed and shown.
+
+/** Units for the haul cost inputs: 'auto' follows the app's display units (what saves made before this choice existed get). */
+export type HaulUnits = 'auto' | UnitSystem;
+
+export interface HaulSettings extends HaulRates {
+  units: HaulUnits;
+  currency: string;
+}
+
+export const HAUL_CURRENCIES = ['$', '₹', '€', '£'] as const;
+export const DEFAULT_HAUL: HaulSettings = { units: 'auto', currency: '$', perM3: 2.5, per100m: 0.6, m3PerHour: 120 };
+
+/** The unit system the haul inputs and result use. */
+export const haulSystem = (u: HaulUnits, display: UnitSystem): UnitSystem => (u === 'auto' ? display : u);
+
+/** Haul settings read back from a save or file, or undefined if missing or not valid (storage can be edited). */
+export function validHaulSettings(x: unknown): HaulSettings | undefined {
+  const q = x as HaulSettings;
+  if (!q || typeof q !== 'object') return undefined;
+  if (q.units !== 'auto' && q.units !== 'us' && q.units !== 'metric') return undefined;
+  if (!(HAUL_CURRENCIES as readonly string[]).includes(q.currency)) return undefined;
+  const ok = (v: unknown, min: number) => typeof v === 'number' && Number.isFinite(v) && v >= min && v < 1e9;
+  if (!ok(q.perM3, 0) || !ok(q.per100m, 0) || !ok(q.m3PerHour, 1e-6)) return undefined;
+  return { units: q.units, currency: q.currency, perM3: q.perM3, per100m: q.per100m, m3PerHour: q.m3PerHour };
+}
+
+export interface HaulField {
+  key: keyof HaulRates;
+  label: string;
+  min: number;
+  step: number;
+  /** Stored metric value to the number shown in the box. */
+  show: (metric: number) => number;
+  /** Number typed in the box to the stored metric value. */
+  store: (typed: number) => number;
+}
+
+/** The haul rate inputs for a unit system, with their conversions to and from the stored metric values. */
+export function haulFields(sys: UnitSystem): HaulField[] {
+  if (sys === 'us')
+    return [
+      { key: 'm3PerHour', label: 'Machine yd³/hour', min: 1, step: 1, show: (v) => Math.round(v / YD3), store: (t) => Math.max(1, t) * YD3 },
+      { key: 'perM3', label: 'Cost per yd³ (first 328 ft)', min: 0, step: 0.05, show: (v) => +(v * YD3).toFixed(2), store: (t) => Math.max(0, t) / YD3 },
+      { key: 'per100m', label: 'Extra per yd³ per 328 ft', min: 0, step: 0.05, show: (v) => +(v * YD3).toFixed(2), store: (t) => Math.max(0, t) / YD3 },
+    ];
+  return [
+    { key: 'm3PerHour', label: 'Machine m³/hour', min: 1, step: 1, show: (v) => Math.round(v), store: (t) => Math.max(1, t) },
+    { key: 'perM3', label: 'Cost per m³ (first 100 m)', min: 0, step: 0.1, show: (v) => +v.toFixed(2), store: (t) => Math.max(0, t) },
+    { key: 'per100m', label: 'Extra per m³ per 100 m', min: 0, step: 0.1, show: (v) => +v.toFixed(2), store: (t) => Math.max(0, t) },
+  ];
+}
+
+/** One line on the haul result, in the haul units, for the panel, the report and the summary export. */
+export function haulText(h: Haul, s: HaulSettings, display: UnitSystem): string {
+  const U = units(haulSystem(s.units, display));
+  const c = haulCost(h, s);
+  const n0 = (v: number) => Math.round(v).toLocaleString('en-US');
+  const unit = c.unit * (U.sys === 'us' ? YD3 : 1);
+  return `${U.vol(h.cut)} ${U.volUnit} moved an average ${U.dist(h.distance)}; about ${s.currency}${n0(c.total)} at ${s.currency}${unit.toFixed(2)}/${U.volUnit}${Number.isFinite(c.hours) ? `, ${n0(c.hours)} machine hours` : ''}`;
 }
