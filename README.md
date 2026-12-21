@@ -51,7 +51,7 @@ Node 20+ is fine. No accounts, keys or paid services.
 | Tile drainage | Draw a main; laterals at your spacing to the field edge, inverts at set depth but never flatter than the minimum grade, main sized with Manning's equation for the drainage coefficient, length by size, cost from an editable price list, GeoJSON |
 | Soil | Topsoil texture from ISRIC SoilGrids 2.0 (worldwide) or picked by hand; suggested cut/fill ratio |
 | Haul and cost | Block-matched haul distance, cost from your rates, machine hours |
-| Machine export | LandXML 1.2 TIN, ESRI ASCII grids (design, cut/fill), laser setup sheet per section |
+| Machine export | LandXML 1.2 TIN, ESRI ASCII grids (design, cut/fill), laser setup sheet per section, and Trimble Field Level survey files (design or existing ground: master benchmark with lat/long, boundary, points in a local true-north frame) that WM-Form, Farm Works Surface and OptiSurface turn into a display .gps file. Field Level survey files from the display also load as a survey |
 | Export | Cut sheet PDF, stake CSV, cell CSV, GeoJSON boundary with volumes |
 
 ## Layout
@@ -67,7 +67,7 @@ tests/         vitest unit tests
 
 - Sections are separate planes, so steps between them are possible (useful for terraced fields; check the step figure otherwise).
 - Live lidar covers the US and Canada. European national lidar services are not wired in yet; Europe uses the worldwide terrain model for now. HRDEM flight dates are not read.
-- Brand machine formats (for example Trimble .gps or Topcon .tp3) are closed; load the LandXML into the maker's office software to convert.
+- Brand machine formats (for example Trimble .gps or Topcon .tp3) are closed. For Trimble, export the Field Level survey file and convert it to .gps in WM-Form, Farm Works Surface or OptiSurface; for others, load the LandXML into the maker's office software.
 - Soil comes from a 250 m global map and the shrink ratios are rules of thumb. Haul rates are examples; enter your own.
 - The rain model runs on a grid of at most 240 cells on the long side, so small ditches are smoothed out.
 - Tile layouts use today's ground and one main; prices are examples.

@@ -23,6 +23,7 @@ import { connectReceiver, receiverSupport, ReceiverLink, Transport } from './cor
 import { haulEstimate, haulText as haulLine, haulFields, haulSystem, validHaulSettings, DEFAULT_HAUL, HAUL_CURRENCIES, type HaulSettings, type HaulUnits } from './core/haul';
 import { fetchSoil, textureClass, suggestedRatio, Texture, TEXTURE_CLASSES } from './core/soil';
 import { asciiGrid, landXml, laserSheet } from './core/machine';
+import { fieldLevelSurvey, isFieldLevelSurvey, parseFieldLevelSurvey } from './core/trimble';
 import { optimiseSurface, OptOptions } from './core/optimise';
 import { designDxf } from './core/dxf';
 import { designShapefiles } from './core/shp';
@@ -900,7 +901,10 @@ export default function App() {
   async function readSurveyFile(f: File, useAsSurface: boolean) {
     if (f.size > MAX_SURVEY_BYTES) { setMsg(`That file is ${(f.size / 1048576).toFixed(0)} MB; survey files over ${MAX_SURVEY_BYTES / 1048576} MB are not read.`); return; }
     const text = await f.text();
-    const parsed = parseSurveyCsv(text, surveyFt ? 0.3048 : 1);
+    // Trimble Field Level survey (local true-north metres from a lat/long benchmark): read as lon/lat, always metres
+    const parsed = isFieldLevelSurvey(text)
+      ? { points: parseFieldLevelSurvey(text).points.map((p) => ({ x: p.lon, y: p.lat, z: p.z })), geographic: true, skipped: 0 }
+      : parseSurveyCsv(text, surveyFt ? 0.3048 : 1);
     if (parsed.points.length < 3) { setMsg('No x,y,z rows found in that file.'); return; }
     if (parsed.points.length > MAX_SURVEY_POINTS) { setMsg(`That file has ${fmt(parsed.points.length)} points; TerraGrade reads up to ${fmt(MAX_SURVEY_POINTS)}. Thin it first.`); return; }
     let zone = ds.zone;
@@ -1015,6 +1019,17 @@ export default function App() {
       save(`${fileBase}-shapefiles.zip`, new Blob([r.zip as BlobPart], { type: 'application/zip' }));
       setMsg(`Shapefiles: ${fmt(r.points)} design points (existing, design and cut in metres) and the boundary, zipped.`);
     } catch (e) { setMsg(`Could not write the shapefiles (${(e as Error).message}).`); }
+  }
+  function exportFieldLevel(surface: Float32Array, kind: 'design' | 'existing') {
+    if (!mask) return;
+    try {
+      const step = Math.max(1, Math.round(Math.max(tinStep, 5 / g.cell)));
+      const north = !(ds.epsg > 32700 && ds.epsg <= 32760);
+      const r = fieldLevelSurvey(g, surface, mask, boundary, step, (x, y) => utmToLonLat(x, y, ds.zone, north) as Pt);
+      save(`${fileBase}-${kind}-fieldlevel.txt`, r.text);
+      const b = r.benchmark;
+      setMsg(`Field Level ${kind === 'design' ? 'design' : 'existing ground'}: ${fmt(r.points)} points, ${fmt(r.boundaryPoints)} on the boundary. Master benchmark at ${b.lat.toFixed(7)}, ${b.lon.toFixed(7)}, ${U.elev(b.z)}.`);
+    } catch (e) { setMsg(`Could not write the Field Level file (${(e as Error).message}).`); }
   }
   async function exportDrainReport() {
     if (!design || !mask) return;
@@ -1365,6 +1380,7 @@ export default function App() {
                               <button disabled={!design} onClick={() => { if (design) { const r = landXml(g, design.surface, tinStep, ds.epsg); save(`${fileBase}-design.xml`, r.xml, 'application/xml'); setMsg(`LandXML: ${fmt(r.points)} points, ${fmt(r.faces)} triangles.`); } }}>LandXML</button>
                               <button disabled={!design} onClick={exportDxf}>DXF</button>
                               <button disabled={!design} onClick={exportShp}>SHP</button>
+                              <button disabled={!design || !mask} title="Trimble Field Level survey file of the design, for WM-Form, Farm Works Surface or OptiSurface to turn into a .gps" onClick={() => design && exportFieldLevel(design.surface, 'design')}>Trimble</button>
                             </span></div>
                           {designRes.err && <p className="small warn">{designRes.err}</p>}
                           <button className="more" aria-expanded={progOpen} onClick={() => setProgOpen(!progOpen)}>{progOpen ? '▾' : '▸'} Progress check (after work){prog.result ? ` · ${Number.isFinite(prog.result.stats.pctAll) ? Math.round(prog.result.stats.pctAll * 100) : '—'}% done` : ''}</button>
@@ -1470,7 +1486,12 @@ export default function App() {
                 <button disabled={!design} onClick={exportDxf}>Design DXF</button>
                 <button disabled={!design} onClick={exportShp}>Shapefiles (.zip)</button>
               </div>
-              <p className="muted small">Trimble Field Level II .gps files use a closed format with no public spec, so TerraGrade does not write them. Load the LandXML or DXF into Trimble Business Center or WM-Form and send it to the display from there.</p>
+              <p className="small"><b>For Trimble Field Level</b></p>
+              <div className="row wrap">
+                <button disabled={!design || !mask} onClick={() => design && exportFieldLevel(design.surface, 'design')}>Design (Field Level .txt)</button>
+                <button disabled={!mask} onClick={() => exportFieldLevel(g.z, 'existing')}>Existing ground (Field Level .txt)</button>
+              </div>
+              <p className="muted small">These use the survey file layout Trimble Field Level displays write (master benchmark, boundary, points in a true-north frame). WM-Form, Farm Works Surface and OptiSurface read it and write the display's .gps design file, which is a closed format TerraGrade cannot write itself. Put the master benchmark at the spot named in the export message and rebench to it on the display.</p>
               <p className="muted small">LandXML loads into Trimble, Topcon, Leica and most CAD tools (set the project to EPSG:{ds.epsg}). Grids are positive for cut.</p>
             </div>
           ))}
