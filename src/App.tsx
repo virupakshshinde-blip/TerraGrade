@@ -20,7 +20,7 @@ import { stakeGrid, stakesCsv } from './core/stakes';
 import { averageFix, compass, findStake, shotsCsv, Fix, Shot } from './core/fieldMode';
 import { FIX_LABEL, GnssFix, receiverGround } from './core/nmea';
 import { connectReceiver, receiverSupport, ReceiverLink, Transport } from './core/receiver';
-import { haulEstimate, haulCost } from './core/haul';
+import { haulEstimate, haulText as haulLine, haulFields, haulSystem, validHaulSettings, DEFAULT_HAUL, HAUL_CURRENCIES, type HaulSettings, type HaulUnits } from './core/haul';
 import { fetchSoil, textureClass, suggestedRatio, Texture, TEXTURE_CLASSES } from './core/soil';
 import { asciiGrid, landXml, laserSheet } from './core/machine';
 import { fieldLevelSurvey, isFieldLevelSurvey, parseFieldLevelSurvey } from './core/trimble';
@@ -91,7 +91,6 @@ const fmt = (v: number) => Math.round(v).toLocaleString('en-US');
 /** Contour intervals offered, in metres: tenths of a foot in US units, round centimetres in metric. */
 const CONTOUR_US = [0.1, 0.2, 0.25, 0.5, 1].map((f) => +(f * 0.3048).toFixed(5));
 const CONTOUR_M = [0.03, 0.05, 0.1, 0.2, 0.5];
-const YD3 = 0.764554858; // m³ in a cubic yard
 const nearest = (list: number[], v: number) => list.reduce((b, x) => (Math.abs(x - v) < Math.abs(b - v) ? x : b), list[0]);
 
 /** Save a file with a normal browser download. */
@@ -175,10 +174,18 @@ export default function App() {
   const [soil, setSoil] = useState<Texture | null>(null);
   const [soilClass, setSoilClass] = useState<string>('');
   const [soilBusy, setSoilBusy] = useState(false);
-  const [currency, setCurrency] = useState('$');
-  const [perM3, setPerM3] = useState(2.5);
-  const [per100m, setPer100m] = useState(0.6);
-  const [m3PerHour, setM3PerHour] = useState(120);
+  const [currency, setCurrency] = useState(DEFAULT_HAUL.currency);
+  const [perM3, setPerM3] = useState(DEFAULT_HAUL.perM3);
+  const [per100m, setPer100m] = useState(DEFAULT_HAUL.per100m);
+  const [m3PerHour, setM3PerHour] = useState(DEFAULT_HAUL.m3PerHour);
+  const [haulUnits, setHaulUnits] = useState<HaulUnits>(DEFAULT_HAUL.units);
+  const haulSettings: HaulSettings = { units: haulUnits, currency, perM3, per100m, m3PerHour };
+  /** Haul units, currency and rates from a saved job. A save from before haul settings were kept has none: its rates stay as they are and the units follow the display units, as they did then. */
+  const applyHaul = (h: HaulSettings | undefined) => {
+    const v = validHaulSettings(h);
+    if (!v) { setHaulUnits('auto'); return; }
+    setHaulUnits(v.units); setCurrency(v.currency); setPerM3(v.perM3); setPer100m(v.per100m); setM3PerHour(v.m3PerHour);
+  };
   const [tinStep, setTinStep] = useState(5);
   const [query, setQuery] = useState('');
   const [goto, setGoto] = useState<{ lat: number; lon: number; z: number; key: number; bbox?: [number, number, number, number]; pad?: { tl: [number, number]; br: [number, number] } } | null>(null);
@@ -473,7 +480,6 @@ export default function App() {
   }, [pond, g, pondLine]);
   const acft = (m3: number) => (U.sys === 'us' ? `${(m3 / 1233.48).toFixed(1)} acre-ft` : `${fmt(m3)} m³`);
   const haul = useMemo(() => (design && mask ? haulEstimate(g, mask, design.surface) : null), [g, mask, design]);
-  const cost = haul ? haulCost(haul, { perM3, per100m, m3PerHour }) : null;
   const soilName = soilClass || (soil ? textureClass(soil) : '');
   const cfRange = useMemo(() => (design ? Math.max(0.05, Math.min(0.6, Math.max(design.work.maxCut, design.work.maxFill) * 0.8)) : 0.3), [design]);
   const editCells = useMemo(() => edits.map((e) => ({ kind: e.kind, depth: e.kind === 'ditch' ? 0.6 : 0.9, pts: e.pts.map(([x, y]) => [(x - g.x0) / g.cell - 0.5, (g.yTop - y) / g.cell - 0.5] as [number, number]) })), [edits, g]);
@@ -552,7 +558,8 @@ export default function App() {
   const centreLL = centre ? toLonLat(centre) : null;
   const lidarText = ds.source === 'survey' ? 'Survey points (no lidar)' : ds.source === 'upload' ? 'Your own elevation file' : ds.lidar ? `${ds.lidar.project}, ${ds.lidar.quality}${ds.lidar.collectEnd ? `, flown ${ds.lidar.collectStart} to ${ds.lidar.collectEnd}` : ''}` : 'Unknown';
   const money = (v: number) => `${currency}${fmt(v)}`;
-  const haulText = haul && cost ? `${U.vol(haul.cut)} ${U.volUnit} moved an average ${U.dist(haul.distance)}; about ${money(cost.total)} at ${currency}${(cost.unit * (U.sys === 'us' ? 0.764554858 : 1)).toFixed(2)}/${U.volUnit}${Number.isFinite(cost.hours) ? `, ${fmt(cost.hours)} machine hours` : ''}` : '';
+  const haulSys = haulSystem(haulUnits, unitSys);
+  const haulText = haul ? haulLine(haul, haulSettings, unitSys) : '';
   const soilText = soilName ? `${soilName}${soil && !soilClass ? ` (SoilGrids 0-30 cm: clay ${soil.clay.toFixed(0)}%, sand ${soil.sand.toFixed(0)}%, silt ${soil.silt.toFixed(0)}%)` : ''}; suggested ratio ${suggestedRatio(soilName).toFixed(2)}` : '';
 
   const summary: Summary | null = design ? {
@@ -711,7 +718,7 @@ export default function App() {
     return {
       name, savedAt: new Date().toISOString(), source: ds.source === 'sample' ? 'sample' : 'live',
       boundary: boundary.map(toLonLat) as LonLat[], sections: sectionLines.map((l) => l.map(toLonLat) as LonLat[]),
-      ratio, balance, slopeMode, fixE, fixN, units: unitSys, stakeSpacing, summary,
+      ratio, balance, slopeMode, fixE, fixN, units: unitSys, stakeSpacing, summary, haul: haulSettings,
     };
   }
   function saveCurrent(name: string) {
@@ -753,7 +760,7 @@ export default function App() {
   /** Open a field saved for offline use, with no download. */
   function openOffline(f: OfflineField) {
     const pr = f.project;
-    setRatio(pr.ratio); setBalance(pr.balance); setSlopeMode(pr.slopeMode); setFixE(pr.fixE); setFixN(pr.fixN); setUnitSys(pr.units); setStakeSpacing(pr.stakeSpacing);
+    setRatio(pr.ratio); setBalance(pr.balance); setSlopeMode(pr.slopeMode); setFixE(pr.fixE); setFixN(pr.fixN); setUnitSys(pr.units); setStakeSpacing(pr.stakeSpacing); applyHaul(pr.haul);
     setProjectName(f.name);
     setMode('none');
     const b = f.boundary.map(mm);
@@ -775,7 +782,7 @@ export default function App() {
     // a copy saved for offline use opens with no download, as long as it is the same outline
     const off = offline.find((f) => f.name === pr.name && JSON.stringify(f.project.boundary) === JSON.stringify(pr.boundary));
     if (off) { openOffline({ ...off, project: { ...off.project, ...pr } }); return; }
-    setRatio(pr.ratio); setBalance(pr.balance); setSlopeMode(pr.slopeMode); setFixE(pr.fixE); setFixN(pr.fixN); setUnitSys(pr.units); setStakeSpacing(pr.stakeSpacing);
+    setRatio(pr.ratio); setBalance(pr.balance); setSlopeMode(pr.slopeMode); setFixE(pr.fixE); setFixN(pr.fixN); setUnitSys(pr.units); setStakeSpacing(pr.stakeSpacing); applyHaul(pr.haul);
     setProjectName(pr.name);
     const ok = await useRing(pr.boundary, pr.name);
     if (ok) {
@@ -814,7 +821,7 @@ export default function App() {
 
   async function openJob(j: Job) {
     setStakeOn(false); setPinned(null);
-    setRatio(j.ratio); setBalance(j.balance); setSlopeMode(j.slopeMode); setFixE(j.fixE); setFixN(j.fixN); setUnitSys(j.units); setStakeSpacing(j.stakeSpacing);
+    setRatio(j.ratio); setBalance(j.balance); setSlopeMode(j.slopeMode); setFixE(j.fixE); setFixN(j.fixN); setUnitSys(j.units); setStakeSpacing(j.stakeSpacing); applyHaul(j.haul);
     setDesignKind(j.design); setStrips(j.strips); setStripAxis(j.stripAxis);
     if (j.opt) { setOptMinPct(j.opt.minPct); setOptMaxPct(j.opt.maxPct); setOptDetail(j.opt.detail); setOptOutlet(j.opt.outlet); }
     setProjectName(j.name); setJob(j); setFieldTab('cutfill');
@@ -1413,19 +1420,18 @@ export default function App() {
               {soilName && <p className="small">Suggested cut/fill ratio for {soilName.toLowerCase()}: <b>{suggestedRatio(soilName).toFixed(2)}</b>. <button className="link" onClick={() => setRatio(suggestedRatio(soilName))}>Use it</button></p>}
               <hr />
               <div className="row wrap">
-                <label>Currency <select value={currency} onChange={(e) => setCurrency(e.target.value)}>{['$', '₹', '€', '£'].map((c) => <option key={c}>{c}</option>)}</select></label>
-                {U.sys === 'us' ? (<>
-                  <label>Machine yd³/hour <input type="number" min={1} value={Math.round(m3PerHour / YD3)} onChange={(e) => setM3PerHour(Math.max(1, +e.target.value) * YD3)} /></label>
-                  <label>Cost per yd³ (first 328 ft) <input type="number" min={0} step={0.05} value={+(perM3 * YD3).toFixed(2)} onChange={(e) => setPerM3(Math.max(0, +e.target.value) / YD3)} /></label>
-                  <label>Extra per yd³ per 328 ft <input type="number" min={0} step={0.05} value={+(per100m * YD3).toFixed(2)} onChange={(e) => setPer100m(Math.max(0, +e.target.value) / YD3)} /></label>
-                </>) : (<>
-                  <label>Machine m³/hour <input type="number" min={1} value={Math.round(m3PerHour)} onChange={(e) => setM3PerHour(Math.max(1, +e.target.value))} /></label>
-                  <label>Cost per m³ (first 100 m) <input type="number" min={0} step={0.1} value={+perM3.toFixed(2)} onChange={(e) => setPerM3(Math.max(0, +e.target.value))} /></label>
-                  <label>Extra per m³ per 100 m <input type="number" min={0} step={0.1} value={+per100m.toFixed(2)} onChange={(e) => setPer100m(Math.max(0, +e.target.value))} /></label>
-                </>)}
+                <label>Currency <select value={currency} onChange={(e) => setCurrency(e.target.value)}>{HAUL_CURRENCIES.map((c) => <option key={c}>{c}</option>)}</select></label>
+                <label>Units <select value={haulUnits} onChange={(e) => setHaulUnits(e.target.value as HaulUnits)}>
+                  <option value="auto">Same as map ({unitSys === 'us' ? 'imperial' : 'metric'})</option>
+                  <option value="us">Imperial (yd³, ft)</option>
+                  <option value="metric">Metric (m³, m)</option>
+                </select></label>
+                {haulFields(haulSys).map((f) => (
+                  <label key={f.key}>{f.label} <input type="number" min={f.min} step={f.step} value={f.show(haulSettings[f.key])} onChange={(e) => { const v = f.store(+e.target.value); (f.key === 'perM3' ? setPerM3 : f.key === 'per100m' ? setPer100m : setM3PerHour)(v); }} /></label>
+                ))}
               </div>
               {haulText && <p className="small">{haulText}.</p>}
-              <p className="muted small">Rates are examples; enter your contractor's. Haul distance matches each {U.sys === 'us' ? '66 ft' : '20 m'} block of cut to the nearest fill.</p>
+              <p className="muted small">Rates are examples; enter your contractor's. Haul distance matches each {haulSys === 'us' ? '66 ft' : '20 m'} block of cut to the nearest fill.</p>
             </div>
           ))}
           {P('survey', 'Survey points', (
