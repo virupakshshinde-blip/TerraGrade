@@ -54,6 +54,11 @@ import { fieldSnapshot } from './ui/snapshot';
 import { ProgressPanel, useProgressCheck, STATUS_COLOR } from './ui/ProgressPanel';
 import { progressPdf } from './ui/progressReport';
 import { averageHeight } from './core/progress';
+
+/** Narrow screens, and phones held sideways (wide but short): the side panel would cover the map, so tools that need
+ *  the map (field mode, farm view) fold it away. Keep the queries in step with the phone rules in styles.css. */
+const PHONE_QUERY = '(max-width: 820px), (max-height: 520px)';
+const isPhone = () => (typeof window.matchMedia === 'function' ? window.matchMedia(PHONE_QUERY).matches : window.innerWidth <= 820);
 const NO_EDGES: never[] = [];
 const NO_CHECKS: never[] = [];
 
@@ -256,7 +261,17 @@ export default function App() {
     fixes.current = []; heights.current = []; phoneFix.current = null;
     if (!stakeOn) { setGps(null); setGpsErr(''); return; }
     if (!navigator.geolocation) { setGpsErr('This browser has no GPS access.'); return; }
-    try { (navigator as Navigator & { wakeLock?: { request(t: string): Promise<unknown> } }).wakeLock?.request('screen').catch(() => {}); } catch { /* optional */ }
+    // keep the screen on while staking. The browser drops the lock whenever the app goes to the background (lock
+    // button, a call, switching apps), so take it again each time the app comes back, and let it go on Stop.
+    type Lock = { released: boolean; release(): Promise<void> };
+    const wl = (navigator as Navigator & { wakeLock?: { request(t: 'screen'): Promise<Lock> } }).wakeLock;
+    let lock: Lock | null = null, stopped = false;
+    const takeLock = () => {
+      if (!wl || document.visibilityState !== 'visible' || (lock && !lock.released)) return;
+      wl.request('screen').then((l) => { if (stopped) l.release().catch(() => {}); else lock = l; }, () => { /* low battery mode etc.: optional */ });
+    };
+    takeLock();
+    document.addEventListener('visibilitychange', takeLock);
     const id = navigator.geolocation.watchPosition(
       (p) => {
         setGpsErr('');
@@ -270,7 +285,7 @@ export default function App() {
       },
       (e) => setGpsErr(e.code === 1 ? 'Location is blocked. Allow location for this site in your browser settings.' : 'Waiting for a GPS fix…'),
       { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
-    return () => navigator.geolocation.clearWatch(id);
+    return () => { navigator.geolocation.clearWatch(id); stopped = true; document.removeEventListener('visibilitychange', takeLock); lock?.release().catch(() => {}); };
   }, [stakeOn]);
   const zoneRef = useRef(ds.zone); zoneRef.current = ds.zone;
   // ---- external GNSS / RTK receiver (Bluetooth or USB, NMEA) ----
@@ -834,7 +849,7 @@ export default function App() {
     const z = utmZoneFor(j.boundary[0][0]);
     setSectionLines(j.sections.map((l) => l.map(([x, y]) => mm(lonLatToUtm(x, y, z)))));
     setPinned({ zone: j.pin?.zone ?? ds.zone, planes: j.pin?.planes ?? [], armed: true });
-    if (window.innerWidth < 820) setCollapsed(true);
+    if (isPhone()) setCollapsed(true);
     setStakeOn(true);
     setMsg(`Opened ${j.name} in field mode.`);
   }
@@ -1181,7 +1196,7 @@ export default function App() {
             <i />
             <button className={mode === 'boundary' ? 'on' : ''} title="Draw field area" aria-label="Draw field area" onClick={() => { setCollapsed(false); setBoundary([]); setSectionLines([]); setMode('boundary'); setMsg(''); }}>⬚</button>
             <button className={mode === 'profile' ? 'on' : ''} title="Draw elevation profile" aria-label="Draw elevation profile" onClick={() => { addingProfile.current = false; setProfileLine([]); setMode(mode === 'profile' ? 'none' : 'profile'); }}>⟋</button>
-            <button className={farmOpen ? 'on' : ''} title="Farm view: all saved fields" aria-label="Farm view" aria-pressed={farmOpen} onClick={() => { if (!farmOpen) { if (window.innerWidth <= 820) setCollapsed(true); fitFarm(); } setFarmOpen(!farmOpen); }}>⊞</button>
+            <button className={farmOpen ? 'on' : ''} title="Farm view: all saved fields" aria-label="Farm view" aria-pressed={farmOpen} onClick={() => { if (!farmOpen) { if (isPhone()) setCollapsed(true); fitFarm(); } setFarmOpen(!farmOpen); }}>⊞</button>
             <i />
             {([['cutfill', '◩', 'Cut / fill'], ['drainage', '≋', 'Drainage'], ['levees', '⌇', 'Levees'], ['pond', '◍', 'Pond'], ['tile', '▦', 'Tile']] as const).map(([t, ic, name]) => (
               <button key={t} disabled={!closed} className={closed && fieldTab === t ? 'on' : ''} title={closed ? name : `${name} (draw a field first)`} aria-label={name} onClick={() => { goTab(t); setCollapsed(false); }}>{ic}</button>
@@ -1313,7 +1328,7 @@ export default function App() {
 
                       {fieldTab === 'cutfill' && (
                         <div className="tabbody">
-                          <button className={stakeOn ? 'primary wide' : 'wide'} onClick={() => { if (!stakeOn && window.innerWidth < 820) setCollapsed(true); setStakeOn(!stakeOn); }}>{stakeOn ? '■ Stop stake-out' : '📍 Stake out with GPS'}</button>
+                          <button className={stakeOn ? 'primary wide' : 'wide'} onClick={() => { if (!stakeOn && isPhone()) setCollapsed(true); setStakeOn(!stakeOn); }}>{stakeOn ? '■ Stop stake-out' : '📍 Stake out with GPS'}</button>
                           <button className="wide" disabled={!design} title="A link that opens this design in field mode on the operator's phone" onClick={shareJob}>🔗 Share job link</button>
                           <div className="seg2 wide" role="radiogroup" aria-label="Design type">
                             <button className={designKind === 'plane' ? 'on' : ''} onClick={() => setDesignKind('plane')}>Plane</button>
@@ -1830,7 +1845,7 @@ export default function App() {
             </div>
           )}
           <div className="br-stack">
-            {fieldOk && design && !stakeOn && <button className="primary field-go" onClick={() => { if (window.innerWidth < 820) setCollapsed(true); setStakeOn(true); }}>📍 Field mode</button>}
+            {fieldOk && design && !stakeOn && <button className="primary field-go" onClick={() => { if (isPhone()) setCollapsed(true); setStakeOn(true); }}>📍 Field mode</button>}
             {!online && <div className="flown warn-pill" title={offline.length ? 'Saved fields open from the Projects panel. New fields and live lidar need signal.' : 'No fields are saved for offline use. Save one from the Projects panel when you have signal.'}>Offline{offline.length ? ` · ${offline.length} saved field${offline.length > 1 ? 's' : ''}` : ''}</div>}
             <div className="unit-tog"><button className={unitSys === 'us' ? 'on' : ''} onClick={() => setUnitSys('us')}>Imperial</button><button className={unitSys === 'metric' ? 'on' : ''} onClick={() => setUnitSys('metric')}>Metric</button></div>
             {fieldOk && !busy && flownText && <div className="flown">Lidar flown <b>{flownText}</b> · {ds.lidar?.quality}</div>}
