@@ -49,9 +49,11 @@ import { lidarRange, lidarAt, loadLidarAlong } from './ui/lidarLayer';
 import { View3D } from './ui/View3D';
 import { Layer, renderImage, Rendering, RENDERINGS, renderingLayer, shadeArray, Sun, DEFAULT_SUN } from './ui/render';
 
-type FieldTab = 'drainage' | 'cutfill' | 'levees' | 'pond' | 'tile';
+type FieldTab = 'drainage' | 'cutfill' | 'levees' | 'pond' | 'tile' | 'flood';
 import { fieldSnapshot } from './ui/snapshot';
 import { ProgressPanel, useProgressCheck, STATUS_COLOR } from './ui/ProgressPanel';
+import { FloodPanel, useFlood } from './ui/FloodPanel';
+import { floodGeoJson } from './core/flood';
 import { progressPdf } from './ui/progressReport';
 import { averageHeight } from './core/progress';
 
@@ -395,7 +397,7 @@ export default function App() {
   const zs = useMemo(() => stats(g.z, mask && maskCount ? mask : undefined), [g, mask, maskCount]);
   const toLonLat = (p: Pt) => utmToLonLat(p[0], p[1], ds.zone) as Pt;
   const lo = range ? range[0] : zs.min, hi = range ? range[1] : zs.max;
-  const layer: Layer = fieldTab === 'cutfill' ? 'cutfill' : fieldTab === 'drainage' && watershedOn ? 'watershed' : fieldTab === 'drainage' ? 'ponding' : fieldTab === 'tile' ? 'wet' : renderingLayer(rendering);
+  const layer: Layer = fieldTab === 'flood' ? 'flood' : fieldTab === 'cutfill' ? 'cutfill' : fieldTab === 'drainage' && watershedOn ? 'watershed' : fieldTab === 'drainage' ? 'ponding' : fieldTab === 'tile' ? 'wet' : renderingLayer(rendering);
 
   const zoneInfo = useMemo(() => {
     if (!mask || maskCount < 10) return null;
@@ -500,6 +502,8 @@ export default function App() {
   const editCells = useMemo(() => edits.map((e) => ({ kind: e.kind, depth: e.kind === 'ditch' ? 0.6 : 0.9, pts: e.pts.map(([x, y]) => [(x - g.x0) / g.cell - 0.5, (g.yTop - y) / g.cell - 0.5] as [number, number]) })), [edits, g]);
   const zDrain = useMemo(() => (editCells.length ? applyEdits(g.z, g.w, g.h, editCells) : g.z), [g, editCells]);
   const drainage = useMemo(() => analyseDrainage(zDrain, g.w, g.h, g.cell, 0.03, mask ?? undefined), [zDrain, g, mask]);
+  const fl = useFlood(g, mask, ds.zone, ds.key, drainage.depth);
+  const [floodBusy, setFloodBusy] = useState(false);
   const sheds = useMemo(() => (watershedOn ? watersheds(drainage.dir, g.w, g.h, mask) : null), [watershedOn, drainage, g, mask]);
   const outlets = useMemo(() => (mask ? fieldOutlets(drainage, mask, g.w, g.h, g.cell) : []), [drainage, mask, g]);
   const flowStats = useMemo(() => {
@@ -1031,6 +1035,24 @@ export default function App() {
       setMsg(`Field Level ${kind === 'design' ? 'design' : 'existing ground'}: ${fmt(r.points)} points, ${fmt(r.boundaryPoints)} on the boundary. Master benchmark at ${b.lat.toFixed(7)}, ${b.lon.toFixed(7)}, ${U.elev(b.z)}.`);
     } catch (e) { setMsg(`Could not write the Field Level file (${(e as Error).message}).`); }
   }
+  async function exportFloodReport() {
+    if (!fl.result || !fl.stats || !fl.floodRow || !mask) return;
+    setFloodBusy(true);
+    try {
+      const { floodReportPdf } = await import('./ui/floodReport');
+      const blob = await floodReportPdf({
+        g, mask, result: fl.result, stats: fl.stats, flood: fl.floodRow.scene, dry: fl.dryRow?.scene ?? null, rise: fl.rise,
+        fieldName: projectName || ds.name, location: centreLL ? `${centreLL[1].toFixed(5)}, ${centreLL[0].toFixed(5)}` : '', units: U,
+      });
+      await save(`${fileBase}-flood-${fl.floodRow.scene.date}.pdf`, blob, 'application/pdf');
+    } catch (e) { setMsg(`Could not make the flood report (${(e as Error).message}).`); }
+    setFloodBusy(false);
+  }
+  function exportFloodGeoJson() {
+    if (!fl.result || !fl.floodRow || !mask) return;
+    const meta = { flood_picture: fl.floodRow.scene.id, flood_date: fl.floodRow.scene.date, dry_picture: fl.dryRow?.scene.id ?? '', rise_m: fl.rise, source: 'Copernicus Sentinel-2 L2A' };
+    save(`${fileBase}-flood-${fl.floodRow.scene.date}.geojson`, floodGeoJson(g, mask, fl.result, toLonLat, meta), 'application/geo+json');
+  }
   async function exportDrainReport() {
     if (!design || !mask) return;
     setDrainBusy('Starting…');
@@ -1154,6 +1176,7 @@ export default function App() {
             tileMain={[]} tileRuns={tile?.runs ?? []} tileOutlets={tile ? tile.outlets?.map((o) => o.pt) ?? [tile.outlet] : []} onTileMain={() => setMode('none')}
             tileArrows={tile?.arrows ?? []} tileNoTile={fieldTab === 'tile' && tilePattern === 'custom' ? tileEdits.noTile ?? [] : []}
             gps={gps}
+            flood={fieldTab === 'flood' ? fl.result?.cls ?? null : null} floodDepth={fieldTab === 'flood' ? fl.result?.depth ?? null : null}
             dryT={fieldTab === 'tile' && drying ? (rainTile ? drying.t : noTileDry) : null} wetHour={rainHour}
             tileEditing={fieldTab === 'tile' && tileEditing} onTileTool={setMode} tileUndoable={tileHist.length > 0}
             onTileUndo={() => { setTileEdits(tileHist[tileHist.length - 1] ?? {}); setTileHist((h) => h.slice(0, -1)); }}
@@ -1198,7 +1221,7 @@ export default function App() {
             <button className={mode === 'profile' ? 'on' : ''} title="Draw elevation profile" aria-label="Draw elevation profile" onClick={() => { addingProfile.current = false; setProfileLine([]); setMode(mode === 'profile' ? 'none' : 'profile'); }}>⟋</button>
             <button className={farmOpen ? 'on' : ''} title="Farm view: all saved fields" aria-label="Farm view" aria-pressed={farmOpen} onClick={() => { if (!farmOpen) { if (isPhone()) setCollapsed(true); fitFarm(); } setFarmOpen(!farmOpen); }}>⊞</button>
             <i />
-            {([['cutfill', '◩', 'Cut / fill'], ['drainage', '≋', 'Drainage'], ['levees', '⌇', 'Levees'], ['pond', '◍', 'Pond'], ['tile', '▦', 'Tile']] as const).map(([t, ic, name]) => (
+            {([['cutfill', '◩', 'Cut / fill'], ['drainage', '≋', 'Drainage'], ['levees', '⌇', 'Levees'], ['pond', '◍', 'Pond'], ['tile', '▦', 'Tile'], ['flood', '≈', 'Flood']] as const).map(([t, ic, name]) => (
               <button key={t} disabled={!closed} className={closed && fieldTab === t ? 'on' : ''} title={closed ? name : `${name} (draw a field first)`} aria-label={name} onClick={() => { goTab(t); setCollapsed(false); }}>{ic}</button>
             ))}
             <i />
@@ -1295,10 +1318,12 @@ export default function App() {
                       {coverage < 0.97 && <p className="small warn-text">{Math.round((1 - coverage) * 100)}% of the field has no elevation data (water, or outside the lidar); that part is left out.</p>}
                       {ds.source === 'global' && fallback && <p className="small warn-text">USGS lidar was not used ({friendlyErr(loadFail ? loadFail.err : fallback)}), so this is worldwide terrain. <button className="link" onClick={() => retryLoad(['3dep'])}>Try lidar again</button></p>}
                       <div className="tabs5" role="tablist">
-                        {(['drainage', 'cutfill', 'levees', 'pond', 'tile'] as FieldTab[]).map((t) => (
-                          <button key={t} role="tab" aria-selected={fieldTab === t} className={fieldTab === t ? 'on' : ''} onClick={() => goTab(t)}>{{ drainage: 'Drainage', cutfill: 'Cut / Fill', levees: 'Levees', pond: 'Pond', tile: 'Tile' }[t]}</button>
+                        {(['drainage', 'cutfill', 'levees', 'pond', 'tile', 'flood'] as FieldTab[]).map((t) => (
+                          <button key={t} role="tab" aria-selected={fieldTab === t} className={fieldTab === t ? 'on' : ''} onClick={() => goTab(t)}>{{ drainage: 'Drainage', cutfill: 'Cut / Fill', levees: 'Levees', pond: 'Pond', tile: 'Tile', flood: 'Flood' }[t]}</button>
                         ))}
                       </div>
+
+                      {fieldTab === 'flood' && <FloodPanel fl={fl} U={U} busyPdf={floodBusy} onPdf={exportFloodReport} onGeoJson={exportFloodGeoJson} />}
 
                       {fieldTab === 'drainage' && (
                         <div className="tabbody">
@@ -1906,6 +1931,8 @@ function LegendCard({ layer, rendering, lo, hi, cfRange, U, design, ratio, fall,
       <div className="small">{custom ?? `${fall.pct.toFixed(3)}% toward ${fall.hdg.toFixed(1)}°`} · ratio {ratio.toFixed(2)}</div>
       <div className="small">Contours {U.sys === 'us' ? `${(interval / 0.3048).toFixed(2)} ft` : `${Math.round(interval * 100)} cm`}: <i className="ln w" /> existing <i className="ln o" /> design</div>
     </>);
+  } else if (layer === 'flood') {
+    body = (<><b className="mono">Flood map</b><div className="small lg-keys"><i className="fsq" style={{ background: 'rgb(40,120,235)' }} /> flood (darker = deeper)</div><div className="small lg-keys"><i className="fsq" style={{ background: 'rgb(16,44,120)' }} /> river or pond <i className="fsq" style={{ background: 'rgb(245,165,40)' }} /> would flood <i className="fsq" style={{ background: 'rgb(214,216,220)' }} /> cloud</div></>);
   } else if (layer === 'watershed') {
     body = (<><b className="mono">Watersheds</b><div className="small">{sheds} areas, each coloured by the outlet it drains to</div></>);
   } else if (layer === 'ponding') {

@@ -549,3 +549,22 @@ button.big{min-height:40px}
   .lbar .lbar-grip{height:28px}
   button.icon{min-width:36px;min-height:36px}
 }
+/* Flood tab */
+.flood-step{display:flex;align-items:center;gap:8px;margin-top:4px}
+.flood-step label{margin-left:auto;display:flex;align-items:center;gap:4px}
+.flood-dates{gap:6px}
+.flood-dates input[type=date]{flex:1 1 0;min-width:0;padding:3px 4px;font-size:12px}
+.flood-list{display:flex;flex-direction:column;gap:3px;max-height:190px;overflow:auto}
+.flood-row{display:grid;grid-template-columns:86px 1fr 62px;align-items:center;gap:8px;text-align:left;padding:4px 8px;min-height:28px;font-size:12px;white-space:nowrap}
+.flood-row.on{border-color:var(--blue);background:rgba(47,109,246,.22);color:var(--ink)}
+.flood-row:disabled{opacity:.5}
+.fl-bar{position:relative;height:8px;border-radius:4px;background:#cfd3d8;overflow:hidden}
+.fl-bar i{position:absolute;left:0;top:0;bottom:0}
+.fl-bar i.seen{background:#8fbf6a}
+.fl-bar i.wet{background:#2878eb}
+.flood-stats{display:flex;flex-direction:column;gap:5px;border-top:1px solid var(--ln);padding-top:6px}
+.fsq{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:middle;margin:0 3px 0 6px}
+.tabs5 button{min-width:0}
+.tabs5 button:nth-last-child(6):first-child,.tabs5 button:nth-last-child(6):first-child~button{padding:2px 3px;font-size:11.5px}
+.fl-key i{display:inline-block;width:9px;height:9px;border-radius:2px;vertical-align:middle;margin:0 2px 0 6px}
+.fl-key i.seen{background:#8fbf6a}.fl-key i.cl{background:#cfd3d8}.fl-key i.wet{background:#2878eb}
