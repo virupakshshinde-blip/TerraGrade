@@ -174,8 +174,8 @@ select{max-width:190px}
 .csx-panel.hide{display:none}
 .csx-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--ln)}
 .csx-head .logo{width:24px;height:24px;border-radius:6px;font-size:10px}
-.csx-head b{font-size:15px}
-.csx-head .sq{margin-left:auto}
+.csx-head b{font-size:15px;flex:none}
+.csx-head .lang{flex:none;width:auto;margin-left:auto;padding:3px 4px;font-size:12px;max-width:92px}
 button.icon.sq{width:30px;height:30px;border:1px solid var(--ln);background:var(--panel-2b);color:var(--ink)}
 .csx-scroll{overflow-y:auto;flex:1;padding:4px 12px 10px}
 .sec{border-bottom:1px solid var(--ln);padding:6px 0}
@@ -667,3 +667,14 @@ button.big{min-height:40px}
 .ir-log{list-style:none;margin:6px 0 0;padding:0}
 .ir-log li{display:flex;gap:8px;align-items:center;padding:3px 0;border-top:1px solid var(--ln)}
 .ir-log li span:first-child{flex:1}
+/* longer words than English: tabs go on two rows, and the tagline gives way to the language box */
+html:not([lang=en]) .tabs5{flex-wrap:wrap}
+html:not([lang=en]) .tabs5 button{flex:1 0 auto}
+.csx-head .muted{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+/* Payback calculator */
+.pb-num{display:grid!important;grid-template-columns:1fr 84px 62px;align-items:center;gap:6px;font-size:12.5px}
+.pb-num input{width:100%;min-width:0;text-align:right;color:var(--ink)}
+.pb-num select{grid-column:2/4;min-width:0;width:100%;max-width:none}
+.pb-num em{font-style:normal;font-size:11.5px;color:var(--muted)}
+.pb-crop{display:flex;flex-direction:column;gap:6px;border:1px solid var(--ln);border-radius:7px;padding:7px 8px}
+.pb-crop .grow{min-width:0}

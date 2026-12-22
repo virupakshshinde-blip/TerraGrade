@@ -3,6 +3,7 @@
 // Procedure: "Report on defining modalities of crop loss by wild animal attack and inundation", section 8, pmfby.gov.in.
 import type { Pt } from './grid';
 import { pointInPolygon } from './grid';
+import { tr } from './i18n';
 
 export const REPORT_HOURS = 72;
 /** Shortest time under water for a survey to be considered, days (section 8.2.2). */
@@ -103,11 +104,11 @@ export function metresOff(lon: number, lat: number, ring: Pt[]): number {
 /** What is odd about a photo, in words the farmer can act on; '' when it is fine. */
 export function photoProblem(p: ClaimPhoto, c: Claim): string {
   if (p.kind === 'letter') return '';
-  if (p.lat == null || p.lon == null) return 'No place stored. Turn location on for the camera, or use Take photo here.';
+  if (p.lat == null || p.lon == null) return tr('No place stored. Turn location on for the camera, or use Take photo here.');
   const off = metresOff(p.lon, p.lat, c.boundary);
-  if (off > 100 + (p.acc ?? 0)) return `Taken ${off >= 1000 ? `${(off / 1000).toFixed(1)} km` : `${Math.round(off)} m`} from the field.`;
-  if (!p.at) return 'No time stored.';
-  if (c.since && p.at < c.since) return 'Taken before the water came in.';
+  if (off > 100 + (p.acc ?? 0)) return tr('Taken {0} from the field.', off >= 1000 ? `${(off / 1000).toFixed(1)} km` : `${Math.round(off)} m`);
+  if (!p.at) return tr('No time stored.');
+  if (c.since && p.at < c.since) return tr('Taken before the water came in.');
   return '';
 }
 
@@ -122,7 +123,7 @@ export function steps(c: Claim): Step[] {
   ];
   if (c.cause === 'manmade') out.push({ id: 'letter', done: has('letter'), text: 'Official letter confirming the cause' });
   out.push({ id: 'who', done: !!(c.farmer.trim() && c.survey.trim() && c.policy.trim()), text: 'Name, survey number and policy number' });
-  out.push({ id: 'reported', done: c.reported, text: `Reported in the Crop Insurance App (help: ${HELPLINE})` });
+  out.push({ id: 'reported', done: c.reported, text: 'Reported in the Crop Insurance App (help: {0})' });
   return out;
 }
 
