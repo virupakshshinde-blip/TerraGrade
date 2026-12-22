@@ -1,4 +1,5 @@
-// Flood tab: Sentinel-2 water maps for the field, a dry date vs a flood date, and depth from the field's elevation.
+// Flood tab: Sentinel-2 (camera) or Sentinel-1 (radar) water maps for the field, a dry date vs a flood date, and depth
+// from the field's elevation.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Grid, Pt } from '../core/grid';
 import type { Units } from '../core/units';
@@ -6,9 +7,12 @@ import {
   CLOUD, compare, defaultRanges, floodDepth, FloodResult, floodStats, FloodStats, listScenes, NODATA, readScene,
   sampleToGrid, Scene, WATER, windowBox,
 } from '../core/flood';
+import { listRadar, RadarScene, readRadar } from '../core/radar';
 import { lonLatToUtm, utmToLonLat } from '../core/utm';
 
-export interface SceneRow { scene: Scene; state: 'wait' | 'reading' | 'ok' | 'err'; cls?: Uint8Array; clear?: number; water?: number; err?: string }
+export type Sensor = 'camera' | 'radar';
+export const isRadar = (s: Scene | RadarScene): s is RadarScene => 'vv' in s;
+export interface SceneRow { scene: Scene | RadarScene; state: 'wait' | 'reading' | 'ok' | 'err'; cls?: Uint8Array; clear?: number; water?: number; err?: string }
 type Kind = 'flood' | 'dry';
 
 /** Share of the field the picture could see, and the share of that which is water. */
@@ -23,9 +27,14 @@ function fieldShares(cls: Uint8Array, mask: Uint8Array) {
   return { clear: n ? seen / n : 0, water: seen ? wet / seen : 0 };
 }
 
-/** The picture most worth using: for the flood, the most water seen; for the dry date, the clearest with the least water. */
-export function autoPick(rows: SceneRow[], kind: Kind): string {
-  const ok = rows.filter((r) => r.state === 'ok' && (r.clear ?? 0) >= 0.5);
+/**
+ * The picture most worth using: for the flood, the most water seen; for the dry date, the clearest with the least water.
+ * Radar pictures compare best from the same orbit (same viewing angle), so the dry one follows the flood one's orbit if it can.
+ */
+export function autoPick(rows: SceneRow[], kind: Kind, orbit?: number): string {
+  let ok = rows.filter((r) => r.state === 'ok' && (r.clear ?? 0) >= 0.5);
+  const same = orbit === undefined ? [] : ok.filter((r) => isRadar(r.scene) && r.scene.orbit === orbit);
+  if (same.length) ok = same;
   if (!ok.length) return '';
   const score = (r: SceneRow) => (kind === 'flood' ? (r.water ?? 0) * (r.clear ?? 0) : (r.clear ?? 0) - 2 * (r.water ?? 0));
   return ok.reduce((b, r) => (score(r) > score(b) ? r : b)).scene.id;
@@ -40,17 +49,23 @@ export function useFlood(g: Grid, mask: Uint8Array | null, zone: number, fieldKe
     const view = (l: SceneRow[]) => l.map((r) => (r.cls && mask ? { ...r, ...fieldShares(r.cls, mask) } : r));
     return { flood: view(raw.flood), dry: view(raw.dry) };
   }, [raw, mask]);
+  const latest = useRef(rows);
+  latest.current = rows;
   const [pick, setPick] = useState<Record<Kind, string>>({ flood: '', dry: '' });
   const [busy, setBusy] = useState<Record<Kind, string>>({ flood: '', dry: '' });
+  const [sensor, setSensorState] = useState<Sensor>('camera');
   const [rise, setRise] = useState(0.5);
   const [useDry, setUseDry] = useState(true);
   const aborts = useRef<Record<Kind, AbortController | null>>({ flood: null, dry: null });
 
   // pictures are read for one field; start again when the field changes
-  useEffect(() => {
+  function clear() {
     for (const k of ['flood', 'dry'] as Kind[]) aborts.current[k]?.abort();
     setRows({ flood: [], dry: [] }); setPick({ flood: '', dry: '' }); setBusy({ flood: '', dry: '' });
-  }, [fieldKey]);
+  }
+  useEffect(clear, [fieldKey]);
+  /** Camera and radar see water differently, so both dates always come from the same satellite. */
+  function setSensor(v: Sensor) { if (v !== sensor) { clear(); setSensorState(v); } }
 
   async function search(kind: Kind) {
     if (!mask) return;
@@ -64,9 +79,11 @@ export function useFlood(g: Grid, mask: Uint8Array | null, zone: number, fieldKe
     const centre = toLL(g.x0 + (g.w * g.cell) / 2, g.yTop - (g.h * g.cell) / 2);
     try {
       say('Looking for pictures…');
-      const scenes = await listScenes(centre[0], centre[1], ranges[kind][0], ranges[kind][1], undefined, (d, n) => say(`Looking for pictures… ${d} of ${n}`));
+      const scenes: (Scene | RadarScene)[] = sensor === 'radar'
+        ? await listRadar(centre[0], centre[1], ranges[kind][0], ranges[kind][1])
+        : await listScenes(centre[0], centre[1], ranges[kind][0], ranges[kind][1], undefined, (d, n) => { if (!ac.signal.aborted) say(`Looking for pictures… ${d} of ${n}`); });
       if (ac.signal.aborted) return;
-      if (!scenes.length) { say(''); set(() => []); setBusy((b) => ({ ...b, [kind]: 'No Sentinel-2 pictures of this spot in those dates.' })); return; }
+      if (!scenes.length) { say(''); set(() => []); setBusy((b) => ({ ...b, [kind]: `No ${sensor === 'radar' ? 'Sentinel-1 radar' : 'Sentinel-2'} pictures of this spot in those dates.` })); return; }
       let list: SceneRow[] = scenes.map((scene) => ({ scene, state: 'wait' }));
       set(() => list);
       // read every picture over the field (small windows), three at a time
@@ -78,7 +95,8 @@ export function useFlood(g: Grid, mask: Uint8Array | null, zone: number, fieldKe
           list = list.map((r, k) => (k === n ? { ...r, state: 'reading' } : r)); set(() => list);
           try {
             const zoneP = sc.epsg % 100, north = sc.epsg < 32700;
-            const win = await readScene(sc, windowBox(corners, sc.epsg), ac.signal);
+            const box = windowBox(corners, sc.epsg);
+            const win = await (isRadar(sc) ? readRadar(sc, box, ac.signal) : readScene(sc, box, ac.signal));
             const cls = sampleToGrid(g, win, (x, y) => { const [lon, lat] = toLL(x, y); return lonLatToUtm(lon, lat, zoneP, north); });
             list = list.map((r, k) => (k === n ? { ...r, state: 'ok', cls, ...fieldShares(cls, mask) } : r));
           } catch (e) {
@@ -91,12 +109,20 @@ export function useFlood(g: Grid, mask: Uint8Array | null, zone: number, fieldKe
       };
       await Promise.all([one(), one(), one()]);
       if (ac.signal.aborted) return;
-      setPick((p) => ({ ...p, [kind]: autoPick(list, kind) }));
+      finished(kind, list);
       const clearN = list.filter((r) => r.state === 'ok' && (r.clear ?? 0) >= 0.5).length;
-      say(clearN ? '' : 'Every picture in those dates is mostly cloud over the field. Try other dates.');
+      say(clearN ? '' : list.every((r) => r.state === 'err') ? `Could not read the pictures (${list[0].err}).` : sensor === 'radar' ? 'No radar picture in those dates covers enough of the field. Try other dates.' : 'Every picture in those dates is mostly cloud over the field. Try radar, or other dates.');
     } catch (e) {
       if (!ac.signal.aborted) say(`Could not get the pictures (${(e as Error).message}).`);
     }
+  }
+  /** Pick for the list just read. A radar dry picture is picked again when the flood picture, and so the orbit, is known. */
+  function finished(kind: Kind, list: SceneRow[]) {
+    const orbitOf = (l: SceneRow[], id: string) => { const s = l.find((r) => r.scene.id === id)?.scene; return s && isRadar(s) ? s.orbit : undefined; };
+    const now = latest.current;
+    if (kind === 'dry') { setPick((p) => ({ ...p, dry: autoPick(list, 'dry', orbitOf(now.flood, p.flood)) })); return; }
+    const flood = autoPick(list, 'flood'), orbit = orbitOf(list, flood);
+    setPick((p) => ({ flood, dry: orbit !== undefined && p.dry ? autoPick(now.dry, 'dry', orbit) : p.dry }));
   }
   function toLL(x: number, y: number): Pt {
     // field grid is WGS84 / NAD83 UTM north in `zone`; a metre or so between the two does not matter at 20 m pixels
@@ -107,7 +133,7 @@ export function useFlood(g: Grid, mask: Uint8Array | null, zone: number, fieldKe
   const dryRow = useDry ? rows.dry.find((r) => r.scene.id === pick.dry && r.cls) : undefined;
   const result = useMemo<FloodResult | null>(() => (floodRow?.cls ? floodDepth(g, compare(floodRow.cls, dryRow?.cls ?? null), rise) : null), [g, floodRow, dryRow, rise]);
   const stats = useMemo<FloodStats | null>(() => (result && mask ? floodStats(g, mask, result, pond) : null), [g, mask, result, pond]);
-  return { ranges, setRanges, rows, pick, setPick, busy, search, rise, setRise, useDry, setUseDry, floodRow, dryRow, result, stats };
+  return { ranges, setRanges, rows, pick, setPick, busy, search, rise, setRise, useDry, setUseDry, floodRow, dryRow, result, stats, sensor, setSensor };
 }
 export type FloodState = ReturnType<typeof useFlood>;
 
@@ -121,18 +147,18 @@ function SceneList({ fl, kind }: { fl: FloodState; kind: Kind }) {
   useEffect(() => { box.current?.querySelector('.flood-row.on')?.scrollIntoView?.({ block: 'nearest' }); }, [fl.pick[kind]]);
   if (!rows.length) return null;
   return (<>
-    <div className="small muted fl-key"><i className="seen" /> seen <i className="cl" /> cloud <i className="wet" /> water, over the field</div>
+    <div className="small muted fl-key"><i className="seen" /> seen {fl.sensor === 'camera' && <><i className="cl" /> cloud </>}<i className="wet" /> water, over the field</div>
     <div ref={box} className="flood-list" role="listbox" aria-label={kind === 'flood' ? 'Flood pictures' : 'Dry pictures'}>
       {rows.map((r) => {
         const on = fl.pick[kind] === r.scene.id, usable = r.state === 'ok' && (r.clear ?? 0) > 0;
         return (
           <button key={r.scene.id} role="option" aria-selected={on} className={`flood-row ${on ? 'on' : ''}`} disabled={!usable}
-            title={r.err ?? `${r.state === 'ok' ? `${pct(r.clear)} of the field seen, ${pct(r.water)} of that is water. ` : ''}Tile cloud ${Number.isFinite(r.scene.cloud) ? Math.round(r.scene.cloud) : '?'}% · ${r.scene.id}`}
+            title={r.err ?? `${r.state === 'ok' ? `${pct(r.clear)} of the field seen, ${pct(r.water)} of that is water. ` : ''}${isRadar(r.scene) ? `Orbit ${r.scene.orbit}, ${r.scene.pass}` : `Tile cloud ${Number.isFinite(r.scene.cloud) ? Math.round(r.scene.cloud) : '?'}%`} · ${r.scene.id}`}
             onClick={() => fl.setPick((p) => ({ ...p, [kind]: r.scene.id }))}>
             <span className="mono">{fmtDate(r.scene.date)}</span>
             {r.state === 'ok' ? (<>
               <span className="fl-bar" aria-hidden><i className="seen" style={{ width: `${(r.clear ?? 0) * 100}%` }} /><i className="wet" style={{ width: `${(r.clear ?? 0) * (r.water ?? 0) * 100}%` }} /></span>
-              <span className="small">{(r.clear ?? 0) < 0.05 ? 'cloud' : `${pct(r.water)} water`}</span>
+              <span className="small">{(r.clear ?? 0) < 0.05 ? (isRadar(r.scene) ? 'not covered' : 'cloud') : `${pct(r.water)} water`}</span>
             </>) : <span className="small muted">{r.state === 'err' ? 'could not read' : r.state === 'reading' ? 'reading…' : 'waiting'}</span>}
           </button>
         );
@@ -142,7 +168,7 @@ function SceneList({ fl, kind }: { fl: FloodState; kind: Kind }) {
 }
 
 export function FloodPanel({ fl, U, busyPdf, onPdf, onGeoJson }: { fl: FloodState; U: Units; busyPdf: boolean; onPdf: () => void; onGeoJson: () => void }) {
-  const s = fl.stats;
+  const s = fl.stats, radar = fl.sensor === 'radar';
   const range = (kind: Kind) => (
     <div className="row-sb small flood-dates">
       <input type="date" aria-label={`${kind} from`} value={fl.ranges[kind][0]} onChange={(e) => fl.setRanges((r) => ({ ...r, [kind]: [e.target.value, r[kind][1]] }))} />
@@ -154,7 +180,13 @@ export function FloodPanel({ fl, U, busyPdf, onPdf, onGeoJson }: { fl: FloodStat
   const riseU = U.sys === 'us' ? [0.5, 1, 2, 3].map((f) => f * 0.3048) : [0.25, 0.5, 1];
   return (
     <div className="tabbody flood">
-      <p className="small muted">Water seen by the free Sentinel-2 satellite, every 5 days or so at 20 m. Clouds hide the ground, so monsoon dates are often grey.</p>
+      <div className="seg2 wide" role="group" aria-label="Satellite">
+        <button className={radar ? '' : 'on'} aria-pressed={!radar} onClick={() => fl.setSensor('camera')}>Camera</button>
+        <button className={radar ? 'on' : ''} aria-pressed={radar} onClick={() => fl.setSensor('radar')}>Radar (sees through cloud)</button>
+      </div>
+      <p className="small muted">{radar
+        ? 'Water seen by the free Sentinel-1 radar satellites, day or night and through monsoon cloud, at 10 m. Smooth water looks dark to radar.'
+        : 'Water seen by the free Sentinel-2 satellite, every 5 days or so at 20 m. Clouds hide the ground, so monsoon dates are often grey. If they are, use radar.'}</p>
 
       <div className="flood-step"><b>1. Flood date</b><button className="info" title="Pick dates when the field was flooded. TerraGrade reads every picture over your field and picks the one showing the most water; tap another to use it instead.">i</button></div>
       {range('flood')}
@@ -169,7 +201,7 @@ export function FloodPanel({ fl, U, busyPdf, onPdf, onGeoJson }: { fl: FloodStat
       <div className="flood-step"><b>3. Depth from your elevation</b><button className="info" title="The water level is taken from the ground height along the edge of each flooded patch. Depth = level − ground. Ground joined to the water and lower than level + rise is marked as 'would flood'.">i</button></div>
       <div className="row-sb small"><span>If the water rose by</span>
         <select aria-label="Water rise" value={fl.rise} onChange={(e) => fl.setRise(Number(e.target.value))}>
-          {[0, ...riseU].map((v) => <option key={v} value={v}>{v === 0 ? 'none' : U.depth(v)}</option>)}
+          {[...new Set([0, ...riseU, fl.rise])].sort((a, b) => a - b).map((v) => <option key={v} value={v}>{v === 0 ? 'none' : U.depth(v)}</option>)}
         </select></div>
 
       {!fl.floodRow && <p className="small muted">Find flood pictures and pick one to see the flood map.</p>}
@@ -181,12 +213,12 @@ export function FloodPanel({ fl, U, busyPdf, onPdf, onGeoJson }: { fl: FloodStat
           {fl.rise > 0 && <div className="row-sb small"><span>Would flood if {U.depth(fl.rise)} higher</span><span className="mono">{U.area(s.riskArea)} {U.areaUnit}</span></div>}
           {s.cloudArea > 0 && <div className="row-sb small"><span>Hidden by cloud</span><span className="mono">{U.area(s.cloudArea)} {U.areaUnit}</span></div>}
           {Number.isFinite(s.lowSpotShare) && <p className="small muted">{pct(s.lowSpotShare)} of the flooded ground is in low spots the Drainage tab finds; {pct(s.pondCaught)} of those low spots flooded.</p>}
-          <div className="small lg-keys"><i className="fsq" style={{ background: 'rgb(40,120,235)' }} /> flood <i className="fsq" style={{ background: 'rgb(16,44,120)' }} /> river/pond <i className="fsq" style={{ background: 'rgb(245,165,40)' }} /> would flood <i className="fsq" style={{ background: 'rgb(214,216,220)' }} /> cloud</div>
+          <div className="small lg-keys"><i className="fsq" style={{ background: 'rgb(40,120,235)' }} /> flood <i className="fsq" style={{ background: 'rgb(16,44,120)' }} /> river/pond <i className="fsq" style={{ background: 'rgb(245,165,40)' }} /> would flood{!radar && <> <i className="fsq" style={{ background: 'rgb(214,216,220)' }} /> cloud</>}</div>
           <div className="row2">
             <button className="green" disabled={busyPdf} onClick={onPdf}>{busyPdf ? 'Working…' : '⇩ Flood report (PDF)'}</button>
             <button onClick={onGeoJson}>Export flood map</button>
           </div>
-          <p className="small muted">Satellite water at 20 m, so edges are rough and thin channels are missed. Flooded crops or water under trees can read as dry. Depth is only as good as your elevation data.</p>
+          <p className="small muted">{radar ? 'Radar is smoothed over about 50 m, so edges are rough and thin channels are missed. Smooth dry soil, wet roads and flooded rice paddies can read as flood; wind-roughened water, standing crops and trees can hide it.' : 'Satellite water at 20 m, so edges are rough and thin channels are missed. Flooded crops or water under trees can read as dry.'} Depth is only as good as your elevation data.</p>
         </div>
       )}
     </div>
