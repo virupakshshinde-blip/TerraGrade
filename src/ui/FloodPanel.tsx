@@ -116,6 +116,17 @@ export function useFlood(g: Grid, mask: Uint8Array | null, zone: number, fieldKe
       if (!ac.signal.aborted) say(`Could not get the pictures (${(e as Error).message}).`);
     }
   }
+  /** Put a picture from the flood history on the map, with a dry one to compare. */
+  function show(flood: SceneRow, dry: SceneRow | null) {
+    const add = (l: SceneRow[], r: SceneRow) => [...l.filter((o) => o.scene.id !== r.scene.id), r].sort((a, b) => (a.scene.time < b.scene.time ? -1 : 1));
+    // a search still running would replace the list and the pick
+    for (const k of ['flood', 'dry'] as Kind[]) aborts.current[k]?.abort();
+    setBusy({ flood: '', dry: '' });
+    // the history is made of camera pictures; the two satellites are never mixed
+    if (sensor !== 'camera') { clear(); setSensorState('camera'); }
+    setRows((all) => ({ flood: add(all.flood, flood), dry: dry ? add(all.dry, dry) : all.dry }));
+    setPick((p) => ({ flood: flood.scene.id, dry: dry ? dry.scene.id : p.dry }));
+  }
   /** Pick for the list just read. A radar dry picture is picked again when the flood picture, and so the orbit, is known. */
   function finished(kind: Kind, list: SceneRow[]) {
     const orbitOf = (l: SceneRow[], id: string) => { const s = l.find((r) => r.scene.id === id)?.scene; return s && isRadar(s) ? s.orbit : undefined; };
@@ -133,7 +144,7 @@ export function useFlood(g: Grid, mask: Uint8Array | null, zone: number, fieldKe
   const dryRow = useDry ? rows.dry.find((r) => r.scene.id === pick.dry && r.cls) : undefined;
   const result = useMemo<FloodResult | null>(() => (floodRow?.cls ? floodDepth(g, compare(floodRow.cls, dryRow?.cls ?? null), rise) : null), [g, floodRow, dryRow, rise]);
   const stats = useMemo<FloodStats | null>(() => (result && mask ? floodStats(g, mask, result, pond) : null), [g, mask, result, pond]);
-  return { ranges, setRanges, rows, pick, setPick, busy, search, rise, setRise, useDry, setUseDry, floodRow, dryRow, result, stats, sensor, setSensor };
+  return { ranges, setRanges, rows, pick, setPick, busy, search, show, rise, setRise, useDry, setUseDry, floodRow, dryRow, result, stats, sensor, setSensor };
 }
 export type FloodState = ReturnType<typeof useFlood>;
 

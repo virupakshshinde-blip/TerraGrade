@@ -592,6 +592,20 @@ button.big{min-height:40px}
 .ff-cross{stroke:#8a8f98;stroke-width:1}
 .ff-dot{fill:#2878eb;stroke:var(--panel,#1b1f24);stroke-width:2}
 .ff-tip{min-height:16px}
+/* Flood history */
+.fh-chart svg{width:100%;height:auto;display:block;cursor:pointer}
+.fh-base{stroke:var(--ln);stroke-width:1}
+.fh-season{fill:rgba(242,169,59,.14)}
+.fh-chart rect.dry{fill:#7d878b}.fh-chart rect.w1{fill:#2f6fc4}.fh-chart rect.w2{fill:#5fa3f2}.fh-chart rect.w3{fill:#b9dbff}
+.fh-chart rect.fh-mark{fill:none;stroke:var(--accent);stroke-width:1.2}
+.fh-key i{display:inline-block;width:3px;height:11px;margin:0 3px 0 6px;vertical-align:-1px}
+.fh-key i.dry{height:4px;margin-left:0;vertical-align:1px;background:#7d878b}.fh-key i.w1{background:#2f6fc4}.fh-key i.w2{background:#5fa3f2}.fh-key i.w3{background:#b9dbff}
+.fh-head{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.fh-head div{display:flex;flex-direction:column}.fh-head b{font-size:18px}
+.fh-note{border-left:3px solid var(--accent);padding-left:8px;display:flex;flex-direction:column;gap:4px}
+.fh-note p{margin:0}.fh-note label{display:flex;align-items:center;gap:6px}
+.fh select{min-width:76px;flex:none}
+.fh-row{grid-template-columns:86px 1fr 62px}
 .ff-heavy{margin:0;padding-left:4px;list-style:none}
 .ff-heavy b{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:8px;background:#d9480f;color:#fff;font-size:10px;margin-right:4px}
 /* level survey pad */

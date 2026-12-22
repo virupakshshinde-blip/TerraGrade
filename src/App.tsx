@@ -55,6 +55,8 @@ type FieldTab = 'drainage' | 'cutfill' | 'levees' | 'pond' | 'tile' | 'flood';
 import { fieldSnapshot } from './ui/snapshot';
 import { ProgressPanel, useProgressCheck, STATUS_COLOR } from './ui/ProgressPanel';
 import { FloodPanel, useFlood } from './ui/FloodPanel';
+import { HistorySection, useHistory } from './ui/FloodHistory';
+import { historyCsv } from './core/floodHistory';
 import { ForecastSection, useForecast } from './ui/FloodForecast';
 import { floodGeoJson } from './core/flood';
 import { dateList, DistrictPanel, useDistrict, useDistrictLayer } from './ui/DistrictPanel';
@@ -511,6 +513,7 @@ export default function App() {
   const zDrain = useMemo(() => (editCells.length ? applyEdits(g.z, g.w, g.h, editCells) : g.z), [g, editCells]);
   const drainage = useMemo(() => analyseDrainage(zDrain, g.w, g.h, g.cell, 0.03, mask ?? undefined), [zDrain, g, mask]);
   const fl = useFlood(g, mask, ds.zone, ds.key, drainage.depth);
+  const fh = useHistory(g, mask, ds.zone, ds.key, fieldTab === 'flood');
   const [floodBusy, setFloodBusy] = useState(false);
   // the Flood tab shows this field or a whole district; the district view also opens with no field drawn
   const [districtOn, setDistrictOn] = useState(false);
@@ -1417,7 +1420,8 @@ export default function App() {
                       )}
                       {fieldTab === 'flood' && districtOn && districtPanel}
                       {fieldTab === 'flood' && !districtOn && <><FloodPanel fl={fl} U={U} busyPdf={floodBusy} onPdf={exportFloodReport} onGeoJson={exportFloodGeoJson} />
-                        <ForecastSection ff={ff} floodDate={fl.floodRow?.scene.date ?? null} pond={drainage.depth} mask={mask} canLoad={!!centreLL} /></>}
+                        <ForecastSection ff={ff} floodDate={fl.floodRow?.scene.date ?? null} pond={drainage.depth} mask={mask} canLoad={!!centreLL} />
+                        <HistorySection fh={fh} onShow={fl.show} shown={fl.floodRow?.scene.id ?? ''} onCsv={(s) => save(`${fileBase}-flood-history.csv`, historyCsv(s), 'text/csv')} /></>}
 
                       {fieldTab === 'drainage' && (
                         <div className="tabbody">
