@@ -2,6 +2,7 @@
 import type { UnitSystem } from './units';
 import { validSummary, type FieldSummary } from './farm';
 import { validHaulSettings, type HaulSettings } from './haul';
+import { validPay, type PaySettings } from './payback';
 
 export type LonLat = [number, number];
 
@@ -22,6 +23,8 @@ export interface SavedProject {
   summary?: FieldSummary;
   /** Haul cost units, currency and rates (rates in metric). Saves made before this was added have none. */
   haul?: HaulSettings;
+  /** Payback calculator inputs. Kept in this browser only: shared job links leave them out. */
+  pay?: PaySettings;
 }
 
 // Storage key kept from the app's earlier name so projects saved before the rename still open.
@@ -44,7 +47,7 @@ export function validProject(x: unknown): SavedProject | null {
   if (q.balance !== 'section' && q.balance !== 'field') return null;
   if (q.slopeMode !== 'best' && q.slopeMode !== 'fixed') return null;
   if (q.units !== 'us' && q.units !== 'metric') return null;
-  return { ...q, savedAt: typeof q.savedAt === 'string' ? q.savedAt : '', source: q.source === 'live' ? 'live' : 'sample', summary: validSummary(q.summary), haul: validHaulSettings(q.haul) };
+  return { ...q, savedAt: typeof q.savedAt === 'string' ? q.savedAt : '', source: q.source === 'live' ? 'live' : 'sample', summary: validSummary(q.summary), haul: validHaulSettings(q.haul), pay: validPay(q.pay) };
 }
 
 export function listProjects(store: Pick<Storage, 'getItem'> = localStorage): SavedProject[] {
