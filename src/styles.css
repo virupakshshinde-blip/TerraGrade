@@ -655,3 +655,15 @@ button.big{min-height:40px}
 .cl-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
 .cl-steps li.done{color:var(--muted)}.cl-steps li span{display:inline-block;width:14px}
 .cl-back{margin-left:auto}
+/* irrigation tab */
+.tabs5 button:nth-last-child(8):first-child,.tabs5 button:nth-last-child(8):first-child~button{padding:2px 1px;font-size:10.5px;letter-spacing:-.01em}
+.ir-form{display:grid;gap:6px}
+.ir-form label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ir-form select,.ir-form input[type]{width:58%;min-width:0;min-height:32px}
+.ir-ahead{stroke-dasharray:4 3}
+.ir-add{display:flex;gap:6px;margin-top:6px}
+.ir-add input[type=date]{flex:1 1 auto;min-width:0}
+.ir-add input[type=number]{width:84px}
+.ir-log{list-style:none;margin:6px 0 0;padding:0}
+.ir-log li{display:flex;gap:8px;align-items:center;padding:3px 0;border-top:1px solid var(--ln)}
+.ir-log li span:first-child{flex:1}
