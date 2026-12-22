@@ -4,6 +4,10 @@ import type { Units } from './units';
 import type { Plane } from './plane';
 import type { Earthwork } from './plane';
 import { slopeSummary, compassName } from './plane';
+import { put } from './pdfText';
+import { dateText, tr } from './i18n';
+
+export { pdfSafe } from './pdfText';
 
 export interface ReportInput {
   fieldName: string;
@@ -34,17 +38,17 @@ const letters = (r: number) => { let s = ''; r += 1; while (r > 0) { const m = (
 
 export async function cutSheetPdf(r: ReportInput): Promise<Blob> {
   const { jsPDF } = await import('jspdf');
-  const doc = new jsPDF({ unit: 'mm', format: 'letter' });
+  const doc = new jsPDF({ unit: 'mm', format: 'letter', compress: true });
   const U = r.units;
   const W = 215.9, M = 14;
-  const date = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  const date = dateText(new Date(), { year: 'numeric', month: 'short', day: 'numeric' }, 'en-US');
   const header = (title: string) => {
     doc.setFillColor(...TEAL); doc.rect(0, 0, W, 20, 'F');
     doc.setTextColor(255, 255, 255);
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(title, M, 13);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(15); put(doc, title, M, 13);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
-    doc.text(pdfSafe(`${r.fieldName}  ·  ${date}`), W - M, 9, { align: 'right' });
-    doc.text(`${r.location}  ·  EPSG:${r.epsg}  ·  ${U.sys === 'us' ? 'US units (ft, yd³, ac)' : 'Metric (cm, m³, ha)'}`, W - M, 14, { align: 'right' });
+    put(doc, `${r.fieldName}  ·  ${date}`, W - M, 9, { align: 'right' });
+    put(doc, `${r.location}  ·  EPSG:${r.epsg}  ·  ${U.sys === 'us' ? tr('US units (ft, yd³, ac)') : tr('Metric (cm, m³, ha)')}`, W - M, 14, { align: 'right' });
     doc.setTextColor(20, 22, 26);
   };
   const footer = () => {
@@ -52,29 +56,29 @@ export async function cutSheetPdf(r: ReportInput): Promise<Blob> {
     for (let k = 1; k <= n; k++) {
       doc.setPage(k);
       doc.setFontSize(7.5); doc.setTextColor(110, 116, 118);
-      doc.text('TerraGrade field grading planner. Planning estimate from public lidar, not a survey or engineering document. Verify before grading.', M, 272);
-      doc.text(`Page ${k} of ${n}`, W - M, 272, { align: 'right' });
+      put(doc, tr('TerraGrade field grading planner. Planning estimate from public lidar, not a survey or engineering document. Verify before grading.'), M, 272, { maxW: 165, oneLine: true });
+      put(doc, tr('Page {0} of {1}', k, n), W - M, 272, { align: 'right' });
     }
   };
   const ratioNow = r.work.cut / Math.max(r.work.fill, 1e-9);
 
   // ---- page 1: summary + map
-  header('Cut sheet');
+  header(tr('Cut sheet'));
   const kpis: [string, string, string][] = [
-    ['Cut', U.vol(r.work.cut), U.volUnit],
-    ['Fill', U.vol(r.work.fill), U.volUnit],
-    ['Cut / fill', ratioNow.toFixed(2), `target ${r.ratio.toFixed(2)}`],
-    ['Area', U.area(r.area), U.areaUnit],
-    ['Avg cut depth', U.depth(r.work.cut / Math.max(r.work.area, 1)), 'over the field'],
-    ['Cut, 90% range', r.band ? `${U.vol(r.band.cutP05)}–${U.vol(r.band.cutP95)}` : '—', r.band ? `${U.volUnit}, lidar ±${U.depth(r.band.sigma)}` : ''],
+    [tr('Cut'), U.vol(r.work.cut), U.volUnit],
+    [tr('Fill'), U.vol(r.work.fill), U.volUnit],
+    [tr('Cut / fill'), ratioNow.toFixed(2), tr('target {0}', r.ratio.toFixed(2))],
+    [tr('Area'), U.area(r.area), U.areaUnit],
+    [tr('Avg cut depth'), U.depth(r.work.cut / Math.max(r.work.area, 1)), tr('over the field')],
+    [tr('Cut, 90% range'), r.band ? `${U.vol(r.band.cutP05)}–${U.vol(r.band.cutP95)}` : '—', r.band ? `${U.volUnit}, lidar ±${U.depth(r.band.sigma)}` : ''],
   ];
   const bw = (W - 2 * M - 5 * 3) / 6;
   kpis.forEach(([k, v, u], n) => {
     const x = M + n * (bw + 3), y = 26;
     doc.setFillColor(244, 246, 245); doc.roundedRect(x, y, bw, 22, 2, 2, 'F');
-    doc.setFontSize(7.5); doc.setTextColor(91, 100, 102); doc.text(k, x + 2.5, y + 5);
+    doc.setFontSize(7.5); doc.setTextColor(91, 100, 102); put(doc, k, x + 2.5, y + 5, { maxW: bw - 4, oneLine: true });
     doc.setFontSize(v.length > 12 ? 9 : 13); doc.setFont('helvetica', 'bold'); doc.setTextColor(20, 22, 26); doc.text(v, x + 2.5, y + 13);
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(91, 100, 102); doc.text(u, x + 2.5, y + 18.5);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(91, 100, 102); put(doc, u, x + 2.5, y + 18.5, { maxW: bw - 4, oneLine: true });
   });
   let y = 53;
   if (r.mapPng) {
@@ -86,9 +90,9 @@ export async function cutSheetPdf(r: ReportInput): Promise<Blob> {
     y += h + 4;
   }
   doc.setFontSize(8.5); doc.setTextColor(20, 22, 26);
-  doc.setFillColor(...CUT); doc.rect(M, y, 4, 4, 'F'); doc.text('Cut (C): lower the ground', M + 6, y + 3.3);
-  doc.setFillColor(...FILL); doc.rect(M + 52, y, 4, 4, 'F'); doc.text('Fill (F): raise the ground', M + 58, y + 3.3);
-  doc.text(`${r.sections.length > 1 ? 'White lines: section edges. ' : ''}Stakes every ${U.dist(r.stakeSpacing)}, rows A, B, C… from north, columns 1, 2, 3… from west.`, M, y + 9);
+  doc.setFillColor(...CUT); doc.rect(M, y, 4, 4, 'F'); put(doc, tr('Cut (C): lower the ground'), M + 6, y + 3.3, { maxW: 44, oneLine: true });
+  doc.setFillColor(...FILL); doc.rect(M + 52, y, 4, 4, 'F'); put(doc, tr('Fill (F): raise the ground'), M + 58, y + 3.3);
+  put(doc, `${r.sections.length > 1 ? `${tr('White lines: section edges.')} ` : ''}${tr('Stakes every {0}, rows A, B, C… from north, columns 1, 2, 3… from west.', U.dist(r.stakeSpacing))}`, M, y + 9);
   y += 15;
   // the job link as a QR code, to the right of the notes: scan the sheet, land in field mode on the phone
   let noteW = W - 2 * M - 34;
@@ -100,7 +104,7 @@ export async function cutSheetPdf(r: ReportInput): Promise<Blob> {
       doc.setFillColor(0, 0, 0);
       r.jobQr.forEach((row, i) => row.forEach((on, j) => { if (on) doc.rect(x0 + (j + 1) * cell, y0 + (i + 1) * cell, cell + 0.01, cell + 0.01, 'F'); }));
       doc.setFontSize(7); doc.setTextColor(91, 100, 102);
-      doc.text('Scan to open this job in field mode', x0 + size / 2, y0 + size + 3, { align: 'center' });
+      put(doc, tr('Scan to open this job in field mode'), x0 + size / 2, y0 + size + 3, { align: 'center' });
       doc.setTextColor(20, 22, 26);
       noteW -= size + 4;
     }
@@ -108,23 +112,21 @@ export async function cutSheetPdf(r: ReportInput): Promise<Blob> {
   doc.setFontSize(9);
   for (const [k, v] of r.notes) {
     if (y > 262) break;
-    doc.setFont('helvetica', 'bold'); doc.text(k, M, y);
+    doc.setFont('helvetica', 'bold'); put(doc, k, M, y, { maxW: 32, oneLine: true });
     doc.setFont('helvetica', 'normal');
-    const lines = doc.splitTextToSize(pdfSafe(v), noteW);
-    doc.text(lines, M + 34, y);
-    y += 4.6 * lines.length + 1;
+    y += put(doc, v, M + 34, y, { maxW: noteW }) + 1.8;
   }
 
   // ---- page 2: sections
-  doc.addPage(); header(r.sections.length ? 'Sections and design planes' : 'Design surface');
-  const cols = ['Sec', 'Area', 'Cut', 'Fill', 'C/F', 'Fall', 'E-W grade', 'N-S grade', 'Ref. height', 'Max cut', 'Max fill'];
+  doc.addPage(); header(r.sections.length ? tr('Sections and design planes') : tr('Design surface'));
+  const cols = [tr('Sec'), tr('Area'), tr('Cut'), tr('Fill'), 'C/F', tr('Fall'), tr('E-W grade'), tr('N-S grade'), tr('Ref. height'), tr('Max cut'), tr('Max fill')];
   const cw = [10, 16, 20, 20, 12, 26, 18, 18, 22, 17, 17];
   y = 30;
   const row = (cells: string[], bold = false, shade = false) => {
     if (shade) { doc.setFillColor(244, 246, 245); doc.rect(M, y - 4.2, cw.reduce((a, b) => a + b, 0), 6.2, 'F'); }
     doc.setFont('helvetica', bold ? 'bold' : 'normal');
     let x = M;
-    cells.forEach((c, n) => { doc.text(c, x + 1, y); x += cw[n]; });
+    cells.forEach((c, n) => { put(doc, c, x + 1, y, { maxW: cw[n] - 1.5, oneLine: true }); x += cw[n]; });
     y += 6.2;
   };
   doc.setFontSize(8);
@@ -136,16 +138,14 @@ export async function cutSheetPdf(r: ReportInput): Promise<Blob> {
       `${sl.fallPct.toFixed(3)}% ${compassName(sl.fallDir)}`, `${sl.eastPct.toFixed(3)}%`, `${sl.northPct.toFixed(3)}%`, U.elev(s.plane.a), U.depth(s.work.maxCut), U.depth(s.work.maxFill),
     ], false, n % 2 === 1);
   });
-  row(['All', U.area(r.work.area), U.vol(r.work.cut), U.vol(r.work.fill), ratioNow.toFixed(2), '', '', '', '', U.depth(r.work.maxCut), U.depth(r.work.maxFill)], true, true);
+  row([tr('All'), U.area(r.work.area), U.vol(r.work.cut), U.vol(r.work.fill), ratioNow.toFixed(2), '', '', '', '', U.depth(r.work.maxCut), U.depth(r.work.maxFill)], true, true);
   y += 2;
   doc.setFontSize(8); doc.setTextColor(91, 100, 102);
-  const expl = doc.splitTextToSize(
-    `Area in ${U.areaUnit}, volumes in ${U.volUnit}. ` +
-    (r.sections.length ? "Grades: + rises to the east or north. Ref. height is the design height at each section's centre (see the laser sheet export for coordinates). " : '') +
-    (r.sections.length === 0 ? 'Optimised custom surface, not a plane: load the LandXML or DXF design surface into the machine instead of a laser setup. ' : '') +
-    (r.sections.length > 1 ? (r.balance === 'section' ? 'Each section balances its own cut and fill. ' : 'Sections were shifted together so the whole field balances. ') + `Largest step between sections: ${U.depth(r.maxStep)}.` : ''),
-    W - 2 * M);
-  doc.text(expl, M, y);
+  put(doc, [
+    tr('Area in {0}, volumes in {1}.', U.areaUnit, U.volUnit),
+    r.sections.length ? tr('Grades: + rises to the east or north. Ref. height is the design height at each section\'s centre (see the laser sheet export for coordinates).') : tr('Optimised custom surface, not a plane: load the LandXML or DXF design surface into the machine instead of a laser setup.'),
+    ...(r.sections.length > 1 ? [r.balance === 'section' ? tr('Each section balances its own cut and fill.') : tr('Sections were shifted together so the whole field balances.'), tr('Largest step between sections: {0}.', U.depth(r.maxStep))] : []),
+  ].join(' '), M, y, { maxW: W - 2 * M });
   doc.setTextColor(20, 22, 26);
 
   // ---- stake pages: grid of C/F values, chunked by columns
@@ -156,7 +156,7 @@ export async function cutSheetPdf(r: ReportInput): Promise<Blob> {
     const perPage = 13, rowH = 5.6, maxRows = Math.floor((262 - 36) / rowH);
     for (let c0 = 0; c0 < usedCols.length; c0 += perPage)
       for (let r0 = 0; r0 < usedRows.length; r0 += maxRows) {
-        doc.addPage(); header(`Stake cut/fill (${U.depthUnit})`);
+        doc.addPage(); header(tr('Stake cut/fill ({0})', U.depthUnit));
         const cs = usedCols.slice(c0, c0 + perPage), rs = usedRows.slice(r0, r0 + maxRows);
         const cellW = (W - 2 * M - 10) / perPage;
         y = 30;
@@ -176,7 +176,7 @@ export async function cutSheetPdf(r: ReportInput): Promise<Blob> {
           y += rowH;
         }
         doc.setTextColor(91, 100, 102); doc.setFontSize(7.5);
-        doc.text(`C = cut, F = fill, in ${U.depthUnit === 'ft' ? 'feet' : 'centimetres'}. Stakes every ${U.dist(r.stakeSpacing)}. Coordinates of every stake are in the stake CSV export.`, M, 266);
+        put(doc, tr('C = cut, F = fill, in {0}. Stakes every {1}. Coordinates of every stake are in the stake CSV export.', U.depthUnit === 'ft' ? tr('feet') : tr('centimetres'), U.dist(r.stakeSpacing)), M, 266);
         doc.setTextColor(20, 22, 26);
       }
   }
@@ -184,7 +184,3 @@ export async function cutSheetPdf(r: ReportInput): Promise<Blob> {
   return doc.output('blob');
 }
 
-/** The PDF's built-in fonts have no rupee sign or other non-Latin symbols: spell them out. */
-export function pdfSafe(t: string): string {
-  return t.replace(/₹\s?/g, 'Rs ').replace(/[≈]/g, '~').replace(/[→]/g, '->').replace(/[^\x00-\xff–—‘’“”•…€™·³²±÷°]/g, '?');
-}
