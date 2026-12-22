@@ -81,7 +81,8 @@ export interface MapViewProps extends Omit<RenderInput, 'shade'> {
   showStakes: boolean;
   surveyPts: Pt[];
   /** As-built points of a progress check, coloured by what is left there. */
-  checkPts?: { pt: Pt; color: string; label: string }[];
+  checkPts?: { pt: Pt; color: string; label: string; /** always-on label, drawn larger */ tag?: string; id?: string }[];
+  onCheckPt?: (id: string) => void;
   units: Units;
   mode: DrawMode;
   onBoundary: (b: Pt[]) => void;
@@ -505,7 +506,11 @@ export function MapView(p: MapViewProps) {
       L.polyline(draft.map(toLL), { color: '#ffffff', weight: 2.5, dashArray: '6 5' }).addTo(v);
       draft.forEach((q, n) => L.marker(toLL(q), { interactive: false, icon: L.divIcon({ className: 'vnum', html: String(n + 1), iconSize: [18, 18] }) }).addTo(v));
     }
-    for (const q of p.checkPts ?? []) L.circleMarker(toLL(q.pt), { radius: 5, color: '#ffffff', weight: 1.5, fillColor: q.color, fillOpacity: 1 }).bindTooltip(q.label, { direction: 'top' }).addTo(v);
+    for (const q of p.checkPts ?? []) {
+      const c = L.circleMarker(toLL(q.pt), { radius: q.tag ? 9 : 5, color: q.tag ? '#14161a' : '#ffffff', weight: q.tag ? 2 : 1.5, fillColor: q.color, fillOpacity: 1, bubblingMouseEvents: false })
+        .bindTooltip(q.tag ?? q.label, { direction: 'top', permanent: !!q.tag }).addTo(v);
+      if (q.id && p.onCheckPt) c.on('click', () => p.onCheckPt!(q.id!));
+    }
     for (const q of p.surveyPts) L.circleMarker(toLL(q), { radius: 3, color: '#14161a', weight: 1, fillColor: '#ffcf33', fillOpacity: 1, interactive: false }).addTo(v);
     for (const a of p.fallArrows ?? [])
       L.marker(toLL(a.pt), { interactive: false, icon: L.divIcon({ className: 'fall-arrow', iconSize: [0, 0], html: `<svg width="44" height="44" viewBox="-22 -22 44 44" style="transform:rotate(${a.hdg}deg)"><path d="M0,-19 L9,-5 L3,-5 L3,17 L-3,17 L-3,-5 L-9,-5 Z" fill="#fff" stroke="#141817" stroke-width="2" stroke-linejoin="round"/></svg><span>${a.label}</span>` }) }).addTo(v);
