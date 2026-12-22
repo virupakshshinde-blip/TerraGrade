@@ -12,7 +12,7 @@ export interface Stake {
   section: number; // 0-based
 }
 
-const letters = (r: number) => {
+export const letters = (r: number) => {
   let s = '';
   r += 1;
   while (r > 0) { const m = (r - 1) % 26; s = String.fromCharCode(65 + m) + s; r = Math.floor((r - 1) / 26); }
