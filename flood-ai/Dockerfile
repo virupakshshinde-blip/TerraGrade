@@ -1,5 +1,7 @@
 FROM python:3.13-slim
 WORKDIR /app
+# rasterio needs libexpat, which the slim image leaves out
+RUN apt-get update && apt-get install -y --no-install-recommends libexpat1 && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 # Keep the model (1.3 GB) in the image, so the server starts without downloading it.
