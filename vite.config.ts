@@ -29,6 +29,7 @@ const DATA_APIS = [
   'https://services.ga.gov.au', // Australia GA 5 m DEM
   'https://s3.amazonaws.com', // AWS terrain tiles
   'https://sentinel-cogs.s3.us-west-2.amazonaws.com', // Sentinel-2 pictures for flood maps
+  'https://raw.githubusercontent.com', // village outlines for the district flood view
   'https://flood-api.open-meteo.com', // GloFAS river flow forecast
   'https://api.open-meteo.com', // rain forecast
   'https://rest.isric.org', // SoilGrids

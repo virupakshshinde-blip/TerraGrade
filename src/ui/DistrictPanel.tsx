@@ -1,0 +1,259 @@
+// Whole-district flood view: pick a district, map its flood from Sentinel-2, and list the flooded area of each village.
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import L from 'leaflet';
+import type { Units } from '../core/units';
+import { defaultRanges, F_CLOUD, F_FLOOD, F_PERM } from '../core/flood';
+import {
+  addUp, bySubdistrict, DGrid, districtGrid, DistrictRun, HIDDEN_COLOUR, HIT_SHARE, loadState, mapDistrict, SHARE_STEPS, shareColour,
+  sortVillages, Village, VILLAGE_STATES, VillageBook, villageCells, VillageFlood, villagesFromFile, VillageSort, villageStats,
+} from '../core/district';
+
+type Kind = 'flood' | 'dry';
+export interface DistrictResult { run: DistrictRun; g: DGrid; rows: VillageFlood[]; ranges: Record<Kind, [string, string]>; useDry: boolean; stateName: string }
+
+const RGBA: Record<number, [number, number, number, number]> = { [F_FLOOD]: [40, 120, 235, 235], [F_PERM]: [16, 44, 120, 235], [F_CLOUD]: [214, 216, 220, 150] };
+/** The flood classes as a see-through picture, one pixel per cell. */
+export function classCanvas(g: DGrid, cls: Uint8Array): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = g.w; c.height = g.h;
+  const cx = c.getContext('2d')!, im = cx.createImageData(g.w, g.h);
+  for (let k = 0; k < cls.length; k++) { const q = RGBA[cls[k]]; if (q) im.data.set(q, k * 4); }
+  cx.putImageData(im, 0, 0);
+  return c;
+}
+
+const OWN = 'own';
+const bookCache = new Map<string, VillageBook>();
+
+export function useDistrict() {
+  const def = useMemo(() => defaultRanges(), []);
+  const [state, setState] = useState('');
+  const [book, setBook] = useState<VillageBook | null>(null);
+  const [name, setName] = useState('');
+  const [villages, setVillages] = useState<Village[]>([]);
+  const [ranges, setRanges] = useState<Record<Kind, [string, string]>>({ flood: def.flood, dry: def.dry });
+  const [useDry, setUseDry] = useState(true);
+  const [busy, setBusy] = useState('');
+  const [note, setNote] = useState('');
+  const [res, setRes] = useState<DistrictResult | null>(null);
+  const [show, setShow] = useState<'water' | 'villages'>('water');
+  const [picked, setPicked] = useState(-1);
+  const job = useRef<AbortController | null>(null);
+  useEffect(() => () => job.current?.abort(), []);
+
+  const reset = () => { job.current?.abort(); job.current = null; setBusy(''); setNote(''); setRes(null); setPicked(-1); };
+  function useBook(b: VillageBook) { setBook(b); if (b.districts.length === 1) choose(b, b.districts[0].name); }
+
+  async function chooseState(code: string) {
+    reset(); setState(code); setBook(null); setName(''); setVillages([]);
+    if (!code || code === OWN) return;
+    const had = bookCache.get(code);
+    if (had) { useBook(had); return; }
+    const ac = new AbortController(); job.current = ac;
+    const st = VILLAGE_STATES.find((s) => s.code === code)!;
+    setBusy(`Loading the villages of ${st.name}…`);
+    try {
+      const b = await loadState(code, (mb) => { if (!ac.signal.aborted) setBusy(`Loading the villages of ${st.name}… ${mb.toFixed(0)} MB unpacked`); }, ac.signal);
+      if (ac.signal.aborted) return;
+      bookCache.clear(); bookCache.set(code, b); // one state at a time: a big one takes about 100 MB of memory
+      useBook(b); setBusy('');
+    } catch (e) { if (!ac.signal.aborted) { setBusy(''); setNote(`Could not load the villages (${(e as Error).message}).`); } }
+  }
+  async function chooseFile(f: File) {
+    reset(); setState(OWN); setBook(null); setName(''); setVillages([]);
+    const ac = new AbortController(); job.current = ac;
+    setBusy('Reading the file…');
+    try { const b = await villagesFromFile(f); if (ac.signal.aborted) return; useBook(b); setBusy(''); }
+    catch (e) { if (!ac.signal.aborted) { setBusy(''); setNote(`Could not read the villages (${(e as Error).message}).`); } }
+  }
+  function choose(b: VillageBook, d: string) {
+    reset(); setName(d);
+    try { setVillages(d ? b.get(d) : []); } catch (e) { setVillages([]); setNote(`Could not read the villages (${(e as Error).message}).`); }
+  }
+  async function run() {
+    if (!villages.length) return;
+    job.current?.abort();
+    const ac = new AbortController(); job.current = ac;
+    setNote(''); setRes(null); setPicked(-1); setBusy('Starting…');
+    // let the browser draw the message before the heavy part
+    await new Promise((r) => setTimeout(r, 20));
+    try {
+      const g = districtGrid(villages), cells = villageCells(g, villages);
+      const r = await mapDistrict(g, cells, ranges.flood, useDry ? ranges.dry : null, (t) => { if (!ac.signal.aborted) setBusy(t); }, ac.signal);
+      if (ac.signal.aborted) return;
+      setRes({ run: r, g, rows: villageStats(g, cells, r.cls, villages), ranges, useDry, stateName: VILLAGE_STATES.find((s) => s.code === state)?.name ?? '' });
+      setBusy('');
+    } catch (e) { if (!ac.signal.aborted) { setBusy(''); setNote(`Could not map the district (${(e as Error).message}).`); } }
+  }
+  const stop = () => { job.current?.abort(); job.current = null; setBusy(''); };
+  return { state, chooseState, chooseFile, book, name, choose: (d: string) => book && choose(book, d), villages, ranges, setRanges, useDry, setUseDry, busy, note, res, show, setShow, picked, setPicked, run, stop };
+}
+export type DistrictState = ReturnType<typeof useDistrict>;
+
+const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const pct = (v: number) => (!Number.isFinite(v) ? '—' : v > 0 && v < 0.01 ? '<1%' : `${Math.round(v * 100)}%`);
+const fmtDate = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+export const dateList = (l: { date: string }[]) => [...new Set(l.map((s) => s.date))].sort().map(fmtDate).join(', ');
+/** Districts run to thousands of hectares, where the field's two decimals are noise. */
+export const bigArea = (m2: number, U: Units) => { const v = U.sys === 'us' ? m2 / 4046.8564224 : m2 / 1e4; return v > 0 && v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString('en-US'); };
+
+/** Draws the district on the map while the view is on: outlines, then the water or each village's share. */
+export function useDistrictLayer(d: DistrictState, on: boolean, mapRef: RefObject<L.Map | null>, clickable: boolean, U: Units, pad: () => { left: number; bottom: number }) {
+  const shapes = useRef<L.Polygon[]>([]);
+  const byId = useMemo(() => new Map(d.res?.rows.map((r) => [r.id, r]) ?? []), [d.res]);
+  const latest = useRef(d); latest.current = d;
+  // frame the district when it is chosen
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!on || !m || !d.villages.length) return;
+    const g = districtGrid(d.villages);
+    m.fitBounds([[g.bbox[1], g.bbox[0]], [g.bbox[3], g.bbox[2]]], { paddingTopLeft: [pad().left, 20], paddingBottomRight: [40, pad().bottom] });
+  }, [on, d.villages]);
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!on || !m || !d.villages.length) return;
+    const pane = m.getPane('districtPane') ?? m.createPane('districtPane');
+    pane.style.zIndex = '260';
+    let img: L.ImageOverlay | null = null, url = '', dead = false;
+    const group = L.layerGroup().addTo(m), water = d.show === 'water';
+    if (d.res && water) {
+      const { g, run } = d.res;
+      classCanvas(g, run.cls).toBlob((b) => {
+        if (!b || dead) return;
+        url = URL.createObjectURL(b);
+        img = L.imageOverlay(url, [[g.bbox[1], g.bbox[0]], [g.bbox[3], g.bbox[2]]], { pane: 'districtPane', className: 'district-img', interactive: false }).addTo(m);
+      });
+    }
+    shapes.current = d.villages.map((v, id) => {
+      const r = byId.get(id);
+      const p = L.polygon(v.polys.map((q) => q.map((ring) => ring.map(([x, y]) => [y, x] as L.LatLngTuple))), {
+        color: '#ffffff', weight: 0.6, opacity: 0.55, fillColor: r ? shareColour(r) : '#ffffff', fillOpacity: r && !water ? 0.8 : 0, interactive: clickable, bubblingMouseEvents: false,
+      });
+      if (clickable) {
+        p.bindTooltip(() => `<b>${esc(v.name)}</b>${v.sub ? `, ${esc(v.sub)}` : ''}${r ? `<br>${bigArea(r.flood, U)} ${U.areaUnit} flooded (${pct(r.share)})${r.seenShare < 0.5 ? '<br>mostly under cloud' : ''}` : ''}`, { sticky: true });
+        p.on('click', () => latest.current.setPicked(id));
+      }
+      return p.addTo(group);
+    });
+    return () => { dead = true; img?.remove(); if (url) URL.revokeObjectURL(url); group.remove(); shapes.current = []; };
+  }, [on, d.villages, d.res, d.show, clickable, U]);
+  useEffect(() => {
+    const p = shapes.current[d.picked], m = mapRef.current;
+    if (!on || !p || !m) return;
+    p.setStyle({ color: '#ffd23f', weight: 3, opacity: 1 }).bringToFront();
+    if (!m.getBounds().contains(p.getBounds())) m.panTo(p.getBounds().getCenter());
+    return () => { p.setStyle({ color: '#ffffff', weight: 0.6, opacity: 0.55 }); };
+  }, [d.picked, on, d.villages, d.res, d.show, clickable, U]);
+}
+
+const PAGE = 50;
+
+export function DistrictPanel({ d, U, online, busyPdf, onPdf, onCsv, onGeoJson }: { d: DistrictState; U: Units; online: boolean; busyPdf: boolean; onPdf: () => void; onCsv: () => void; onGeoJson: () => void }) {
+  const [by, setBy] = useState<VillageSort>('flood');
+  const [sub, setSub] = useState('');
+  const [find, setFind] = useState('');
+  const [more, setMore] = useState(PAGE);
+  const list = useRef<HTMLDivElement>(null);
+  const res = d.res;
+  useEffect(() => { setSub(''); setFind(''); setMore(PAGE); }, [res]);
+  const total = useMemo(() => (res ? addUp(d.name, res.rows) : null), [res]);
+  const subs = useMemo(() => (res ? bySubdistrict(res.rows) : []), [res]);
+  const rows = useMemo(() => {
+    if (!res) return [];
+    const q = find.trim().toLowerCase();
+    return sortVillages(res.rows.filter((r) => (!sub || (r.sub || '(none)') === sub) && (!q || r.name.toLowerCase().includes(q))), by);
+  }, [res, by, sub, find]);
+  // a village tapped on the map may be filtered out or far down the list: bring it into view, once per tap
+  const shown = useRef(-1);
+  useEffect(() => {
+    if (d.picked < 0 || !res) { shown.current = -1; return; }
+    if (shown.current === d.picked) return;
+    const at = rows.findIndex((r) => r.id === d.picked);
+    if (at < 0) { setSub(''); setFind(''); } else if (at >= more) setMore(at + 10);
+    else { shown.current = d.picked; list.current?.querySelector('.dv-row.on')?.scrollIntoView?.({ block: 'nearest' }); }
+  }, [d.picked, rows, more]);
+  const range = (kind: Kind) => (
+    <div className="row-sb small flood-dates">
+      <input type="date" aria-label={`District ${kind} from`} value={d.ranges[kind][0]} onChange={(e) => d.setRanges((r) => ({ ...r, [kind]: [e.target.value, r[kind][1]] }))} />
+      <span>to</span>
+      <input type="date" aria-label={`District ${kind} to`} value={d.ranges[kind][1]} onChange={(e) => d.setRanges((r) => ({ ...r, [kind]: [r[kind][0], e.target.value] }))} />
+    </div>
+  );
+  return (
+    <div className="tabbody flood district">
+      <p className="small muted">Flooded area of every village in a district, from free Sentinel-2 satellite pictures.</p>
+      <div className="flood-step"><b>1. District</b><button className="info" title="Village outlines come from DataMeet (census 2001 villages, so newer districts are inside their old one). For any other state, load your own village outlines: GeoJSON or a zipped shapefile.">i</button></div>
+      <select className="full" aria-label="State" value={d.state} disabled={!online && !d.book} onChange={(e) => d.chooseState(e.target.value)}>
+        <option value="">Pick a state…</option>
+        {VILLAGE_STATES.map((s) => <option key={s.code} value={s.code}>{s.name} ({s.mb < 1 ? 'under 1' : s.mb} MB)</option>)}
+        {d.state === OWN && <option value={OWN}>My own file</option>}
+      </select>
+      {d.book && d.book.districts.length > 1 && (
+        <select className="full" aria-label="District" value={d.name} onChange={(e) => d.choose(e.target.value)}>
+          <option value="">Pick a district…</option>
+          {d.book.districts.map((q) => <option key={q.name} value={q.name}>{q.name} ({q.count.toLocaleString('en-US')} villages)</option>)}
+        </select>
+      )}
+      <label className="tool-file small">Other state: load village outlines<input type="file" accept=".geojson,.json,.zip" aria-label="Load village outlines" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) d.chooseFile(f); }} /></label>
+
+      <div className="flood-step"><b>2. Flood dates</b><button className="info" title="A place counts as flooded if any of the pictures used shows water there. The clearest pictures in your dates are used, up to about four looks at each place. For one flood, pick the two to four weeks after it peaked.">i</button></div>
+      {range('flood')}
+      <div className="flood-step"><b>3. Dry dates</b>
+        <label className="small"><input type="checkbox" checked={d.useDry} onChange={(e) => d.setUseDry(e.target.checked)} /> compare</label>
+        <button className="info" title="Places that are also water in the dry months are rivers and ponds, not flood.">i</button></div>
+      {d.useDry && range('dry')}
+
+      {d.busy ? <><div className="progress"><i /></div><div className="row-sb small"><span role="status">{d.busy}</span><button onClick={d.stop}>Stop</button></div></>
+        : <button className="blue big" disabled={!d.villages.length || !online} onClick={d.run}>≈ Map the {d.name && d.state !== OWN ? `${d.name} ` : ''}flood</button>}
+      {!res && !d.busy && d.villages.length > 0 && <p className="small muted">Downloads about 50 to 100 MB of satellite pictures and takes about a minute.</p>}
+      {!online && <p className="small warn-text">No signal. The district view needs internet.</p>}
+      {d.note && <p className="small warn-text" role="alert">{d.note}</p>}
+
+      {res && total && (
+        <div className="flood-stats">
+          <div className="row-sb"><span>Flooded</span><b className="mono">{bigArea(total.flood, U)} {U.areaUnit} · {pct(total.share)}</b></div>
+          <div className="row-sb small"><span>Villages {Math.round(HIT_SHARE * 100)}% or more flooded</span><span className="mono">{total.hit.toLocaleString('en-US')} of {total.villages.toLocaleString('en-US')}</span></div>
+          {res.useDry && <div className="row-sb small"><span>River / pond (wet in both)</span><span className="mono">{bigArea(total.perm, U)} {U.areaUnit}</span></div>}
+          <div className="row-sb small"><span>Never seen (cloud)</span><span className="mono">{pct(1 - total.seenShare)}</span></div>
+          <p className="small muted">Flood pictures: {dateList(res.run.flood)}.{res.run.failed > 0 ? ` ${res.run.failed} more could not be read.` : ''} {res.g.res} m pixels.</p>
+
+          <div className="seg dv-seg" role="group" aria-label="Show on the map">
+            <button className={d.show === 'water' ? 'on' : ''} aria-pressed={d.show === 'water'} onClick={() => d.setShow('water')}>Water</button>
+            <button className={d.show === 'villages' ? 'on' : ''} aria-pressed={d.show === 'villages'} onClick={() => d.setShow('villages')}>Share by village</button>
+          </div>
+          {d.show === 'water'
+            ? <div className="small lg-keys"><i className="fsq" style={{ background: 'rgb(40,120,235)' }} /> flood{res.useDry && <> <i className="fsq" style={{ background: 'rgb(16,44,120)' }} /> river/pond</>} <i className="fsq" style={{ background: 'rgb(214,216,220)' }} /> cloud</div>
+            : <div className="small lg-keys">{[...SHARE_STEPS].reverse().map((s) => <span key={s.label}><i className="fsq" style={{ background: s.colour }} />{s.label}</span>)}<span><i className="fsq" style={{ background: HIDDEN_COLOUR }} />mostly cloud</span></div>}
+
+          <div className="dv-filter">
+            <input aria-label="Find a village" placeholder="Find a village" maxLength={60} value={find} onChange={(e) => { setFind(e.target.value); setMore(PAGE); }} />
+            <select aria-label="Sort villages" value={by} onChange={(e) => setBy(e.target.value as VillageSort)}><option value="flood">Most area</option><option value="share">Highest share</option><option value="name">Name</option></select>
+          </div>
+          {subs.length > 1 && <select className="full" aria-label="Sub-district" value={sub} onChange={(e) => { setSub(e.target.value); setMore(PAGE); }}>
+            <option value="">All sub-districts</option>
+            {subs.map((s) => <option key={s.name} value={s.name}>{s.name}: {bigArea(s.flood, U)} {U.areaUnit}, {pct(s.share)}</option>)}
+          </select>}
+          <div ref={list} className="flood-list dv-list" role="listbox" aria-label="Villages">
+            {rows.slice(0, more).map((r) => (
+              <button key={r.id} role="option" aria-selected={d.picked === r.id} className={`flood-row dv-row ${d.picked === r.id ? 'on' : ''}`} onClick={() => d.setPicked(r.id)}
+                title={`${r.name}, ${r.sub}: ${bigArea(r.area, U)} ${U.areaUnit} in all, ${pct(r.seenShare)} seen`}>
+                <span className="nm">{r.name}<em>{r.sub}</em></span>
+                <span className="mono">{r.seen > 0 ? `${bigArea(r.flood, U)} ${U.areaUnit}` : 'cloud'}</span>
+                <span className="mono">{pct(r.share)}{r.seen > 0 && r.seenShare < 0.5 ? '*' : ''}</span>
+              </button>
+            ))}
+            {!rows.length && <p className="small muted">No village by that name.</p>}
+            {rows.length > more && <button onClick={() => setMore(more + 200)}>Show more ({(rows.length - more).toLocaleString('en-US')} left)</button>}
+          </div>
+          <p className="small muted">% is of the ground the satellite saw.{rows.some((r) => r.seen > 0 && r.seenShare < 0.5) ? ' * more than half was under cloud.' : ''}</p>
+          <div className="row2">
+            <button className="green" disabled={busyPdf} onClick={onPdf}>{busyPdf ? 'Working…' : '⇩ District report (PDF)'}</button>
+            <button onClick={onCsv}>Village table (CSV)</button>
+          </div>
+          <button onClick={onGeoJson}>Export village map (GeoJSON)</button>
+          <p className="small muted">Standing water in paddy fields, and ponds that dry out by spring, count as flood. Water under crops or trees can read as dry. A guide, not an official damage survey.</p>
+        </div>
+      )}
+    </div>
+  );
+}
