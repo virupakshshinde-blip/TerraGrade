@@ -214,7 +214,7 @@ export function DistrictPanel({ d, U, online, busyPdf, onPdf, onCsv, onGeoJson }
 
       {d.busy ? <><div className="progress"><i /></div><div className="row-sb small"><span role="status">{d.busy}</span><button onClick={d.stop}>Stop</button></div></>
         : <button className="blue big" disabled={!d.villages.length || !online} onClick={d.run}>≈ Map the {d.name && d.state !== OWN ? `${d.name} ` : ''}flood</button>}
-      {!res && !d.busy && d.villages.length > 0 && <p className="small muted">Downloads about 50 to 100 MB of satellite pictures and takes about a minute.</p>}
+      {!res && !d.busy && d.villages.length > 0 && <p className="small muted">Downloads about 100 MB of satellite pictures and takes a minute or more.</p>}
       {!online && <p className="small warn-text">No signal. The district view needs internet.</p>}
       {d.note && <p className="small warn-text" role="alert">{d.note}</p>}
 

@@ -5,7 +5,7 @@
 import { fromUrl } from 'geotiff';
 import type { Pt } from './grid';
 import {
-  classifyWindow, CLOUD, covers, F_CLOUD, F_DRY, F_FLOOD, F_NONE, F_PERM, latestPerDay, listMonth, mgrsTile, monthsBetween,
+  classifyWindow, CLOUD, covers, DRY, F_CLOUD, F_DRY, F_FLOOD, F_NONE, F_PERM, latestPerDay, listMonth, mgrsTile, monthsBetween,
   NODATA, S2_BUCKET, Scene, sceneFromItem, SceneWindow, WATER,
 } from './flood';
 import { lonLatToUtm } from './utm';
@@ -309,7 +309,8 @@ export async function readCoarse(sc: Scene, box: [number, number, number, number
     for (let k = 1; k < n; k++) { const im = await t.getImage(k), r = fr * Math.round(full.getWidth() / im.getWidth()); if (r <= res && r > br) { best = im; br = r; } }
     return { im: best, res: br, o: full.getOrigin(), span: full.getWidth() * fr };
   };
-  const [S, G, W] = await Promise.all([open(sc.scl), open(sc.green.url), open(sc.swir.url)]);
+  // near infrared (B8A) sits next to the class picture, on the same scale as the short-wave band
+  const [S, G, W, N] = await Promise.all([open(sc.scl), open(sc.green.url), open(sc.swir.url), open(sc.scl.replace(/SCL\.tif$/, 'B8A.tif'))]);
   const [ox, oy] = S.o, side = Math.floor(S.span / res);
   const c0 = Math.max(0, Math.floor((box[0] - ox) / res)), c1 = Math.min(side, Math.ceil((box[2] - ox) / res));
   const r0 = Math.max(0, Math.floor((oy - box[3]) / res)), r1 = Math.min(side, Math.ceil((oy - box[1]) / res));
@@ -319,9 +320,21 @@ export async function readCoarse(sc: Scene, box: [number, number, number, number
     const f = res / b.res;
     return (await b.im.readRasters({ window: [c0 * f, r0 * f, c1 * f, r1 * f], width: w, height: h, samples: [0], interleave: true, resampleMethod: 'nearest', signal })) as unknown as ArrayLike<number>;
   };
-  const [scl, green, swir] = await Promise.all([read(S), read(G), read(W)]);
+  const [scl, green, swir, nir] = await Promise.all([read(S), read(G), read(W), read(N)]);
   const { cls, mndwi } = classifyWindow(scl, green, swir, sc.green, sc.swir);
+  dropHaze(cls, green, nir, sc.green, sc.swir);
   return { w, h, x0: ox + c0 * res, yTop: oy - r0 * res, cell: res, cls, mndwi };
+}
+
+/**
+ * Winter fog and thin cloud can pass the water test, but they are bright in near infrared and water is not
+ * (checked near Ludhiana: false floods above 0.2, real water and flooded rice below 0.19). Bright green too = cloud.
+ */
+export function dropHaze(cls: Uint8Array, green: ArrayLike<number>, nir: ArrayLike<number>, g: Scene['green'], n: Scene['green']): void {
+  for (let k = 0; k < cls.length; k++) {
+    if (cls[k] !== WATER || !nir[k] || nir[k] * n.scale + n.offset < 0.2) continue;
+    cls[k] = green[k] * g.scale + g.offset >= 0.12 ? CLOUD : DRY;
+  }
 }
 
 const BLOCK = 32;
@@ -483,8 +496,8 @@ export function districtGeoJson(rows: VillageFlood[], vs: Village[], meta: Recor
 
 /**
  * True when the dates touch the main paddy planting weeks (1 June to 25 July), when fields stand full of water on purpose.
- * Sangrur, Punjab, 2021 to 2023: 8-31 July reads 20 to 58% water every year; 28 July - 15 August reads 4% in the two
- * years with no big flood and 15% in 2023, with the Ghaggar flood plain to see.
+ * Sangrur, Punjab, 2021 to 2023: 8-31 July reads 9 to 38% water, most in 2022, which had no big flood; 28 July - 15 August
+ * reads 1% or less in 2021 and 2022 and 5% in 2023, the Ghaggar flood round Moonak.
  */
 export function paddyWeeks([from, to]: [string, string]): boolean {
   for (let y = Number(from.slice(0, 4)); y <= Number(to.slice(0, 4)); y++) if (from <= `${y}-07-25` && to >= `${y}-06-01`) return true;

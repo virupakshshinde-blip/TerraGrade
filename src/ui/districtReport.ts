@@ -67,7 +67,7 @@ export async function districtReportPdf(r: DistrictResult, vs: Village[], name: 
   doc.setTextColor(90, 94, 100);
   para(`Flood pictures: Sentinel-2, ${dateList(r.run.flood)}.`);
   if (r.useDry) para(`Dry pictures: Sentinel-2, ${dateList(r.run.dry)}.`);
-  para(`How it works: each ${g.res} m pixel is water when it reflects more green light than short-wave infrared (MNDWI above 0); cloud and cloud shadow are left out. Water in any flood picture counts as flood, unless the same place is water in at least half of the dry pictures.`);
+  para(`How it works: each ${g.res} m pixel is water when it reflects more green light than short-wave infrared (MNDWI above 0) and is dark in near infrared (below 0.2, which rules out fog and thin cloud); cloud and cloud shadow are left out. Water in any flood picture counts as flood, unless the same place is water in at least half of the dry pictures.`);
   para('Limits: standing water in paddy fields and ponds that dry out by spring count as flood. Water under crops or trees can read as dry. A guide, not an official damage survey.');
   para(`Contains modified Copernicus Sentinel-2 data, processed to L2A by ESA, served by Element 84 on AWS. Village outlines: ${r.outlines}.`);
 

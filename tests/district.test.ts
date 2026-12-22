@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  addPicture, addUp, bySubdistrict, choosePictures, DGrid, districtClasses, districtCsv, districtGeoJson, districtGrid, districtTiles, esriState, HIDDEN_COLOUR,
+  addPicture, addUp, bySubdistrict, choosePictures, DGrid, districtClasses, districtCsv, districtGeoJson, districtGrid, districtTiles, dropHaze, esriState, HIDDEN_COLOUR,
   newTally, paddyWeeks, readVillages, shareColour, sortVillages, Village, villageCells, villagesFromGeoJson, villageStats, warp,
 } from '../src/core/district';
 import { CLOUD, DRY, F_CLOUD, F_DRY, F_FLOOD, F_NONE, F_PERM, Scene, WATER } from '../src/core/flood';
@@ -137,6 +137,15 @@ describe('reading a picture onto the district', () => {
     addPicture(g, cells, pic(CLOUD, DRY), wp, t);
     const [w, e] = villageStats(g, cells, districtClasses(cells, t, null), TWO);
     expect(w.seenShare).toBeLessThan(0.03); expect(e.seenShare).toBeGreaterThan(0.97);
+  });
+});
+
+describe('fog and thin cloud', () => {
+  it('takes back water that is bright in near infrared: cloud if green is bright too, else dry', () => {
+    const b = { url: '', scale: 0.0001, offset: 0 }, cls = Uint8Array.from([WATER, WATER, WATER, DRY, WATER]);
+    //          real water, fog, wet crop, dry land, no infrared value
+    dropHaze(cls, [900, 2500, 800, 900, 900], [1200, 3000, 2600, 3000, 0], b, b);
+    expect([...cls]).toEqual([WATER, CLOUD, DRY, DRY, WATER]);
   });
 });
 
