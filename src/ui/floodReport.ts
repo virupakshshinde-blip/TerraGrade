@@ -2,6 +2,7 @@
 import type { Grid } from '../core/grid';
 import type { Units } from '../core/units';
 import type { FloodResult, FloodStats, Scene } from '../core/flood';
+import { type RadarScene, VH_WATER, VV_WATER } from '../core/radar';
 import { floodColor } from './render';
 import { pdfSafe } from '../core/report';
 
@@ -10,8 +11,8 @@ export interface FloodReportInput {
   mask: Uint8Array;
   result: FloodResult;
   stats: FloodStats;
-  flood: Scene;
-  dry: Scene | null;
+  flood: Scene | RadarScene;
+  dry: Scene | RadarScene | null;
   rise: number;
   fieldName: string;
   location: string;
@@ -46,7 +47,7 @@ function floodMap(g: Grid, mask: Uint8Array, r: FloodResult): string {
 }
 
 const pct = (v: number) => (Number.isFinite(v) ? `${Math.round(v * 100)}%` : '-');
-const day = (s: Scene) => new Date(`${s.date}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const day = (s: { date: string }) => new Date(`${s.date}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 export async function floodReportPdf(inp: FloodReportInput): Promise<Blob> {
   const { g, mask, result, stats: s, units: U } = inp;
@@ -63,10 +64,11 @@ export async function floodReportPdf(inp: FloodReportInput): Promise<Blob> {
   doc.text(inp.location, W - M, 14, { align: 'right' });
   doc.setTextColor(20, 22, 26);
 
+  const radar = 'vv' in inp.flood, sat = radar ? 'Sentinel-1 radar' : 'Sentinel-2';
   let y = 28;
   doc.setFontSize(10);
-  doc.text(`Flood picture: Sentinel-2, ${day(inp.flood)} (${inp.flood.id}).`, M, y); y += 5;
-  doc.text(inp.dry ? `Dry picture: Sentinel-2, ${day(inp.dry)} (${inp.dry.id}).` : 'No dry picture: all water seen counts as flood.', M, y); y += 7;
+  doc.text(`Flood picture: ${sat}, ${day(inp.flood)} (${inp.flood.id}).`, M, y); y += 5;
+  doc.text(inp.dry ? `Dry picture: ${sat}, ${day(inp.dry)} (${inp.dry.id}).` : 'No dry picture: all water seen counts as flood.', M, y); y += 7;
 
   const mw = W - 2 * M, mh = Math.min(120, (mw * g.h) / g.w), mwUsed = (mh * g.w) / g.h;
   doc.addImage(floodMap(g, mask, result), 'PNG', M + (mw - mwUsed) / 2, y, mwUsed, mh);
@@ -76,6 +78,7 @@ export async function floodReportPdf(inp: FloodReportInput): Promise<Blob> {
   let x = M;
   for (const [label, c] of key) {
     if (label.startsWith('river') && !inp.dry) continue;
+    if (label === 'cloud' && radar) continue;
     if (label.startsWith('would') && !(inp.rise > 0)) continue;
     doc.setFillColor(...c); doc.rect(x, y - 2.6, 3.4, 3.4, 'F'); doc.text(label, x + 5, y); x += doc.getTextWidth(label) + 12;
   }
@@ -83,7 +86,7 @@ export async function floodReportPdf(inp: FloodReportInput): Promise<Blob> {
 
   const rows: [string, string][] = [
     ['Field area', `${U.area(s.fieldArea)} ${U.areaUnit}`],
-    ['Seen by the satellite (not cloud)', `${U.area(s.seenArea)} ${U.areaUnit} (${pct(s.fieldArea ? s.seenArea / s.fieldArea : NaN)})`],
+    [radar ? 'Seen by the radar' : 'Seen by the satellite (not cloud)', `${U.area(s.seenArea)} ${U.areaUnit} (${pct(s.fieldArea ? s.seenArea / s.fieldArea : NaN)})`],
     ['Flooded', `${U.area(s.floodArea)} ${U.areaUnit} (${pct(s.floodShare)} of what was seen)`],
   ];
   if (inp.dry) rows.push(['River or pond (water on both dates)', `${U.area(s.permArea)} ${U.areaUnit}`]);
@@ -99,10 +102,10 @@ export async function floodReportPdf(inp: FloodReportInput): Promise<Blob> {
   y += 4;
   doc.setFontSize(8); doc.setTextColor(90, 94, 100);
   const notes = [
-    'How it works: each 20 m pixel is water when Sentinel-2\'s own scene classification says water, or when green light beats short-wave infrared (MNDWI above 0). Cloud and cloud shadow are left out.',
+    radar ? `How it works: radar echoes (10 m pixels, evened out over 50 m) are water where both channels are dark: VV below ${VV_WATER} dB and VH below ${VH_WATER} dB. Radar sees through cloud and at night.` : 'How it works: each 20 m pixel is water when Sentinel-2\'s own scene classification says water, or when green light beats short-wave infrared (MNDWI above 0). Cloud and cloud shadow are left out.',
     'Water level: for each flooded patch, the middle (median) ground height along its edge. Depth is that level minus the ground height of each cell.',
-    'Limits: 20 m pixels make edges rough and miss narrow channels. Water under crops or trees can read as dry. Depth is only as good as the elevation data; satellite DEMs count trees and buildings as ground.',
-    'Pictures: Copernicus Sentinel-2 data, processed to L2A by ESA, served from the AWS open data copy by Element 84.',
+    radar ? 'Limits: edges are rough and narrow channels are missed. Smooth dry soil and flooded rice paddies can read as flood; wind on the water, standing crops and trees can hide it. Depth is only as good as the elevation data; satellite DEMs count trees and buildings as ground.' : 'Limits: 20 m pixels make edges rough and miss narrow channels. Water under crops or trees can read as dry. Depth is only as good as the elevation data; satellite DEMs count trees and buildings as ground.',
+    radar ? 'Pictures: contains modified Copernicus Sentinel-1 data, terrain corrected (RTC) by Catalyst and served by Microsoft Planetary Computer.' : 'Pictures: Copernicus Sentinel-2 data, processed to L2A by ESA, served from the AWS open data copy by Element 84.',
   ];
   for (const t of notes) { const lines = doc.splitTextToSize(t, W - 2 * M); doc.text(lines, M, y); y += lines.length * 3.6 + 1.5; }
   return doc.output('blob');

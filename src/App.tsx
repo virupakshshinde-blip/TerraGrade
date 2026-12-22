@@ -1052,7 +1052,7 @@ export default function App() {
   }
   function exportFloodGeoJson() {
     if (!fl.result || !fl.floodRow || !mask) return;
-    const meta = { flood_picture: fl.floodRow.scene.id, flood_date: fl.floodRow.scene.date, dry_picture: fl.dryRow?.scene.id ?? '', rise_m: fl.rise, source: 'Copernicus Sentinel-2 L2A' };
+    const meta = { flood_picture: fl.floodRow.scene.id, flood_date: fl.floodRow.scene.date, dry_picture: fl.dryRow?.scene.id ?? '', rise_m: fl.rise, source: fl.sensor === 'radar' ? 'Copernicus Sentinel-1 RTC (Microsoft Planetary Computer)' : 'Copernicus Sentinel-2 L2A' };
     save(`${fileBase}-flood-${fl.floodRow.scene.date}.geojson`, floodGeoJson(g, mask, fl.result, toLonLat, meta), 'application/geo+json');
   }
   async function exportDrainReport() {
