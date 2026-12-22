@@ -29,7 +29,7 @@ const TILE_TOOLS: [TileTool, string, string][] = [
 ];
 export type Basemap = 'esri' | 'usgs' | 'none';
 
-const BASEMAPS: Record<Exclude<Basemap, 'none'>, { url: string; attribution: string; maxNative: number }> = {
+export const BASEMAPS: Record<Exclude<Basemap, 'none'>, { url: string; attribution: string; maxNative: number }> = {
   esri: {
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     attribution: 'Imagery © Esri, Maxar, Earthstar Geographics',
@@ -80,6 +80,9 @@ export interface MapViewProps extends Omit<RenderInput, 'shade'> {
   stakeSpacing: number;
   showStakes: boolean;
   surveyPts: Pt[];
+  /** As-built points of a progress check, coloured by what is left there. */
+  checkPts?: { pt: Pt; color: string; label: string; /** always-on label, drawn larger */ tag?: string; id?: string }[];
+  onCheckPt?: (id: string) => void;
   units: Units;
   mode: DrawMode;
   onBoundary: (b: Pt[]) => void;
@@ -106,7 +109,7 @@ export interface MapViewProps extends Omit<RenderInput, 'shade'> {
   tileOutlets: Pt[];
   onTileMain: (l: Pt[]) => void;
   /** Move the map here (lat, lon); key changes trigger the move. */
-  goto: { lat: number; lon: number; z: number; key: number; bbox?: [number, number, number, number] } | null;
+  goto: { lat: number; lon: number; z: number; key: number; bbox?: [number, number, number, number]; pad?: { tl: [number, number]; br: [number, number] } } | null;
   /** Map-wide lidar: 0 = off. */
   lidarOpacity: number;
   lidarStyle: LidarStyle;
@@ -122,6 +125,10 @@ export interface MapViewProps extends Omit<RenderInput, 'shade'> {
   onMap?: (m: L.Map) => void;
   /** Extra text for the bottom readout (design, cut/fill) at a UTM point. */
   fieldInfo: (x: number, y: number) => string;
+  /** Farm view: every saved field outlined (lon/lat), coloured, labelled; hi = the one under the pointer in the table. */
+  farm?: { name: string; ring: [number, number][]; colour: string; label: string; hi: boolean }[];
+  onFarmPick?: (name: string) => void;
+  onFarmHover?: (name: string) => void;
 }
 
 /** Main colour by nominal size (inches). */
@@ -136,6 +143,7 @@ export function MapView(p: MapViewProps) {
   const overlay = useRef<L.GridLayer | null>(null);
   const vectors = useRef<L.LayerGroup | null>(null);
   const stakeLayer = useRef<L.LayerGroup | null>(null);
+  const farmLayer = useRef<L.LayerGroup | null>(null);
   const [hover, setHover] = useState('');
   const [pins, setPins] = useState<{ lat: number; lon: number; z: number }[]>([]);
   const lidar = useRef<L.GridLayer | null>(null);
@@ -167,7 +175,7 @@ export function MapView(p: MapViewProps) {
 
   // pixel colours for the whole grid, rebuilt when the layer or data change
   const img = useMemo(() => {
-    const im = renderImage({ g: p.g, layer: p.layer, shade: p.shade, mask: p.mask, zmin: p.zmin, zmax: p.zmax, cutfill: p.cutfill, cfRange: p.cfRange, depth: p.depth, slope: p.slope, basins: p.basins, dryT: p.dryT, wetHour: p.wetHour });
+    const im = renderImage({ g: p.g, layer: p.layer, shade: p.shade, mask: p.mask, zmin: p.zmin, zmax: p.zmax, cutfill: p.cutfill, cfRange: p.cfRange, depth: p.depth, slope: p.slope, basins: p.basins, dryT: p.dryT, wetHour: p.wetHour, flood: p.flood, floodDepth: p.floodDepth, crop: p.crop, cropCls: p.cropCls });
     // with no field drawn there is nothing of ours to show: the map-wide lidar layer covers the view
     if (!p.mask) im.data.fill(0);
     // on the map, let the imagery show outside the field
@@ -176,7 +184,7 @@ export function MapView(p: MapViewProps) {
       for (let k = 0; k < p.mask.length; k++) if (!p.mask[k]) im.data[k * 4 + 3] = Math.min(im.data[k * 4 + 3], a);
     }
     return im;
-  }, [p.g, p.layer, p.shade, p.mask, p.zmin, p.zmax, p.cutfill, p.cfRange, p.depth, p.slope, p.basins, p.dryT, p.wetHour]);
+  }, [p.g, p.layer, p.shade, p.mask, p.zmin, p.zmax, p.cutfill, p.cfRange, p.depth, p.slope, p.basins, p.dryT, p.wetHour, p.flood, p.floodDepth, p.crop, p.cropCls]);
   // flow segments in cell units, only for well-drained channels
   const flowSegs = useMemo(() => {
     const d = p.drainage, g = p.g;
@@ -215,6 +223,7 @@ export function MapView(p: MapViewProps) {
     live.current.onMap?.(m);
     vectors.current = L.layerGroup().addTo(m);
     stakeLayer.current = L.layerGroup().addTo(m);
+    farmLayer.current = L.layerGroup().addTo(m);
     map.current = m;
     // the map shrinks when the profile strip opens: keep Leaflet's size in step
     const ro = new ResizeObserver(() => m.invalidateSize({ pan: false }));
@@ -427,9 +436,28 @@ export function MapView(p: MapViewProps) {
     const q = p.goto, m = map.current;
     if (!q || !m) return;
     // a town or county comes with its outline box: fit that, so Ames opens on Ames and not on half the state
-    if (q.bbox) m.fitBounds(L.latLngBounds([q.bbox[0], q.bbox[2]], [q.bbox[1], q.bbox[3]]), { maxZoom: 17 });
+    if (q.bbox) m.fitBounds(L.latLngBounds([q.bbox[0], q.bbox[2]], [q.bbox[1], q.bbox[3]]), { maxZoom: 17, ...(q.pad ? { paddingTopLeft: q.pad.tl, paddingBottomRight: q.pad.br } : {}) });
     else m.setView([q.lat, q.lon], q.z);
   }, [p.goto?.key]);
+
+  // farm view: all saved fields. Clickable only while nothing is being drawn, so drawing over a saved field still works.
+  useEffect(() => {
+    const v = farmLayer.current!;
+    v.clearLayers();
+    const live_ = p.mode === 'none';
+    for (const f of p.farm ?? []) {
+      const poly = L.polygon(f.ring.map(([lon, lat]) => [lat, lon] as L.LatLngTuple), {
+        color: f.colour, weight: f.hi ? 4 : 2, opacity: 1, fillColor: f.colour, fillOpacity: f.hi ? 0.28 : 0.1,
+        interactive: live_, bubblingMouseEvents: false,
+      }).addTo(v);
+      poly.bindTooltip(`<b>${esc(f.name)}</b><br>${esc(f.label)}`, { permanent: true, direction: 'center', className: `farm-lbl${f.hi ? ' hi' : ''}`, interactive: false });
+      if (live_) {
+        poly.on('click', () => live.current.onFarmPick?.(f.name));
+        poly.on('mouseover', () => live.current.onFarmHover?.(f.name));
+        poly.on('mouseout', () => live.current.onFarmHover?.(''));
+      }
+    }
+  }, [p.farm, p.mode]);
 
   // vectors: boundary, section lines, draft line, survey points, pond labels
   useEffect(() => {
@@ -478,6 +506,11 @@ export function MapView(p: MapViewProps) {
       L.polyline(draft.map(toLL), { color: '#ffffff', weight: 2.5, dashArray: '6 5' }).addTo(v);
       draft.forEach((q, n) => L.marker(toLL(q), { interactive: false, icon: L.divIcon({ className: 'vnum', html: String(n + 1), iconSize: [18, 18] }) }).addTo(v));
     }
+    for (const q of p.checkPts ?? []) {
+      const c = L.circleMarker(toLL(q.pt), { radius: q.tag ? 9 : 5, color: q.tag ? '#14161a' : '#ffffff', weight: q.tag ? 2 : 1.5, fillColor: q.color, fillOpacity: 1, bubblingMouseEvents: false })
+        .bindTooltip(q.tag ?? q.label, { direction: 'top', permanent: !!q.tag }).addTo(v);
+      if (q.id && p.onCheckPt) c.on('click', () => p.onCheckPt!(q.id!));
+    }
     for (const q of p.surveyPts) L.circleMarker(toLL(q), { radius: 3, color: '#14161a', weight: 1, fillColor: '#ffcf33', fillOpacity: 1, interactive: false }).addTo(v);
     for (const a of p.fallArrows ?? [])
       L.marker(toLL(a.pt), { interactive: false, icon: L.divIcon({ className: 'fall-arrow', iconSize: [0, 0], html: `<svg width="44" height="44" viewBox="-22 -22 44 44" style="transform:rotate(${a.hdg}deg)"><path d="M0,-19 L9,-5 L3,-5 L3,17 L-3,17 L-3,-5 L-9,-5 Z" fill="#fff" stroke="#141817" stroke-width="2" stroke-linejoin="round"/></svg><span>${a.label}</span>` }) }).addTo(v);
@@ -487,7 +520,7 @@ export function MapView(p: MapViewProps) {
         const x = p.g.x0 + (pd.ci + 0.5) * p.g.cell, y = p.g.yTop - (pd.cj + 0.5) * p.g.cell;
         L.marker(toLL([x, y]), { interactive: false, icon: L.divIcon({ className: 'pond-tag', html: `P${n + 1}`, iconSize: [26, 16] }) }).addTo(v);
       });
-  }, [p.boundary, p.sectionLines, draft, p.mode, p.surveyPts, p.zone, p.ponds, p.showFlow, p.g, p.levees, p.profileLine, p.pondLine, p.pondRing, p.tileMain, p.tileRuns, p.tileOutlets, p.edits, p.well, pins, p.units, p.outlets, p.flowAnim, p.fallArrows, p.tileArrows, p.tileNoTile]);
+  }, [p.boundary, p.sectionLines, draft, p.mode, p.surveyPts, p.checkPts, p.zone, p.ponds, p.showFlow, p.g, p.levees, p.profileLine, p.pondLine, p.pondRing, p.tileMain, p.tileRuns, p.tileOutlets, p.edits, p.well, pins, p.units, p.outlets, p.flowAnim, p.fallArrows, p.tileArrows, p.tileNoTile]);
 
   // "Flow": specks of water running down the flow directions, gathering in channels and stopping in low spots
   useEffect(() => {
@@ -678,3 +711,5 @@ export async function suggest(q: string): Promise<Place[]> {
     }];
   });
 }
+
+const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

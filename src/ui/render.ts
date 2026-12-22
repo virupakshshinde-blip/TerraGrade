@@ -1,6 +1,6 @@
 import type { Grid } from '../core/grid';
 
-export type Layer = 'elevation' | 'elevshade' | 'slope' | 'cutfill' | 'ponding' | 'hillshade' | 'watershed' | 'wet';
+export type Layer = 'elevation' | 'elevshade' | 'slope' | 'cutfill' | 'ponding' | 'hillshade' | 'watershed' | 'wet' | 'flood' | 'crop';
 /** The Rendering choices in the left panel. Contour modes draw flat colour plus USGS-style contour lines. */
 export type Rendering = 'relief' | 'elevshade' | 'elevflat' | 'slope' | 'contour2' | 'contour5';
 export const RENDERINGS: [Rendering, string][] = [
@@ -95,6 +95,28 @@ export interface RenderInput {
   /** 'wet': hours until each cell dries after a big rain, and the hour shown. */
   dryT?: Float32Array | null;
   wetHour?: number;
+  /** 'flood': map classes (F_* from core/flood) and water depth per cell. */
+  flood?: Uint8Array | null;
+  floodDepth?: Float32Array | null;
+  /** 'crop': greenness (NDVI, NaN = not seen) and, when weak spots are shown, the class of each cell (C_* from core/cropHealth). */
+  crop?: Float32Array | null;
+  cropCls?: Uint8Array | null;
+}
+
+/** Greenness on the map: one hue, pale (bare) to deep green (dense crop). */
+export function greenColor(ndvi: number): RGB {
+  const t = Math.max(0, Math.min(1, (ndvi - 0.1) / 0.75));
+  return [244 - 236 * t, 240 - 158 * t, 214 - 176 * t];
+}
+export const CROP_CLASS_COLOR: Record<number, RGB> = { 1: [8, 110, 62], 2: [245, 165, 40], 3: [208, 59, 59] };
+
+/** Flood map colours: flood (deeper is darker), river/pond, would flood, cloud. */
+export function floodColor(cls: number, depth: number, shade: number): RGB | null {
+  if (cls === 3) { const t = Number.isNaN(depth) ? 0.4 : Math.min(1, depth / 1.5); return [70 - 50 * t, 150 - 60 * t, 250 - 25 * t]; }
+  if (cls === 2) return [16, 44, 120];
+  if (cls === 5) return [245, 165 - 40 * Math.min(1, (depth || 0) / 0.5), 40];
+  if (cls === 4) { const v = 200 + 25 * shade; return [v, v + 2, v + 6]; }
+  return null;
 }
 
 export function renderImage(r: RenderInput): ImageData {
@@ -140,6 +162,15 @@ export function renderImage(r: RenderInput): ImageData {
       const a = Number.isNaN(t) || !inside ? 0 : Math.max(0, Math.min(1, (t - hr) / Math.max(1, 0.25 * t)));
       d[k * 4] = 52 + 30 * shade[k]; d[k * 4 + 1] = 116 + 40 * shade[k]; d[k * 4 + 2] = 232; d[k * 4 + 3] = Math.round(225 * a);
       continue;
+    }
+    if (layer === 'flood' && r.flood) {
+      const v = 70 + 170 * shade[k];
+      const f = floodColor(r.flood[k], r.floodDepth ? r.floodDepth[k] : NaN, shade[k]);
+      c = f ? (f.map((x) => x * (0.82 + 0.18 * shade[k])) as RGB) : [v, v * 0.98, v * 0.94];
+    }
+    if (layer === 'crop' && r.crop) {
+      const v = r.crop[k], cc = r.cropCls ? CROP_CLASS_COLOR[r.cropCls[k]] : undefined;
+      c = Number.isNaN(v) ? [200, 202, 206] : cc ?? greenColor(v);
     }
     if (!inside && layer !== 'hillshade') c = c.map((v) => v * 0.55 + 40) as RGB;
     d[k * 4] = c[0]; d[k * 4 + 1] = c[1]; d[k * 4 + 2] = c[2]; d[k * 4 + 3] = 255;

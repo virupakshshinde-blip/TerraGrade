@@ -13,8 +13,10 @@
   "dependencies": {
     "geotiff": "^3.0.5",
     "jspdf": "^4.2.1",
+    "laz-perf": "^0.0.7",
     "leaflet": "^1.9.4",
     "proj4": "^2.23.0",
+    "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "shpjs": "^6.2.0",
@@ -27,6 +29,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "nodemailer": "^11.1.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.3",
     "vite-plugin-singlefile": "^2.3.4",
