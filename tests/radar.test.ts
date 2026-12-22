@@ -56,7 +56,7 @@ describe('water from radar', () => {
   it('needs both channels dark; no-data stays unseen', () => {
     const w = 40, h = 10, vv = new Float32Array(w * h), vh = new Float32Array(w * h);
     // four 10-pixel strips: water, smooth dry soil (VV dark only), crops, no data
-    const V = [p(-20), p(-17), p(-9), -32768], H = [p(-27), p(-20), p(-16), -32768];
+    const V = [p(-20), p(-17), p(-9), -32768], H = [p(-27), p(-17), p(-16), -32768];
     for (let k = 0; k < w * h; k++) { const s = Math.floor((k % w) / 10); vv[k] = V[s]; vh[k] = H[s]; }
     const c = classifyRadar(vv, vh, w, h), row = 5 * w;
     expect([c[row + 4], c[row + 14], c[row + 25], c[row + 35]]).toEqual([WATER, DRY, DRY, NODATA]);

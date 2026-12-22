@@ -67,6 +67,8 @@ export async function floodReportPdf(inp: FloodReportInput): Promise<Blob> {
   const radar = 'vv' in inp.flood, sat = radar ? 'Sentinel-1 radar' : 'Sentinel-2';
   let y = 28;
   doc.setFontSize(10);
+  // radar picture names are long, so they are printed smaller to stay on the page
+  if (radar) doc.setFontSize(7.5);
   doc.text(`Flood picture: ${sat}, ${day(inp.flood)} (${inp.flood.id}).`, M, y); y += 5;
   doc.text(inp.dry ? `Dry picture: ${sat}, ${day(inp.dry)} (${inp.dry.id}).` : 'No dry picture: all water seen counts as flood.', M, y); y += 7;
 

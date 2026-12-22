@@ -201,7 +201,7 @@ export function FloodPanel({ fl, U, busyPdf, onPdf, onGeoJson }: { fl: FloodStat
       <div className="flood-step"><b>3. Depth from your elevation</b><button className="info" title="The water level is taken from the ground height along the edge of each flooded patch. Depth = level − ground. Ground joined to the water and lower than level + rise is marked as 'would flood'.">i</button></div>
       <div className="row-sb small"><span>If the water rose by</span>
         <select aria-label="Water rise" value={fl.rise} onChange={(e) => fl.setRise(Number(e.target.value))}>
-          {[0, ...riseU].map((v) => <option key={v} value={v}>{v === 0 ? 'none' : U.depth(v)}</option>)}
+          {[...new Set([0, ...riseU, fl.rise])].sort((a, b) => a - b).map((v) => <option key={v} value={v}>{v === 0 ? 'none' : U.depth(v)}</option>)}
         </select></div>
 
       {!fl.floodRow && <p className="small muted">Find flood pictures and pick one to see the flood map.</p>}

@@ -73,9 +73,11 @@ export async function radarToken(f: Fetch = webFetch, now = Date.now()): Promise
 
 /**
  * Darkest water limits, in decibels of gamma-0 after smoothing. Both channels must be dark: VV alone is also dark over
- * smooth dry soil, VH alone over bare ground.
+ * smooth dry soil, VH alone over bare ground. Set on the July 2023 Ghaggar flood at Moonak, Punjab, against cloud-free
+ * Sentinel-2 pixels within 3 days: under 3% of dry ground reads as water, and 43-71% of what the camera calls clearly wet
+ * (MNDWI above 0.2) is found; standing crops are likely to hide much of the rest. VH is kept loose because its noise floor is near -22 dB on some orbits.
  */
-export const VV_WATER = -15, VH_WATER = -22;
+export const VV_WATER = -14, VH_WATER = -19;
 
 const dB = (p: number) => 10 * Math.log10(p);
 
