@@ -64,6 +64,8 @@ import { dateList, DistrictPanel, useDistrict, useDistrictLayer } from './ui/Dis
 import { districtCsv, districtGeoJson } from './core/district';
 import { CropPanel, useCrop } from './ui/CropPanel';
 import { floodedMask } from './core/cropHealth';
+import { flowOn as riverFlowOn } from './core/floodForecast';
+import { ClaimPanel, useClaims } from './ui/ClaimPanel';
 import { progressPdf } from './ui/progressReport';
 import { averageHeight } from './core/progress';
 
@@ -610,6 +612,11 @@ export default function App() {
   const centre: Pt | null = closed ? [boundary.reduce((s, p) => s + p[0], 0) / boundary.length, boundary.reduce((s, p) => s + p[1], 0) / boundary.length] : null;
   const centreLL = centre ? toLonLat(centre) : null;
   const ff = useForecast(centreLL ? [centreLL[0], centreLL[1]] : null, ds.key);
+  const cs = useClaims(projectName, fieldOk ? boundary.map(toLonLat) : null);
+  const [claimBusy, setClaimBusy] = useState(false);
+  // the satellite dates and map belong to a claim only while its own field is the one open
+  const claimHere = !!cs.claim && !!centreLL && fieldOk && pointInPolygon(centreLL[0], centreLL[1], cs.claim.boundary);
+  const satDates = useMemo(() => fl.rows.flood.filter((q) => q.state === 'ok').map((q) => ({ date: q.scene.date, clear: q.clear ?? 0, water: q.water ?? 0 })), [fl.rows.flood]);
   const lidarText = ds.source === 'survey' ? 'Survey points (no lidar)' : ds.source === 'upload' ? 'Your own elevation file' : ds.lidar ? `${ds.lidar.project}, ${ds.lidar.quality}${ds.lidar.collectEnd ? `, flown ${ds.lidar.collectStart} to ${ds.lidar.collectEnd}` : ''}` : 'Unknown';
   const money = (v: number) => `${currency}${fmt(v)}`;
   const haulSys = haulSystem(haulUnits, unitSys);
@@ -1110,6 +1117,22 @@ export default function App() {
     } catch (e) { setMsg(`Could not make the flood report (${(e as Error).message}).`); }
     setFloodBusy(false);
   }
+  async function exportClaim() {
+    const c = cs.claim;
+    if (!c) return;
+    setClaimBusy(true);
+    try {
+      const { claimReportPdf } = await import('./ui/claimReport');
+      const h = ff.data?.hist, lv = ff.data?.levels, flow = claimHere && h && c.since ? riverFlowOn(h, c.since.slice(0, 10)) : NaN;
+      const blob = await claimReportPdf({
+        claim: c, now: new Date(), units: U, sat: claimHere ? satDates : [], radar: fl.sensor === 'radar', ai: fl.used === 'ai',
+        map: claimHere && mask ? { g, mask, zone: ds.zone, flood: fl.result && fl.stats && fl.floodRow ? { result: fl.result, stats: fl.stats, scene: fl.floodRow.scene } : null } : null,
+        river: lv && Number.isFinite(flow) ? { flow, q2: lv.q2, q5: lv.q5, q20: lv.q20 } : null,
+      });
+      await save(`${c.field.replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 40) || 'field'}-claim-pack.pdf`, blob, 'application/pdf');
+    } catch (e) { setMsg(`Could not make the claim pack (${(e as Error).message}).`); }
+    setClaimBusy(false);
+  }
   function exportFloodGeoJson() {
     if (!fl.result || !fl.floodRow || !mask) return;
     const meta = { flood_picture: fl.floodRow.scene.id, flood_date: fl.floodRow.scene.date, dry_picture: fl.dryRow?.scene.id ?? '', rise_m: fl.rise, water_test: fl.sensor === 'radar' ? 'VV and VH backscatter' : fl.used === 'ai' ? 'Prithvi-EO-2.0 Sen1Floods11' : 'MNDWI', source: fl.sensor === 'radar' ? 'Copernicus Sentinel-1 RTC (Microsoft Planetary Computer)' : 'Copernicus Sentinel-2 L2A' };
@@ -1434,7 +1457,8 @@ export default function App() {
                       {fieldTab === 'flood' && !districtOn && <><FloodPanel fl={fl} U={U} busyPdf={floodBusy} onPdf={exportFloodReport} onGeoJson={exportFloodGeoJson} />
                         <ForecastSection ff={ff} floodDate={fl.floodRow?.scene.date ?? null} pond={drainage.depth} mask={mask} canLoad={!!centreLL} />
                         <HistorySection fh={fh} onShow={fl.show} shown={fl.floodRow?.scene.id ?? ''} onCsv={(s) => save(`${fileBase}-flood-history.csv`, historyCsv(s), 'text/csv')} />
-                        <FloodAlerts projects={projects} /></>}
+                        <FloodAlerts projects={projects} />
+                        <ClaimPanel cs={cs} canStart={fieldOk} sat={claimHere ? satDates : []} busy={claimBusy} onPdf={exportClaim} /></>}
 
                       {fieldTab === 'crop' && <CropPanel cr={cr} U={U} onCsv={exportCropCsv} onFloodTab={() => goTab('flood')}
                         onGo={(p) => { const [lon, lat] = toLonLat(p); if (isPhone()) setCollapsed(true); setGoto({ lat, lon, z: 18, key: Date.now() }); }} />}

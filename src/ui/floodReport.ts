@@ -21,7 +21,7 @@ export interface FloodReportInput {
 }
 
 /** Flood classes over a grey hillshade, field only; long side about 600 px. */
-function floodMap(g: Grid, mask: Uint8Array, r: FloodResult): string {
+export function floodMap(g: Grid, mask: Uint8Array, r: FloodResult | null): string {
   const { w, h, z, cell } = g;
   const scale = Math.max(1, Math.floor(600 / Math.max(w, h)));
   const small = document.createElement('canvas');
@@ -35,7 +35,7 @@ function floodMap(g: Grid, mask: Uint8Array, r: FloodResult): string {
       const zx = (z[Math.min(k + 1, j * w + w - 1)] - z[Math.max(k - 1, j * w)]) / (2 * cell);
       const zy = (z[Math.min(k + w, (h - 1) * w + i)] - z[Math.max(k - w, i)]) / (2 * cell);
       const sh = Math.max(0, Math.min(1, 0.75 + (-zx + zy) * 6)) || 0.75;
-      const c = floodColor(r.cls[k], r.depth[k], sh) ?? [205 * sh + 30, 200 * sh + 30, 188 * sh + 30];
+      const c = (r && floodColor(r.cls[k], r.depth[k], sh)) ?? [205 * sh + 30, 200 * sh + 30, 188 * sh + 30];
       o[q] = c[0]; o[q + 1] = c[1]; o[q + 2] = c[2]; o[q + 3] = 255;
     }
   cx.putImageData(img, 0, 0);
