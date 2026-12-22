@@ -54,6 +54,7 @@ import { fieldSnapshot } from './ui/snapshot';
 import { ProgressPanel, useProgressCheck, STATUS_COLOR } from './ui/ProgressPanel';
 import { FloodPanel, useFlood } from './ui/FloodPanel';
 import { ForecastSection, useForecast } from './ui/FloodForecast';
+import { FloodAlerts } from './ui/FloodAlerts';
 import { floodGeoJson } from './core/flood';
 import { progressPdf } from './ui/progressReport';
 import { averageHeight } from './core/progress';
@@ -1326,7 +1327,8 @@ export default function App() {
                       </div>
 
                       {fieldTab === 'flood' && <><FloodPanel fl={fl} U={U} busyPdf={floodBusy} onPdf={exportFloodReport} onGeoJson={exportFloodGeoJson} />
-                        <ForecastSection ff={ff} floodDate={fl.floodRow?.scene.date ?? null} pond={drainage.depth} mask={mask} canLoad={!!centreLL} /></>}
+                        <ForecastSection ff={ff} floodDate={fl.floodRow?.scene.date ?? null} pond={drainage.depth} mask={mask} canLoad={!!centreLL} />
+                        <FloodAlerts projects={projects} /></>}
 
                       {fieldTab === 'drainage' && (
                         <div className="tabbody">
