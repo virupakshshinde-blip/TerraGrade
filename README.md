@@ -53,12 +53,13 @@ Node 20+ is fine. No accounts, keys or paid services.
 | Soil | Topsoil texture from ISRIC SoilGrids 2.0 (worldwide) or picked by hand; suggested cut/fill ratio |
 | Haul and cost | Block-matched haul distance, cost from your rates, machine hours |
 | Machine export | LandXML 1.2 TIN, ESRI ASCII grids (design, cut/fill), laser setup sheet per section, and Trimble Field Level survey files (design or existing ground: master benchmark with lat/long, boundary, points in a local true-north frame) that WM-Form, Farm Works Surface and OptiSurface turn into a display .gps file. Field Level survey files from the display also load as a survey |
+| Flood claim pack (India) | At the bottom of the Flood tab, for PMFBY crop insurance. A 72-hour countdown from when the water came in, a photo list that follows the scheme's paddy flooding procedure (crop under water, whole field, depth, landmark, and the official letter when a dam or bund caused it), and a check that each photo has a place and time and was taken at the field. One PDF holds the details, the satellite dates and flood map, river flow if the forecast was loaded, and the photos with where their place and time came from. Works in any script. Everything stays on the device, and it does not ask for Aadhaar or bank numbers. The farmer still reports in the official Crop Insurance App |
 | Export | Cut sheet PDF, stake CSV, cell CSV, GeoJSON boundary with volumes |
 
 ## Layout
 
 ```
-src/core/      maths, no UI: grid, plane, zones, sections, stakes, units, report, project, uncertainty, contours, drainage, flow, levees, profile, pond, tile, flood, floodForecast, survey, utm, lidarDate, threedep, sources, soil, haul, machine, export
+src/core/      maths, no UI: grid, plane, zones, sections, stakes, units, report, project, uncertainty, contours, drainage, flow, levees, profile, pond, tile, flood, floodForecast, claim, survey, utm, lidarDate, threedep, sources, soil, haul, machine, export
 src/ui/        MapView (map workspace, overlay tiles, drawing), View3D, flowWorker, render, snapshot (PDF map)
 src/data/      bundled sample DEM
 tests/         vitest unit tests
@@ -73,6 +74,7 @@ tests/         vitest unit tests
 - The rain model runs on a grid of at most 240 cells on the long side, so small ditches are smoothed out.
 - Tile layouts use today's ground and one main; prices are examples.
 - Flood maps use Sentinel-2 (optical), so clouds hide the ground, which is common in the monsoon. Radar (Sentinel-1) sees through cloud but has no source a web page can read directly, so it needs a small server; so does a trained segmentation model such as Prithvi. Pixels are 20 m.
+- The claim pack follows section 8 of the scheme's committee report on paddy inundation. State notifications and the final guidelines can differ, and paddy flooding is covered only where the state has notified it. Photos and details are the user's own and are not verified.
 - Flood forecasts use a 5 km river model: small streams, canals and dam releases are not in it. Open-Meteo is free for non-commercial use. A guide, not an official warning (CWC and IMD issue those).
 - Live elevation and imagery need internet. Inside sandboxed embeds (like the hosted demo) network calls and downloads can be blocked; the sample field, survey import and Copy GeoJSON still work.
 - Planning estimates only. Check with a survey before moving dirt.
