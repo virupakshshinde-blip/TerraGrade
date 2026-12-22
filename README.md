@@ -49,6 +49,7 @@ Node 20+ is fine. No accounts, keys or paid services.
 | Profile | Draw a line A-B for a ground/design profile with grades, CSV |
 | Pond | Valley dam across a draw (pool found by flooding the lidar, warns if it spills round the end) or a dug ring reservoir with balanced bank; storage in acre-ft and earthwork |
 | Tile drainage | Draw a main; laterals at your spacing to the field edge, inverts at set depth but never flatter than the minimum grade, main sized with Manning's equation for the drainage coefficient, length by size, cost from an editable price list, GeoJSON |
+| Flood | Sentinel-2 water maps for the field (free, no login, read straight from the AWS open data copy). Every picture in your dates is read over the field and shown as seen / cloud / water; the clearest flood and dry pictures are picked for you. Water = the picture's own water class or MNDWI above 0. Water on both dates is a river or pond, water only on the flood date is the flood. The water level of each flooded patch is the median ground height along its edge, which gives depth, and ground that would go under if the water rose further. Compared with the Drainage tab's low spots. Flood report PDF and GeoJSON. **Coming days:** river flow forecast for the biggest river within about 5 km (GloFAS via Open-Meteo, 30 days, 50 runs) rated against that river's own 2-, 5- and 20-year floods (Gumbel fit of yearly peaks since 1984), the chance of passing each, the flow on the satellite flood date for comparison, and 16 days of rain on the field with IMD heavy / very heavy / extremely heavy days |
 | Soil | Topsoil texture from ISRIC SoilGrids 2.0 (worldwide) or picked by hand; suggested cut/fill ratio |
 | Haul and cost | Block-matched haul distance, cost from your rates, machine hours |
 | Machine export | LandXML 1.2 TIN, ESRI ASCII grids (design, cut/fill), laser setup sheet per section, and Trimble Field Level survey files (design or existing ground: master benchmark with lat/long, boundary, points in a local true-north frame) that WM-Form, Farm Works Surface and OptiSurface turn into a display .gps file. Field Level survey files from the display also load as a survey |
@@ -57,7 +58,7 @@ Node 20+ is fine. No accounts, keys or paid services.
 ## Layout
 
 ```
-src/core/      maths, no UI: grid, plane, zones, sections, stakes, units, report, project, uncertainty, contours, drainage, flow, levees, profile, pond, tile, survey, utm, lidarDate, threedep, sources, soil, haul, machine, export
+src/core/      maths, no UI: grid, plane, zones, sections, stakes, units, report, project, uncertainty, contours, drainage, flow, levees, profile, pond, tile, flood, floodForecast, survey, utm, lidarDate, threedep, sources, soil, haul, machine, export
 src/ui/        MapView (map workspace, overlay tiles, drawing), View3D, flowWorker, render, snapshot (PDF map)
 src/data/      bundled sample DEM
 tests/         vitest unit tests
@@ -71,12 +72,15 @@ tests/         vitest unit tests
 - Soil comes from a 250 m global map and the shrink ratios are rules of thumb. Haul rates are examples; enter your own.
 - The rain model runs on a grid of at most 240 cells on the long side, so small ditches are smoothed out.
 - Tile layouts use today's ground and one main; prices are examples.
+- Flood maps use Sentinel-2 (optical), so clouds hide the ground, which is common in the monsoon. Radar (Sentinel-1) sees through cloud but has no source a web page can read directly, so it needs a small server; so does a trained segmentation model such as Prithvi. Pixels are 20 m.
+- Flood forecasts use a 5 km river model: small streams, canals and dam releases are not in it. Open-Meteo is free for non-commercial use. A guide, not an official warning (CWC and IMD issue those).
 - Live elevation and imagery need internet. Inside sandboxed embeds (like the hosted demo) network calls and downloads can be blocked; the sample field, survey import and Copy GeoJSON still work.
 - Planning estimates only. Check with a survey before moving dirt.
 
 ## Data credits
 
 Elevation: U.S. Geological Survey 3D Elevation Program (public domain); Natural Resources Canada HRDEM (Open Government Licence - Canada); AWS Terrain Tiles / Mapzen (see their attribution list).
+Flood maps: contains modified Copernicus Sentinel-2 data, processed to L2A by ESA, served by Element 84 on the AWS Registry of Open Data. River forecasts: GloFAS, Copernicus Emergency Management Service, via Open-Meteo (CC BY 4.0). Rain forecasts: Open-Meteo.
 Imagery: Esri World Imagery (Esri, Maxar, Earthstar Geographics) or USGS The National Map (public domain).
 Place search: OpenStreetMap Nominatim.
 Soil: ISRIC SoilGrids 2.0 (CC BY 4.0).
