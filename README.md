@@ -55,12 +55,13 @@ Node 20+ is fine. No accounts, keys or paid services.
 | Soil | Topsoil texture from ISRIC SoilGrids 2.0 (worldwide) or picked by hand; suggested cut/fill ratio |
 | Haul and cost | Block-matched haul distance, cost from your rates, machine hours |
 | Machine export | LandXML 1.2 TIN, ESRI ASCII grids (design, cut/fill), laser setup sheet per section, and Trimble Field Level survey files (design or existing ground: master benchmark with lat/long, boundary, points in a local true-north frame) that WM-Form, Farm Works Surface and OptiSurface turn into a display .gps file. Field Level survey files from the display also load as a survey |
+| Crop health | Greenness (NDVI) from the same free Sentinel-2 pictures, at 10 m. A season line of every clear date, a map of weak (under 80% of the field's own best quarter that day) and very weak (under 60%) ground, and a list of patches to walk: size, on how many dates each was weak, and whether it sits in a Drainage tab low spot or a planned cut. With a flood picture chosen in the Flood tab, it follows the flooded ground against the rest and says when it caught up; nothing is called behind before 28 days, and dates after the rest has ripened are left out. The outer 10 m of the field is ignored. Patches export as CSV |
 | Export | Cut sheet PDF, stake CSV, cell CSV, GeoJSON boundary with volumes |
 
 ## Layout
 
 ```
-src/core/      maths, no UI: grid, plane, zones, sections, stakes, units, report, project, uncertainty, contours, drainage, flow, levees, profile, pond, tile, flood, district, radar, floodAi, floodForecast, floodHistory, floodAlert, survey, levelSurvey, utm, lidarDate, threedep, sources, soil, haul, machine, export
+src/core/      maths, no UI: grid, plane, zones, sections, stakes, units, report, project, uncertainty, contours, drainage, flow, levees, profile, pond, tile, flood, district, radar, floodAi, floodForecast, floodHistory, floodAlert, cropHealth, survey, levelSurvey, utm, lidarDate, threedep, sources, soil, haul, machine, export
 src/ui/        MapView (map workspace, overlay tiles, drawing), View3D, flowWorker, render, snapshot (PDF map)
 src/data/      bundled sample DEM
 flood-ai/      optional Python server that runs the Prithvi flood model
@@ -80,6 +81,7 @@ tests/         vitest unit tests
 - Camera flood maps (Sentinel-2, 20 m) can't see through cloud, which is common in the monsoon; use radar then. Radar (Sentinel-1) reads smooth dry soil and flooded rice paddies as water, and misses water roughened by wind or hidden under standing crops and trees (at Moonak in July 2023 it found 43-71% of the ground the camera called clearly wet, and read under 3% of dry ground as water). The AI (Prithvi, 10 m) reads camera pictures only, needs its own small server and, like the simple test, can miss shallow water and water under crops.
 - The district flood view counts standing water in paddy fields (it warns for dates in the June to late July planting weeks, and starts from August), and ponds that dry out by spring, as flood, and misses water under crops or trees. The backup 2001 outlines have districts made later inside their old district.
 - Flood history only knows days with a clear picture. Short floods, and floods under long monsoon cloud, can be missed, so the counts are a minimum. It cannot tell rice planting water from a flood.
+- Crop greenness shows where a crop is weak, not why. It cannot tell a recovered crop from one sown again or from weeds, and the 80% / 60% / 28-day limits are rules of thumb, not calibrated against yields.
 - Flood forecasts use a 5 km river model: small streams, canals and dam releases are not in it. Open-Meteo is free for non-commercial use. A guide, not an official warning (CWC and IMD issue those).
 - Live elevation and imagery need internet. Inside sandboxed embeds (like the hosted demo) network calls and downloads can be blocked; the sample field, survey import and Copy GeoJSON still work.
 - Planning estimates only. Check with a survey before moving dirt.
@@ -87,7 +89,7 @@ tests/         vitest unit tests
 ## Data credits
 
 Elevation: U.S. Geological Survey 3D Elevation Program (public domain); Natural Resources Canada HRDEM (Open Government Licence - Canada); AWS Terrain Tiles / Mapzen (see their attribution list).
-Flood maps: contains modified Copernicus Sentinel-2 data, processed to L2A by ESA, served by Element 84 on the AWS Registry of Open Data, and modified Copernicus Sentinel-1 data, terrain corrected and served by Microsoft Planetary Computer. Village outlines: Esri India, Indo ArcGIS Living Atlas; backup [DataMeet Indian Village Boundaries](https://github.com/datameet/indian_village_boundaries), ODbL. River forecasts: GloFAS, Copernicus Emergency Management Service, via Open-Meteo (CC BY 4.0). Rain forecasts: Open-Meteo.
+Flood and crop maps: contains modified Copernicus Sentinel-2 data, processed to L2A by ESA, served by Element 84 on the AWS Registry of Open Data, and modified Copernicus Sentinel-1 data, terrain corrected and served by Microsoft Planetary Computer. Village outlines: Esri India, Indo ArcGIS Living Atlas; backup [DataMeet Indian Village Boundaries](https://github.com/datameet/indian_village_boundaries), ODbL. River forecasts: GloFAS, Copernicus Emergency Management Service, via Open-Meteo (CC BY 4.0). Rain forecasts: Open-Meteo.
 Imagery: Esri World Imagery (Esri, Maxar, Earthstar Geographics) or USGS The National Map (public domain).
 Place search: OpenStreetMap Nominatim.
 Soil: ISRIC SoilGrids 2.0 (CC BY 4.0).
