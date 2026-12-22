@@ -1,7 +1,7 @@
 // District flood report: the flood map with village outlines, the totals, sub-districts, and the worst-hit villages.
 import type { Units } from '../core/units';
 import { pdfSafe } from '../core/report';
-import { addUp, bySubdistrict, DGrid, HIT_SHARE, mercX, mercY, sortVillages, Village } from '../core/district';
+import { addUp, bySubdistrict, DGrid, HIT_SHARE, mercX, mercY, paddyWeeks, sortVillages, TOO_MANY, Village } from '../core/district';
 import { bigArea, classCanvas, dateList, DistrictResult } from './DistrictPanel';
 
 const TOP = 40;
@@ -62,12 +62,14 @@ export async function districtReportPdf(r: DistrictResult, vs: Village[], name: 
   }
   y += 2;
   const para = (s: string) => { const l = doc.splitTextToSize(pdfSafe(s), W - 2 * M); if (y + l.length * 3.6 > H - 12) { doc.addPage(); y = 20; } doc.text(l, M, y); y += l.length * 3.6 + 1.5; };
-  doc.setFontSize(8); doc.setTextColor(90, 94, 100);
+  doc.setFontSize(8);
+  if (paddyWeeks(r.ranges.flood) || t.hit > TOO_MANY * t.villages) { doc.setTextColor(180, 60, 10); para('Read with care: these dates or results point to paddy planting. Planted fields stand in water and are counted as flood here.'); }
+  doc.setTextColor(90, 94, 100);
   para(`Flood pictures: Sentinel-2, ${dateList(r.run.flood)}.`);
   if (r.useDry) para(`Dry pictures: Sentinel-2, ${dateList(r.run.dry)}.`);
   para(`How it works: each ${g.res} m pixel is water when it reflects more green light than short-wave infrared (MNDWI above 0); cloud and cloud shadow are left out. Water in any flood picture counts as flood, unless the same place is water in at least half of the dry pictures.`);
   para('Limits: standing water in paddy fields and ponds that dry out by spring count as flood. Water under crops or trees can read as dry. A guide, not an official damage survey.');
-  para(`Contains modified Copernicus Sentinel-2 data, processed to L2A by ESA, served by Element 84 on AWS.${r.stateName ? ' Village outlines: DataMeet Indian Village Boundaries (ODbL), census 2001.' : ' Village outlines: own file.'}`);
+  para(`Contains modified Copernicus Sentinel-2 data, processed to L2A by ESA, served by Element 84 on AWS. Village outlines: ${r.outlines}.`);
 
   type Row = { name: string; sub: string; area: number; flood: number; share: number; seenShare: number };
   const table = (title: string, rows: Row[], second: string) => {

@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  addPicture, addUp, bySubdistrict, choosePictures, DGrid, districtClasses, districtCsv, districtGeoJson, districtGrid, districtTiles, HIDDEN_COLOUR,
-  newTally, readVillages, shareColour, sortVillages, Village, villageCells, villagesFromGeoJson, villageStats, warp,
+  addPicture, addUp, bySubdistrict, choosePictures, DGrid, districtClasses, districtCsv, districtGeoJson, districtGrid, districtTiles, esriState, HIDDEN_COLOUR,
+  newTally, paddyWeeks, readVillages, shareColour, sortVillages, Village, villageCells, villagesFromGeoJson, villageStats, warp,
 } from '../src/core/district';
 import { CLOUD, DRY, F_CLOUD, F_DRY, F_FLOOD, F_NONE, F_PERM, Scene, WATER } from '../src/core/flood';
 import { lonLatToUtm } from '../src/core/utm';
@@ -31,6 +31,37 @@ describe('village outlines', () => {
     expect(() => villagesFromGeoJson({ type: 'FeatureCollection', features: [] })).toThrow(/no village outlines/);
     const b = villagesFromGeoJson({ type: 'FeatureCollection', features: [feat('A', 'D', box(500000, 2800000, 501000, 2801000))] });
     expect(() => b.get('D')).toThrow(/latitude\/longitude/);
+  });
+});
+
+describe('Esri India village layer', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  /** 700 villages in one district; `drop` leaves some out of the second page. */
+  const serve = (drop = 0) => {
+    const asked: URLSearchParams[] = [];
+    vi.stubGlobal('fetch', async (u: string) => {
+      const q = new URL(u).searchParams; asked.push(q);
+      const at = Number(q.get('resultOffset')), n = Math.min(500, 700 - at) - (at ? drop : 0);
+      const features = q.get('f') === 'json' ? [{ attributes: { district: "Dist'A", n: 700 } }, { attributes: { district: null, n: 3 } }]
+        : Array.from({ length: n }, (_, k) => ({ type: 'Feature', properties: { name: `V${at + k}`, subdistrict: 'T', lgd_villagecode: at + k }, geometry: { type: 'Polygon', coordinates: [box(75, 29, 75.1, 29.1)] } }));
+      return { ok: true, status: 200, json: async () => ({ features }) };
+    });
+    return asked;
+  };
+  it('lists districts, then fetches every page of the one picked', async () => {
+    const asked = serve(), b = await esriState('Punjab');
+    expect(b.districts).toEqual([{ name: "Dist'A", count: 700 }]);
+    const v = await b.get("Dist'A");
+    expect([v.length, v[699].name, v[699].code]).toEqual([700, 'V699', '699']);
+    expect(asked[1].get('where')).toBe("state='Punjab' AND district='Dist''A'");
+  });
+  it('refuses a short answer rather than map a district with holes', async () => {
+    serve(5);
+    await expect((await esriState('Punjab')).get("Dist'A")).rejects.toThrow(/695 of 700/);
+  });
+  it('passes on an error hidden in a normal answer', async () => {
+    vi.stubGlobal('fetch', async () => ({ ok: true, status: 200, json: async () => ({ error: { code: 499, message: 'Token Required' } }) }));
+    await expect(esriState('Punjab')).rejects.toThrow(/Token Required/);
   });
 });
 
@@ -106,6 +137,15 @@ describe('reading a picture onto the district', () => {
     addPicture(g, cells, pic(CLOUD, DRY), wp, t);
     const [w, e] = villageStats(g, cells, districtClasses(cells, t, null), TWO);
     expect(w.seenShare).toBeLessThan(0.03); expect(e.seenShare).toBeGreaterThan(0.97);
+  });
+});
+
+describe('paddy planting weeks', () => {
+  it('spots dates that touch June to 25 July of any year', () => {
+    expect(paddyWeeks(['2023-07-08', '2023-07-31'])).toBe(true);
+    expect(paddyWeeks(['2023-07-28', '2023-08-15'])).toBe(false);
+    expect(paddyWeeks(['2023-03-01', '2023-05-31'])).toBe(false);
+    expect(paddyWeeks(['2022-09-01', '2023-06-10'])).toBe(true);
   });
 });
 

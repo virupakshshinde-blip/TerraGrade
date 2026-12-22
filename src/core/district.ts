@@ -20,7 +20,13 @@ export interface Village {
   polys: LonLat[][][]; // polygons, each an outer ring and its holes
 }
 
-/** States with open village outlines a web page can read (DataMeet, ODbL; census 2001 villages). mb = download size. */
+/** States in Esri India's village layer, spelled as it spells them. */
+export const INDIA_STATES = ['Andaman And Nicobar Islands', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chandigarh', 'Chhattisgarh', 'Delhi', 'Goa', 'Gujarat', 'Haryana',
+  'Himachal Pradesh', 'Jammu And Kashmir', 'Jharkhand', 'Karnataka', 'Kerala', 'Ladakh', 'Lakshadweep', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha',
+  'Puducherry', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'The Dadra And Nagar Haveli And Daman And Diu', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal'];
+export const ESRI_VILLAGES = 'https://livingatlas.esri.in/server/rest/services/IAB2024/IAB_Village_2024/MapServer/0/query';
+
+/** Backup: states with older open outlines (DataMeet, ODbL; census 2001 villages). mb = download size. */
 export const VILLAGE_STATES: { code: string; name: string; mb: number }[] = [
   { code: 'br', name: 'Bihar', mb: 12 }, { code: 'ga', name: 'Goa', mb: 0.3 }, { code: 'gj', name: 'Gujarat', mb: 7 },
   { code: 'ka', name: 'Karnataka', mb: 22 }, { code: 'kl', name: 'Kerala', mb: 3 }, { code: 'sk', name: 'Sikkim', mb: 1 },
@@ -65,11 +71,12 @@ function villageOf(f: Feature): Village | null {
 }
 
 /** Villages of a state or file, by district. A district is only unpacked when it is asked for. */
-export interface VillageBook { districts: { name: string; count: number }[]; get(district: string): Village[] }
+export interface VillageBook { districts: { name: string; count: number }[]; get(district: string, signal?: AbortSignal): Village[] | Promise<Village[]> }
 
 const NO_DISTRICT = 'All villages in the file';
 
-function book(groups: Map<string, (string | Feature)[]>): VillageBook {
+type FileBook = VillageBook & { get(district: string): Village[] };
+function book(groups: Map<string, (string | Feature)[]>): FileBook {
   const districts = [...groups].map(([name, l]) => ({ name, count: l.length })).sort((a, b) => a.name.localeCompare(b.name));
   return {
     districts,
@@ -82,7 +89,7 @@ const push = <T,>(m: Map<string, T[]>, k: string, v: T) => { const l = m.get(k);
  * GeoJSON text to villages. The state files hold one village per line and run to 87 MB, so lines are sorted by
  * district as text and only the chosen district is parsed. Any other layout is parsed whole.
  */
-export function readVillages(text: string): VillageBook {
+export function readVillages(text: string): FileBook {
   const groups = new Map<string, (string | Feature)[]>();
   const first = text.indexOf('\n');
   if (first > 0 && first < 300 && /"features"\s*:\s*\[\s*$/.test(text.slice(0, first))) {
@@ -103,7 +110,7 @@ export function readVillages(text: string): VillageBook {
   return villagesFromGeoJson(JSON.parse(text));
 }
 
-export function villagesFromGeoJson(j: unknown): VillageBook {
+export function villagesFromGeoJson(j: unknown): FileBook {
   const groups = new Map<string, Feature[]>();
   // a zip with several shapefiles comes as a list of collections
   for (const c of Array.isArray(j) ? j : [j]) {
@@ -138,6 +145,46 @@ export async function loadState(code: string, onMb?: (mb: number) => void, signa
   }
   parts.push(dec.decode());
   return readVillages(parts.join(''));
+}
+
+/** Ask Esri India's layer. It reports errors inside a normal answer. */
+async function esri(q: Record<string, string>, signal?: AbortSignal): Promise<{ features: unknown[] }> {
+  const r = await fetch(`${ESRI_VILLAGES}?${new URLSearchParams(q)}`, { signal });
+  if (!r.ok) throw new Error(`the village service answered ${r.status}`);
+  const j = (await r.json()) as { features?: unknown; error?: { message?: unknown } };
+  if (j.error || !Array.isArray(j.features)) throw new Error(`the village service said: ${String(j.error?.message ?? 'no data').slice(0, 120)}`);
+  return { features: j.features };
+}
+const sql = (t: string) => `'${t.replace(/'/g, "''")}'`;
+const ESRI_PAGE = 500; // the most the layer gives in one answer
+
+/** Districts of a state from Esri India's village layer; villages are fetched when a district is picked. */
+export async function esriState(state: string, signal?: AbortSignal): Promise<VillageBook> {
+  const { features } = await esri({
+    where: `state=${sql(state)}`, groupByFieldsForStatistics: 'district', f: 'json',
+    outStatistics: JSON.stringify([{ statisticType: 'count', onStatisticField: 'objectid', outStatisticFieldName: 'n' }]),
+  }, signal);
+  const districts = (features as { attributes?: { district?: unknown; n?: unknown } }[]).flatMap((f) => {
+    const name = typeof f.attributes?.district === 'string' ? f.attributes.district : '', count = Number(f.attributes?.n);
+    return name.trim() && count > 0 ? [{ name, count }] : [];
+  }).sort((a, b) => a.name.localeCompare(b.name));
+  if (!districts.length) throw new Error('the village service lists no districts there');
+  return {
+    districts,
+    async get(d, sig) {
+      const total = districts.find((q) => q.name === d)?.count ?? 0, pages: unknown[][] = [];
+      await pool(Array.from({ length: Math.ceil(total / ESRI_PAGE) }, (_, n) => n), 3, async (n) => {
+        pages[n] = (await esri({
+          where: `state=${sql(state)} AND district=${sql(d)}`, outFields: 'name,subdistrict,lgd_villagecode', orderByFields: 'objectid',
+          resultOffset: String(n * ESRI_PAGE), resultRecordCount: String(ESRI_PAGE), outSR: '4326', geometryPrecision: '5', maxAllowableOffset: '0.0001', f: 'geojson',
+        }, sig)).features;
+      });
+      const all = pages.flat() as Feature[];
+      // a short answer would leave holes in the district and make its totals wrong
+      if (all.length !== total) throw new Error(`only ${all.length} of ${total} villages arrived; try again`);
+      return all.flatMap((f) => villageOf(f) ?? []);
+    },
+  };
 }
 
 // ---------- the district grid ----------
@@ -433,6 +480,18 @@ export function districtGeoJson(rows: VillageFlood[], vs: Village[], meta: Recor
     })),
   });
 }
+
+/**
+ * True when the dates touch the main paddy planting weeks (1 June to 25 July), when fields stand full of water on purpose.
+ * Sangrur, Punjab, 2021 to 2023: 8-31 July reads 20 to 58% water every year; 28 July - 15 August reads 4% in the two
+ * years with no big flood and 15% in 2023, with the Ghaggar flood plain to see.
+ */
+export function paddyWeeks([from, to]: [string, string]): boolean {
+  for (let y = Number(from.slice(0, 4)); y <= Number(to.slice(0, 4)); y++) if (from <= `${y}-07-25` && to >= `${y}-06-01`) return true;
+  return false;
+}
+/** Share of villages hit above which "flood" is more likely paddy water or a wrong date than a flood. */
+export const TOO_MANY = 0.6;
 
 /** Colour steps for a village's flooded share. */
 export const SHARE_STEPS: { min: number; colour: string; label: string }[] = [

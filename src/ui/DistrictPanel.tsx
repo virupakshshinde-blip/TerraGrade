@@ -4,12 +4,12 @@ import L from 'leaflet';
 import type { Units } from '../core/units';
 import { defaultRanges, F_CLOUD, F_FLOOD, F_PERM } from '../core/flood';
 import {
-  addUp, bySubdistrict, DGrid, districtGrid, DistrictRun, HIDDEN_COLOUR, HIT_SHARE, loadState, mapDistrict, SHARE_STEPS, shareColour,
-  sortVillages, Village, VILLAGE_STATES, VillageBook, villageCells, VillageFlood, villagesFromFile, VillageSort, villageStats,
+  addUp, bySubdistrict, DGrid, districtGrid, DistrictRun, esriState, HIDDEN_COLOUR, HIT_SHARE, INDIA_STATES, loadState, mapDistrict, paddyWeeks, SHARE_STEPS, shareColour,
+  sortVillages, TOO_MANY, Village, VILLAGE_STATES, VillageBook, villageCells, VillageFlood, villagesFromFile, VillageSort, villageStats,
 } from '../core/district';
 
 type Kind = 'flood' | 'dry';
-export interface DistrictResult { run: DistrictRun; g: DGrid; rows: VillageFlood[]; ranges: Record<Kind, [string, string]>; useDry: boolean; stateName: string }
+export interface DistrictResult { run: DistrictRun; g: DGrid; rows: VillageFlood[]; ranges: Record<Kind, [string, string]>; useDry: boolean; stateName: string; outlines: string }
 
 const RGBA: Record<number, [number, number, number, number]> = { [F_FLOOD]: [40, 120, 235, 235], [F_PERM]: [16, 44, 120, 235], [F_CLOUD]: [214, 216, 220, 150] };
 /** The flood classes as a see-through picture, one pixel per cell. */
@@ -22,11 +22,14 @@ export function classCanvas(g: DGrid, cls: Uint8Array): HTMLCanvasElement {
   return c;
 }
 
-const OWN = 'own';
+const OWN = 'own', OLD = 'old:'; // OLD marks the backup outlines
+const stateName = (s: string) => (s === OWN ? '' : s.startsWith(OLD) ? VILLAGE_STATES.find((q) => OLD + q.code === s)?.name ?? '' : s);
+const outlineCredit = (s: string) => (s === OWN ? 'own file' : s.startsWith(OLD) ? 'DataMeet Indian Village Boundaries (ODbL), census 2001' : 'Esri India, Indo ArcGIS Living Atlas (2024)');
 const bookCache = new Map<string, VillageBook>();
 
 export function useDistrict() {
-  const def = useMemo(() => defaultRanges(), []);
+  // August on: in June and July paddy planting covers whole districts in water
+  const def = useMemo(() => { const r = defaultRanges(); return { flood: [`${r.flood[0].slice(0, 4)}-08-01`, r.flood[1]] as [string, string], dry: r.dry }; }, []);
   const [state, setState] = useState('');
   const [book, setBook] = useState<VillageBook | null>(null);
   const [name, setName] = useState('');
@@ -42,7 +45,7 @@ export function useDistrict() {
   useEffect(() => () => job.current?.abort(), []);
 
   const reset = () => { job.current?.abort(); job.current = null; setBusy(''); setNote(''); setRes(null); setPicked(-1); };
-  function useBook(b: VillageBook) { setBook(b); if (b.districts.length === 1) choose(b, b.districts[0].name); }
+  function useBook(b: VillageBook) { setBook(b); setBusy(''); if (b.districts.length === 1) void choose(b, b.districts[0].name); }
 
   async function chooseState(code: string) {
     reset(); setState(code); setBook(null); setName(''); setVillages([]);
@@ -50,25 +53,29 @@ export function useDistrict() {
     const had = bookCache.get(code);
     if (had) { useBook(had); return; }
     const ac = new AbortController(); job.current = ac;
-    const st = VILLAGE_STATES.find((s) => s.code === code)!;
-    setBusy(`Loading the villages of ${st.name}…`);
+    const st = stateName(code), old = code.startsWith(OLD);
+    setBusy(old ? `Loading the villages of ${st}…` : `Loading the districts of ${st}…`);
     try {
-      const b = await loadState(code, (mb) => { if (!ac.signal.aborted) setBusy(`Loading the villages of ${st.name}… ${mb.toFixed(0)} MB unpacked`); }, ac.signal);
+      const b = old ? await loadState(code.slice(OLD.length), (mb) => { if (!ac.signal.aborted) setBusy(`Loading the villages of ${st}… ${mb.toFixed(0)} MB unpacked`); }, ac.signal) : await esriState(code, ac.signal);
       if (ac.signal.aborted) return;
       bookCache.clear(); bookCache.set(code, b); // one state at a time: a big one takes about 100 MB of memory
-      useBook(b); setBusy('');
-    } catch (e) { if (!ac.signal.aborted) { setBusy(''); setNote(`Could not load the villages (${(e as Error).message}).`); } }
+      useBook(b);
+    } catch (e) { if (!ac.signal.aborted) { setBusy(''); setNote(`Could not load the villages (${(e as Error).message}).${old ? '' : ' If this keeps happening, use the backup outlines at the end of the state list, or your own file.'}`); } }
   }
   async function chooseFile(f: File) {
     reset(); setState(OWN); setBook(null); setName(''); setVillages([]);
     const ac = new AbortController(); job.current = ac;
     setBusy('Reading the file…');
-    try { const b = await villagesFromFile(f); if (ac.signal.aborted) return; useBook(b); setBusy(''); }
+    try { const b = await villagesFromFile(f); if (ac.signal.aborted) return; useBook(b); }
     catch (e) { if (!ac.signal.aborted) { setBusy(''); setNote(`Could not read the villages (${(e as Error).message}).`); } }
   }
-  function choose(b: VillageBook, d: string) {
-    reset(); setName(d);
-    try { setVillages(d ? b.get(d) : []); } catch (e) { setVillages([]); setNote(`Could not read the villages (${(e as Error).message}).`); }
+  async function choose(b: VillageBook, d: string) {
+    reset(); setName(d); setVillages([]);
+    if (!d) return;
+    const ac = new AbortController(); job.current = ac;
+    setBusy(`Loading the villages of ${d}…`);
+    try { const v = await b.get(d, ac.signal); if (!ac.signal.aborted) { setVillages(v); setBusy(''); } }
+    catch (e) { if (!ac.signal.aborted) { setBusy(''); setName(''); setNote(`Could not load the villages (${(e as Error).message}).`); } }
   }
   async function run() {
     if (!villages.length) return;
@@ -81,12 +88,12 @@ export function useDistrict() {
       const g = districtGrid(villages), cells = villageCells(g, villages);
       const r = await mapDistrict(g, cells, ranges.flood, useDry ? ranges.dry : null, (t) => { if (!ac.signal.aborted) setBusy(t); }, ac.signal);
       if (ac.signal.aborted) return;
-      setRes({ run: r, g, rows: villageStats(g, cells, r.cls, villages), ranges, useDry, stateName: VILLAGE_STATES.find((s) => s.code === state)?.name ?? '' });
+      setRes({ run: r, g, rows: villageStats(g, cells, r.cls, villages), ranges, useDry, stateName: stateName(state), outlines: outlineCredit(state) });
       setBusy('');
     } catch (e) { if (!ac.signal.aborted) { setBusy(''); setNote(`Could not map the district (${(e as Error).message}).`); } }
   }
   const stop = () => { job.current?.abort(); job.current = null; setBusy(''); };
-  return { state, chooseState, chooseFile, book, name, choose: (d: string) => book && choose(book, d), villages, ranges, setRanges, useDry, setUseDry, busy, note, res, show, setShow, picked, setPicked, run, stop };
+  return { state, chooseState, chooseFile, book, name, choose: (d: string) => { if (book) void choose(book, d); }, villages, ranges, setRanges, useDry, setUseDry, busy, note, res, show, setShow, picked, setPicked, run, stop };
 }
 export type DistrictState = ReturnType<typeof useDistrict>;
 
@@ -182,10 +189,11 @@ export function DistrictPanel({ d, U, online, busyPdf, onPdf, onCsv, onGeoJson }
   return (
     <div className="tabbody flood district">
       <p className="small muted">Flooded area of every village in a district, from free Sentinel-2 satellite pictures.</p>
-      <div className="flood-step"><b>1. District</b><button className="info" title="Village outlines come from DataMeet (census 2001 villages, so newer districts are inside their old one). For any other state, load your own village outlines: GeoJSON or a zipped shapefile.">i</button></div>
+      <div className="flood-step"><b>1. District</b><button className="info" title="Village outlines come from Esri India's 2024 layer for the whole country. If it is down, the end of the state list has older 2001 outlines for six states. You can also load your own: GeoJSON or a zipped shapefile.">i</button></div>
       <select className="full" aria-label="State" value={d.state} disabled={!online && !d.book} onChange={(e) => d.chooseState(e.target.value)}>
         <option value="">Pick a state…</option>
-        {VILLAGE_STATES.map((s) => <option key={s.code} value={s.code}>{s.name} ({s.mb < 1 ? 'under 1' : s.mb} MB)</option>)}
+        {INDIA_STATES.map((s) => <option key={s} value={s}>{s.replace(/ And /g, ' and ')}</option>)}
+        <optgroup label="Backup: 2001 outlines">{VILLAGE_STATES.map((s) => <option key={s.code} value={OLD + s.code}>{s.name}, 2001 ({s.mb < 1 ? 'under 1' : s.mb} MB)</option>)}</optgroup>
         {d.state === OWN && <option value={OWN}>My own file</option>}
       </select>
       {d.book && d.book.districts.length > 1 && (
@@ -194,10 +202,11 @@ export function DistrictPanel({ d, U, online, busyPdf, onPdf, onCsv, onGeoJson }
           {d.book.districts.map((q) => <option key={q.name} value={q.name}>{q.name} ({q.count.toLocaleString('en-US')} villages)</option>)}
         </select>
       )}
-      <label className="tool-file small">Other state: load village outlines<input type="file" accept=".geojson,.json,.zip" aria-label="Load village outlines" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) d.chooseFile(f); }} /></label>
+      <label className="tool-file small">Or load your own village outlines<input type="file" accept=".geojson,.json,.zip" aria-label="Load village outlines" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) d.chooseFile(f); }} /></label>
 
       <div className="flood-step"><b>2. Flood dates</b><button className="info" title="A place counts as flooded if any of the pictures used shows water there. The clearest pictures in your dates are used, up to about four looks at each place. For one flood, pick the two to four weeks after it peaked.">i</button></div>
       {range('flood')}
+      {paddyWeeks(d.ranges.flood) && <p className="small warn-text">These dates include paddy planting (June to late July). Planted fields stand in water and will count as flood. Start from about 28 July if you can.</p>}
       <div className="flood-step"><b>3. Dry dates</b>
         <label className="small"><input type="checkbox" checked={d.useDry} onChange={(e) => d.setUseDry(e.target.checked)} /> compare</label>
         <button className="info" title="Places that are also water in the dry months are rivers and ponds, not flood.">i</button></div>
@@ -211,6 +220,7 @@ export function DistrictPanel({ d, U, online, busyPdf, onPdf, onCsv, onGeoJson }
 
       {res && total && (
         <div className="flood-stats">
+          {total.hit > TOO_MANY * total.villages && <p className="small warn-text" role="alert">Water in most villages is usually paddy planting, not flood. Try dates after planting: from about 28 July in Punjab and Haryana, later in eastern states.</p>}
           <div className="row-sb"><span>Flooded</span><b className="mono">{bigArea(total.flood, U)} {U.areaUnit} · {pct(total.share)}</b></div>
           <div className="row-sb small"><span>Villages {Math.round(HIT_SHARE * 100)}% or more flooded</span><span className="mono">{total.hit.toLocaleString('en-US')} of {total.villages.toLocaleString('en-US')}</span></div>
           {res.useDry && <div className="row-sb small"><span>River / pond (wet in both)</span><span className="mono">{bigArea(total.perm, U)} {U.areaUnit}</span></div>}

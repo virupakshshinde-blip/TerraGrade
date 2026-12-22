@@ -1089,7 +1089,7 @@ export default function App() {
   function exportDistrictGeoJson() {
     const r = district.res;
     if (!r) return;
-    const meta = { district: district.name, state: r.stateName, flood_from: r.ranges.flood[0], flood_to: r.ranges.flood[1], flood_pictures: dateList(r.run.flood), dry_pictures: dateList(r.run.dry), pixel_m: r.g.res, source: 'Copernicus Sentinel-2 L2A', outlines: r.stateName ? 'DataMeet Indian Village Boundaries (ODbL)' : 'own file' };
+    const meta = { district: district.name, state: r.stateName, flood_from: r.ranges.flood[0], flood_to: r.ranges.flood[1], flood_pictures: dateList(r.run.flood), dry_pictures: dateList(r.run.dry), pixel_m: r.g.res, source: 'Copernicus Sentinel-2 L2A', outlines: r.outlines };
     save(`${districtFile()}.geojson`, districtGeoJson(r.rows, district.villages, meta), 'application/geo+json');
   }
   const districtPanel = (
