@@ -53,6 +53,7 @@ type FieldTab = 'drainage' | 'cutfill' | 'levees' | 'pond' | 'tile' | 'flood';
 import { fieldSnapshot } from './ui/snapshot';
 import { ProgressPanel, useProgressCheck, STATUS_COLOR } from './ui/ProgressPanel';
 import { FloodPanel, useFlood } from './ui/FloodPanel';
+import { ForecastSection, useForecast } from './ui/FloodForecast';
 import { floodGeoJson } from './core/flood';
 import { progressPdf } from './ui/progressReport';
 import { averageHeight } from './core/progress';
@@ -575,6 +576,7 @@ export default function App() {
     : ageWarning(ds.lidar);
   const centre: Pt | null = closed ? [boundary.reduce((s, p) => s + p[0], 0) / boundary.length, boundary.reduce((s, p) => s + p[1], 0) / boundary.length] : null;
   const centreLL = centre ? toLonLat(centre) : null;
+  const ff = useForecast(centreLL ? [centreLL[0], centreLL[1]] : null, ds.key);
   const lidarText = ds.source === 'survey' ? 'Survey points (no lidar)' : ds.source === 'upload' ? 'Your own elevation file' : ds.lidar ? `${ds.lidar.project}, ${ds.lidar.quality}${ds.lidar.collectEnd ? `, flown ${ds.lidar.collectStart} to ${ds.lidar.collectEnd}` : ''}` : 'Unknown';
   const money = (v: number) => `${currency}${fmt(v)}`;
   const haulSys = haulSystem(haulUnits, unitSys);
@@ -1323,7 +1325,8 @@ export default function App() {
                         ))}
                       </div>
 
-                      {fieldTab === 'flood' && <FloodPanel fl={fl} U={U} busyPdf={floodBusy} onPdf={exportFloodReport} onGeoJson={exportFloodGeoJson} />}
+                      {fieldTab === 'flood' && <><FloodPanel fl={fl} U={U} busyPdf={floodBusy} onPdf={exportFloodReport} onGeoJson={exportFloodGeoJson} />
+                        <ForecastSection ff={ff} floodDate={fl.floodRow?.scene.date ?? null} pond={drainage.depth} mask={mask} canLoad={!!centreLL} /></>}
 
                       {fieldTab === 'drainage' && (
                         <div className="tabbody">
