@@ -61,6 +61,7 @@ and retries any terrain service that refuses the browser. See [proxy/README.md](
 | Machine export | LandXML 1.2 TIN, ESRI ASCII grids (design, cut/fill), laser setup sheet per section, and Trimble Field Level survey files (design or existing ground: master benchmark with lat/long, boundary, points in a local true-north frame) that WM-Form, Farm Works Surface and OptiSurface turn into a display .gps file. Field Level survey files from the display also load as a survey |
 | Crop health | Greenness (NDVI) from the same free Sentinel-2 pictures, at 10 m. A season line of every clear date, a map of weak (under 80% of the field's own best quarter that day) and very weak (under 60%) ground, and a list of patches to walk: size, on how many dates each was weak, and whether it sits in a Drainage tab low spot or a planned cut. With a flood picture chosen in the Flood tab, it follows the flooded ground against the rest and says when it caught up; nothing is called behind before 28 days, and dates after the rest has ripened are left out. The outer 10 m of the field is ignored. Patches export as CSV |
 | Flood claim pack (India) | At the bottom of the Flood tab, for PMFBY crop insurance. A 72-hour countdown from when the water came in, a photo list that follows the scheme's paddy flooding procedure (crop under water, whole field, depth, landmark, and the official letter when a dam or bund caused it), and a check that each photo has a place and time and was taken at the field. One PDF holds the details, the satellite dates and flood map, river flow if the forecast was loaded, and the photos with where their place and time came from. Works in any script. Everything stays on the device, and it does not ask for Aadhaar or bank numbers. The farmer still reports in the official Crop Insurance App |
+| Languages | English, Hindi, Punjabi and Marathi, picked at the top of the panel and kept on the device. Covers field mode, the main panel, the field's Flood tab with the claim pack, and three PDFs (cut sheet, flood report, claim pack). The rest stays in English. Texts are in `src/lang/`, bundled, so they work offline. |
 | Export | Cut sheet PDF, stake CSV, cell CSV, GeoJSON boundary with volumes |
 
 ## Layout
@@ -68,6 +69,7 @@ and retries any terrain service that refuses the browser. See [proxy/README.md](
 ```
 src/core/      maths, no UI: grid, plane, zones, sections, stakes, units, report, project, uncertainty, contours, drainage, flow, levees, profile, pond, tile, flood, district, radar, floodAi, floodForecast, floodHistory, floodAlert, cropHealth, claim, survey, levelSurvey, utm, lidarDate, threedep, sources, soil, haul, machine, export
 src/ui/        MapView (map workspace, overlay tiles, drawing), View3D, flowWorker, render, snapshot (PDF map)
+src/lang/      Hindi, Punjabi and Marathi texts, keyed by the English sentence
 src/data/      bundled sample DEM
 flood-ai/      optional Python server that runs the Prithvi flood model
 scripts/       flood-alerts.ts, the daily flood check run by GitHub Actions
@@ -89,6 +91,7 @@ tests/         vitest unit tests
 - Crop greenness shows where a crop is weak, not why. It cannot tell a recovered crop from one sown again or from weeds, and the 80% / 60% / 28-day limits are rules of thumb, not calibrated against yields.
 - The claim pack follows section 8 of the scheme's committee report on paddy inundation. State notifications and the final guidelines can differ, and paddy flooding is covered only where the state has notified it. Photos and details are the user's own and are not verified.
 - Flood forecasts use a 5 km river model: small streams, canals and dam releases are not in it. Open-Meteo is free for non-commercial use. A guide, not an official warning (CWC and IMD issue those).
+- The Hindi, Punjabi and Marathi texts have not been checked by a native speaker yet. Planning tabs, the district view, crop health, error details and some notes on the cut sheet are still in English.
 - Live elevation and imagery need internet. Inside sandboxed embeds (like the hosted demo) network calls and downloads can be blocked; the sample field, survey import and Copy GeoJSON still work.
 - Planning estimates only. Check with a survey before moving dirt.
 
