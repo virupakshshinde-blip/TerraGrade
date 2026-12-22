@@ -20,7 +20,7 @@ import { stakeGrid, stakesCsv } from './core/stakes';
 import { averageFix, compass, findStake, shotsCsv, Fix, Shot } from './core/fieldMode';
 import { FIX_LABEL, GnssFix, receiverGround } from './core/nmea';
 import { connectReceiver, receiverSupport, ReceiverLink, Transport } from './core/receiver';
-import { haulEstimate, haulText as haulLine, haulFields, haulSystem, validHaulSettings, DEFAULT_HAUL, HAUL_CURRENCIES, type HaulSettings, type HaulUnits } from './core/haul';
+import { haulCost, haulEstimate, haulText as haulLine, haulFields, haulSystem, validHaulSettings, DEFAULT_HAUL, HAUL_CURRENCIES, type HaulSettings, type HaulUnits } from './core/haul';
 import { fetchSoil, textureClass, suggestedRatio, Texture, TEXTURE_CLASSES } from './core/soil';
 import { asciiGrid, landXml, laserSheet } from './core/machine';
 import { LevelPad, useLevelPad } from './ui/LevelPad';
@@ -54,6 +54,8 @@ import { Layer, renderImage, Rendering, RENDERINGS, renderingLayer, shadeArray, 
 type FieldTab = 'drainage' | 'cutfill' | 'levees' | 'pond' | 'tile' | 'flood' | 'crop';
 const TAB_NAME: Record<FieldTab, string> = { drainage: 'Drainage', cutfill: 'Cut / Fill', levees: 'Levees', pond: 'Pond', tile: 'Tile', flood: 'Flood', crop: 'Crop' };
 import { fieldSnapshot } from './ui/snapshot';
+import { PaybackPanel } from './ui/PaybackPanel';
+import { DEFAULT_PAY, payback, payText, type PaySettings } from './core/payback';
 import { ProgressPanel, useProgressCheck, STATUS_COLOR } from './ui/ProgressPanel';
 import { FloodPanel, useFlood } from './ui/FloodPanel';
 import { HistorySection, useHistory } from './ui/FloodHistory';
@@ -203,6 +205,7 @@ export default function App() {
   const [m3PerHour, setM3PerHour] = useState(DEFAULT_HAUL.m3PerHour);
   const [haulUnits, setHaulUnits] = useState<HaulUnits>(DEFAULT_HAUL.units);
   const haulSettings: HaulSettings = { units: haulUnits, currency, perM3, per100m, m3PerHour };
+  const [pay, setPay] = useState<PaySettings>(DEFAULT_PAY);
   /** Haul units, currency and rates from a saved job. A save from before haul settings were kept has none: its rates stay as they are and the units follow the display units, as they did then. */
   const applyHaul = (h: HaulSettings | undefined) => {
     const v = validHaulSettings(h);
@@ -577,6 +580,12 @@ export default function App() {
   }, [rainPlay, rainMax]);
   const hrs = (h: number) => (h < 48 ? `${Math.round(h)} h` : `${(h / 24).toFixed(1)} days`);
   const tileMoney = useMemo(() => (tile ? tileCost(tile, tilePrices, tileInstall) : null), [tile, tilePrices, tileInstall]);
+  // the layout is only worked out while the Tile tab is open; its price is kept for the payback calculator until the field changes
+  const fieldRing = `${ds.key}|${ringKey(boundary)}`;
+  const [tileKept, setTileKept] = useState<{ total: number; ring: string } | null>(null);
+  useEffect(() => { if (tileMoney) setTileKept({ total: tileMoney.total, ring: fieldRing }); }, [tileMoney, fieldRing]);
+  const payCosts = { grading: haul ? haulCost(haul, haulSettings).total : null, tile: tileMoney?.total ?? (tileKept?.ring === fieldRing ? tileKept.total : null) };
+  const paid = payback(pay, area, { grading: payCosts.grading ?? 0, tile: payCosts.tile ?? 0 });
   const tileTotalLen = tile ? [...tile.lengthBySize.values()].reduce((a, b) => a + b, 0) : 0;
   const bigPonds = drainage.ponds.filter((p) => p.area >= 100);
   const pondVol = drainage.ponds.reduce((s, p) => s + p.volume, 0);
@@ -784,7 +793,7 @@ export default function App() {
     return {
       name, savedAt: new Date().toISOString(), source: ds.source === 'sample' ? 'sample' : 'live',
       boundary: boundary.map(toLonLat) as LonLat[], sections: sectionLines.map((l) => l.map(toLonLat) as LonLat[]),
-      ratio, balance, slopeMode, fixE, fixN, units: unitSys, stakeSpacing, summary, haul: haulSettings,
+      ratio, balance, slopeMode, fixE, fixN, units: unitSys, stakeSpacing, summary, haul: haulSettings, pay,
     };
   }
   function saveCurrent(name: string) {
@@ -826,7 +835,7 @@ export default function App() {
   /** Open a field saved for offline use, with no download. */
   function openOffline(f: OfflineField) {
     const pr = f.project;
-    setRatio(pr.ratio); setBalance(pr.balance); setSlopeMode(pr.slopeMode); setFixE(pr.fixE); setFixN(pr.fixN); setUnitSys(pr.units); setStakeSpacing(pr.stakeSpacing); applyHaul(pr.haul);
+    setRatio(pr.ratio); setBalance(pr.balance); setSlopeMode(pr.slopeMode); setFixE(pr.fixE); setFixN(pr.fixN); setUnitSys(pr.units); setStakeSpacing(pr.stakeSpacing); applyHaul(pr.haul); if (pr.pay) setPay(pr.pay);
     setProjectName(f.name);
     setMode('none');
     const b = f.boundary.map(mm);
@@ -848,7 +857,7 @@ export default function App() {
     // a copy saved for offline use opens with no download, as long as it is the same outline
     const off = offline.find((f) => f.name === pr.name && JSON.stringify(f.project.boundary) === JSON.stringify(pr.boundary));
     if (off) { openOffline({ ...off, project: { ...off.project, ...pr } }); return; }
-    setRatio(pr.ratio); setBalance(pr.balance); setSlopeMode(pr.slopeMode); setFixE(pr.fixE); setFixN(pr.fixN); setUnitSys(pr.units); setStakeSpacing(pr.stakeSpacing); applyHaul(pr.haul);
+    setRatio(pr.ratio); setBalance(pr.balance); setSlopeMode(pr.slopeMode); setFixE(pr.fixE); setFixN(pr.fixN); setUnitSys(pr.units); setStakeSpacing(pr.stakeSpacing); applyHaul(pr.haul); if (pr.pay) setPay(pr.pay);
     setProjectName(pr.name);
     const ok = await useRing(pr.boundary, pr.name);
     if (ok) {
@@ -1046,6 +1055,8 @@ export default function App() {
     if (pond) notes.push([tr('Pond'), pond.kind === 'valley' ? `Valley dam ${U.dist(pond.r.damLength)} long holds ${acft(pond.r.storage)} at ${U.elev(pond.r.level)}${pond.r.spillsAroundEnd ? ' (spills round the end first)' : ''}; ${U.vol(pond.r.damFill)} ${U.volUnit} of fill` : `Ring reservoir holds ${acft(pond.r.storage)}; ${U.vol(pond.r.dug)} ${U.volUnit} dug`]);
     if (leveeOn && levees.length) notes.push([tr('Rice levees'), tr('{0} levees at {1} drop, {2} in all', levees.length, U.depth(leveeDrop), U.dist(leveeLen))]);
     if (tile && tileMoney) notes.push([tr('Tile drainage'), `${U.dist(tileTotalLen)} of pipe (${[...tile.lengthBySize].sort((a, b) => a[0] - b[0]).map(([sz, m]) => `${sz}" ${U.dist(m)}`).join(', ')}), about ${money(tileMoney.total)}; ${tile.outlets && tile.outlets.length > 1 ? `${tile.outlets.length} outlets, the biggest` : 'outlet'} invert ${U.elev(tile.outletInvert)}, peak ${U.sys === 'us' ? `${(tile.peakFlow * 35.3147).toFixed(2)} cfs` : `${(tile.peakFlow * 1000).toFixed(1)} L/s`}`]);
+    const pays = payText(pay, paid, currency);
+    if (pays) notes.push(['Payback', pays]);
     notes.push([tr('Ponding today'), tr('{0} low spots deeper than 3 cm, {1} {2} of storage before they spill', drainage.ponds.length, U.vol(pondVol), U.volUnit)]);
     const blob = await cutSheetPdf({
       fieldName: projectName || ds.name, location: centreLL ? `${centreLL[1].toFixed(5)}, ${centreLL[0].toFixed(5)}` : '', epsg: ds.epsg, units: U, ratio, balance,
@@ -1225,6 +1236,8 @@ export default function App() {
       {panel === id && <div className="panel-body">{body}</div>}
     </section>
   );
+
+  const payPanel = P('payback', 'Payback', <PaybackPanel s={pay} set={setPay} area={area} grading={payCosts.grading} tile={payCosts.tile} currency={currency} />, 'will it pay for itself?');
 
   const sec = (id: string, title: string, body: React.ReactNode, extra?: React.ReactNode) => (
     <section className="sec">
@@ -1555,6 +1568,7 @@ export default function App() {
                           <button className="more" aria-expanded={progOpen} onClick={() => setProgOpen(!progOpen)}>{progOpen ? '▾' : '▸'} Progress check (after work){prog.result ? ` · ${Number.isFinite(prog.result.stats.pctAll) ? Math.round(prog.result.stats.pctAll * 100) : '—'}% done` : ''}</button>
                           {progOpen && design && <ProgressPanel pc={prog} shots={shots} U={U} zone={ds.zone} epsg={ds.epsg} fileBase={fileBase} busy={progBusy}
                             onMsg={setMsg} onSave={(n, d, t) => save(n, d, t)} onPdf={exportProgressPdf} toLonLat={(x, y) => utmToLonLat(x, y, ds.zone) as [number, number]} />}
+                          {payPanel}
                           <button className="more" onClick={() => setCfMore(!cfMore)}>{cfMore ? '▾' : '▸'} More options</button>
                           {cfMore && <div className="extras">          {P('sections', 'Sections', (
             <div className="stack-v">
@@ -1780,6 +1794,7 @@ export default function App() {
                               )}
                             </>
                           ) : <p className="small muted">{tilePattern === 'custom' ? 'Press Edit this layout and draw a main, or pick Targeted.' : 'No draw here drains enough of the field for tile. Move Coverage right.'}</p>}
+                          {payPanel}
                           <button className="more" onClick={() => setTileMore(!tileMore)}>{tileMore ? '▾' : '▸'} More options</button>
                           {tileMore && (
                             <div className="stack-v">

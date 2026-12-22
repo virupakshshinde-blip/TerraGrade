@@ -659,3 +659,10 @@ button.big{min-height:40px}
 html:not([lang=en]) .tabs5{flex-wrap:wrap}
 html:not([lang=en]) .tabs5 button{flex:1 0 auto}
 .csx-head .muted{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+/* Payback calculator */
+.pb-num{display:grid!important;grid-template-columns:1fr 84px 62px;align-items:center;gap:6px;font-size:12.5px}
+.pb-num input{width:100%;min-width:0;text-align:right;color:var(--ink)}
+.pb-num select{grid-column:2/4;min-width:0;width:100%;max-width:none}
+.pb-num em{font-style:normal;font-size:11.5px;color:var(--muted)}
+.pb-crop{display:flex;flex-direction:column;gap:6px;border:1px solid var(--ln);border-radius:7px;padding:7px 8px}
+.pb-crop .grow{min-width:0}
