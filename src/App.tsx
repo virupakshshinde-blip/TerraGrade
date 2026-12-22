@@ -23,6 +23,8 @@ import { connectReceiver, receiverSupport, ReceiverLink, Transport } from './cor
 import { haulEstimate, haulText as haulLine, haulFields, haulSystem, validHaulSettings, DEFAULT_HAUL, HAUL_CURRENCIES, type HaulSettings, type HaulUnits } from './core/haul';
 import { fetchSoil, textureClass, suggestedRatio, Texture, TEXTURE_CLASSES } from './core/soil';
 import { asciiGrid, landXml, laserSheet } from './core/machine';
+import { LevelPad, useLevelPad } from './ui/LevelPad';
+import { levelCsv, LevelJob, levelSurface } from './core/levelSurvey';
 import { fieldLevelSurvey, isFieldLevelSurvey, parseFieldLevelSurvey } from './core/trimble';
 import { optimiseSurface, OptOptions } from './core/optimise';
 import { designDxf } from './core/dxf';
@@ -66,6 +68,7 @@ const PHONE_QUERY = '(max-width: 820px), (max-height: 520px)';
 const isPhone = () => (typeof window.matchMedia === 'function' ? window.matchMedia(PHONE_QUERY).matches : window.innerWidth <= 820);
 const NO_EDGES: never[] = [];
 const NO_CHECKS: never[] = [];
+const NO_PTS: Pt[] = [];
 
 interface Dataset {
   name: string;
@@ -250,6 +253,8 @@ export default function App() {
   const [watershedOn, setWatershedOn] = useState(false);
   const [flowOn, setFlowOn] = useState(false);
   const [stakeOn, setStakeOn] = useState(false);
+  const lp = useLevelPad();
+  const gpsOn = stakeOn || lp.on;
   const [gps, setGps] = useState<{ lat: number; lon: number; acc: number } | null>(null);
   const [gpsErr, setGpsErr] = useState('');
   const fixes = useRef<Fix[]>([]);
@@ -264,7 +269,7 @@ export default function App() {
   const [smooth, setSmooth] = useState(true);
   useEffect(() => {
     fixes.current = []; heights.current = []; phoneFix.current = null;
-    if (!stakeOn) { setGps(null); setGpsErr(''); return; }
+    if (!gpsOn) { setGps(null); setGpsErr(''); return; }
     if (!navigator.geolocation) { setGpsErr('This browser has no GPS access.'); return; }
     // keep the screen on while staking. The browser drops the lock whenever the app goes to the background (lock
     // button, a call, switching apps), so take it again each time the app comes back, and let it go on Stop.
@@ -291,7 +296,7 @@ export default function App() {
       (e) => setGpsErr(e.code === 1 ? 'Location is blocked. Allow location for this site in your browser settings.' : 'Waiting for a GPS fix…'),
       { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
     return () => { navigator.geolocation.clearWatch(id); stopped = true; document.removeEventListener('visibilitychange', takeLock); lock?.release().catch(() => {}); };
-  }, [stakeOn]);
+  }, [gpsOn]);
   const zoneRef = useRef(ds.zone); zoneRef.current = ds.zone;
   // ---- external GNSS / RTK receiver (Bluetooth or USB, NMEA) ----
   const rcvLink = useRef<ReceiverLink | null>(null);
@@ -950,6 +955,33 @@ export default function App() {
     }
   }
 
+  function openLevelPad() {
+    setStakeOn(false); setFarmOpen(false);
+    if (isPhone()) setCollapsed(true);
+    lp.setOn(true);
+  }
+  function openLevelJob(j: LevelJob) {
+    lp.setPick(''); lp.setJob(j);
+    // put the survey's own outline on the map, in whatever UTM zone the map is using
+    const ring = j.zone === ds.zone ? j.boundary : j.boundary.map(([x, y]) => mm(lonLatToUtm(...utmToLonLat(x, y, j.zone), ds.zone)));
+    setSectionLines([]); setMode('none'); setBoundary(ring);
+    const [lon, lat] = utmToLonLat(...(j.boundary.reduce(([a, b], [x, y]) => [a + x / j.boundary.length, b + y / j.boundary.length], [0, 0]) as Pt), j.zone);
+    setGoto({ lat, lon, z: 18, key: Date.now() });
+  }
+  function buildLevelGround() {
+    const j = lp.job; if (!j) return;
+    try {
+      const grid = levelSurface(lp.got, j.boundary, j.spacing);
+      setDs({ name: `Level survey: ${j.name}`, g: grid, epsg: utmEpsg(j.zone), zone: j.zone, source: 'survey', lidar: null, key: `survey-${dsCounter++}` });
+      setBoundary(j.boundary); setSectionLines([]); setMode('none'); setPinned(null);
+      setRmse(QL_RMSE.Survey); setSurvey(lp.got.map((p) => [p.x, p.y] as Pt)); setSurveyCmp(null);
+      if (!projectName) setProjectName(j.name);
+      lp.setOn(false); setFieldTab('cutfill'); setCollapsed(false);
+      const missed = lp.pts.length - lp.got.length;
+      setMsg(`Built the ground from ${lp.got.length} level readings.${missed ? ` ${missed} point${missed > 1 ? 's were' : ' was'} not read: ground far from any reading is left out.` : ''} Heights are measured from your benchmark.`);
+    } catch (e) { setMsg(`Could not build the ground: ${(e as Error).message}.`); }
+  }
+
   async function loadSoil() {
     if (!centreLL) return;
     setSoilBusy(true);
@@ -1188,12 +1220,12 @@ export default function App() {
   const flownText = ds.lidar?.collectEnd ? `${new Date(ds.lidar.collectStart + 'T00:00:00').toLocaleString('en-US', { month: 'short', year: 'numeric' })} – ${new Date(ds.lidar.collectEnd + 'T00:00:00').toLocaleString('en-US', { month: 'short', year: 'numeric' })}` : '';
 
   return (
-    <div className={`app csx ${stakeOn ? 'staking' : ''} ${collapsed ? 'collapsed' : ''} ${tab === 'map' && (mode === 'profile' || profileLine.length > 0) ? 'with-prof' : ''}`}>
+    <div className={`app csx ${stakeOn || lp.on ? 'staking' : ''} ${collapsed ? 'collapsed' : ''} ${tab === 'map' && (mode === 'profile' || profileLine.length > 0) ? 'with-prof' : ''}`}>
       {tab === 'map' && (
         <div className="stage">
           <MapView
             g={g} zone={ds.zone} layer={layer} shade={shade} mask={mask} zmin={lo} zmax={hi} cutfill={progOnMap ? prog.result!.remaining : cutfill} cfRange={cfRange} depth={drainage.depth}
-            checkPts={checkPts}
+            checkPts={lp.on ? lp.mapPts : checkPts} onCheckPt={lp.on ? lp.setPick : undefined}
             slope={slopeShade.slope} basins={sheds?.basin ?? null}
             segs={segs} segsDesign={segsDesign} flowArea={detail === 'coarse' ? 20000 : detail === 'fine' ? 1500 : 6000} drainage={drainage} fallArrows={fallArrows} showFlow={closed && fieldTab === 'drainage'} flowAnim={closed && fieldTab === 'drainage' && flowOn} outlets={closed && fieldTab === 'drainage' && !watershedOn ? outlets.map((o) => ({ pt: [g.x0 + (o.i + 0.5) * g.cell, g.yTop - (o.j + 0.5) * g.cell] as Pt, label: `${U.area(o.area)} ${U.areaUnit}` })) : []} boundary={boundary} sectionLines={fieldTab === 'cutfill' ? sectionLines : []} sectionEdges={fieldTab === 'cutfill' ? edges : NO_EDGES}
             stakes={stakeInfo?.stakes ?? []} stakeSpacing={stakeSpacing} showStakes={showStakes && fieldTab === 'cutfill' && !progOnMap} surveyPts={survey} units={U} mode={mode}
@@ -1306,6 +1338,7 @@ export default function App() {
                   <button className={mode === 'boundary' ? 'on-out' : ''} onClick={() => { setBoundary([]); setSectionLines([]); setMode('boundary'); setMsg(''); }}><span className="ti">⬚</span> Draw field area</button>
                   <label className="tool-file"><span className="ti">⇪</span> Import boundary<input type="file" accept=".kml,.geojson,.json,.zip" onChange={(e) => e.target.files?.[0] && onBoundaryFile(e.target.files[0])} /></label>
                   <label className="tool-file" title="Drone or lidar point cloud (LAS, LAZ) or a GeoTIFF DEM from a drone, survey or Bhuvan CartoDEM"><span className="ti">▦</span> Load elevation file<input type="file" accept=".tif,.tiff,.las,.laz" aria-label="Load elevation file" onChange={(e) => e.target.files?.[0] && onDemFile(e.target.files[0])} /></label>
+                  <button onClick={openLevelPad} title="Measure the field with an auto level or laser and a staff, and type the readings in"><span className="ti">⊥</span> Level survey</button>
                   {!closed && mode !== 'boundary' && <button onClick={() => { const s = sampleDataset(); setDs(s.ds); setBoundary(s.boundary); setSectionLines([]); setMode('none'); }}><span className="ti">◫</span> Load sample field</button>}
                 </div>
               ))}
@@ -1748,6 +1781,10 @@ export default function App() {
               <b className="mono">{Math.round(fieldOp * 100)}%</b>
             </div>
           )}
+          {lp.on && <LevelPad lp={lp} boundary={closed ? boundary : NO_PTS} zone={ds.zone} U={U} defaultName={projectName.trim() || ''}
+            gps={gps && lp.job ? (() => { const av = averageFix(fixes.current); const [x, y] = av && lp.job.zone === ds.zone ? [av.x, av.y] : lonLatToUtm(gps.lon, gps.lat, lp.job.zone); return { x, y, acc: av?.acc ?? gps.acc }; })() : null} gpsNote={gpsErr}
+            onOpenJob={openLevelJob} onSurface={buildLevelGround} onClose={() => lp.setOn(false)}
+            onCsv={() => lp.job && save(`${lp.job.name.replace(/[^\w-]+/g, '-') || 'level-survey'}.csv`, levelCsv(lp.job, lp.pts, (x, y) => utmToLonLat(x, y, lp.job!.zone) as [number, number]), 'text/csv')} />}
           {stakeOn && (() => {
             let body: React.ReactNode;
             if (!gps) body = <div className="so-msg">{gpsErr || 'Waiting for a GPS fix…'}</div>;
@@ -1897,7 +1934,7 @@ export default function App() {
             </div>
           )}
           <div className="br-stack">
-            {fieldOk && design && !stakeOn && <button className="primary field-go" onClick={() => { if (isPhone()) setCollapsed(true); setStakeOn(true); }}>📍 Field mode</button>}
+            {fieldOk && design && !stakeOn && !lp.on && <button className="primary field-go" onClick={() => { if (isPhone()) setCollapsed(true); setStakeOn(true); }}>📍 Field mode</button>}
             {!online && <div className="flown warn-pill" title={offline.length ? 'Saved fields open from the Projects panel. New fields and live lidar need signal.' : 'No fields are saved for offline use. Save one from the Projects panel when you have signal.'}>Offline{offline.length ? ` · ${offline.length} saved field${offline.length > 1 ? 's' : ''}` : ''}</div>}
             <div className="unit-tog"><button className={unitSys === 'us' ? 'on' : ''} onClick={() => setUnitSys('us')}>Imperial</button><button className={unitSys === 'metric' ? 'on' : ''} onClick={() => setUnitSys('metric')}>Metric</button></div>
             {fieldOk && !busy && flownText && <div className="flown">Lidar flown <b>{flownText}</b> · {ds.lidar?.quality}</div>}
