@@ -1,4 +1,4 @@
-// Flood tab, part 5: pick saved fields for the daily flood alerts. The site has no server, so the list is copied
+// Flood tab, part 6: pick saved fields for the daily flood alerts. The site has no server, so the list is copied
 // into the GitHub repository's secrets, where the daily job (.github/workflows/flood-alerts.yml) reads it.
 import { useState } from 'react';
 import { alertList } from '../core/floodAlert';
@@ -13,7 +13,7 @@ export function FloodAlerts({ projects }: { projects: SavedProject[] }) {
   const text = picked.length ? alertList(picked) : '';
   return (
     <div className="ff">
-      <div className="flood-step"><b>5. Daily alerts</b><button className="info" title="Every morning a job on GitHub reads this same river forecast for the fields you pick, and sends an email or WhatsApp message when a river is forecast to pass its 2-year flood.">i</button></div>
+      <div className="flood-step"><b>6. Daily alerts</b><button className="info" title="Every morning a job on GitHub reads this same river forecast for the fields you pick, and sends an email or WhatsApp message when a river is forecast to pass its 2-year flood.">i</button></div>
       {!projects.length && <p className="small muted">Save this field first (Projects), then pick it here.</p>}
       {projects.length > 0 && (<>
         <div className="fa-list">

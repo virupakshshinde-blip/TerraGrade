@@ -10,7 +10,7 @@ secret**. This repository is public, so never put your field list, addresses or 
 
 ## 1. The fields
 
-In TerraGrade, save your fields, open **Flood > 5. Daily alerts**, tick the ones you want and press **Copy field list**.
+In TerraGrade, save your fields, open **Flood > 6. Daily alerts**, tick the ones you want and press **Copy field list**.
 Paste it as the secret `FLOOD_ALERT_FIELDS`. Copy it again after you add or remove a field: fields are saved only in your
 browser, so the job can't see changes by itself.
 
