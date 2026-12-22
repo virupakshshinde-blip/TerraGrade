@@ -1,6 +1,6 @@
 // Flood maps from free Sentinel-2 pictures, joined with the field's own elevation.
 // Pictures come from the public, browser-readable copy on AWS (sentinel-cogs, Element 84),
-// so no server or login is needed. Water = the picture's own water class, or a positive
+// so no server or login is needed. Water = a positive
 // MNDWI (green vs short-wave infrared). Clouds and cloud shadow are kept apart as "couldn't see".
 import { fromUrl } from 'geotiff';
 import type { Grid, Pt } from './grid';
@@ -45,9 +45,11 @@ export interface Scene {
   swir: BandRef; // B11, 20 m
   preview?: string;
   footprint?: [number, number][]; // lon/lat outline of the part of the tile this pass imaged
+  red?: BandRef; // B04, 10 m (crop greenness)
+  nir?: BandRef; // B08, 10 m
 }
 
-type Fetch = (url: string) => Promise<{ ok: boolean; status: number; text(): Promise<string>; json(): Promise<unknown> }>;
+export type Fetch = (url: string) => Promise<{ ok: boolean; status: number; text(): Promise<string>; json(): Promise<unknown> }>;
 
 /** Months from `from` to `to` as [year, month 1-12]. */
 export function monthsBetween(from: string, to: string): [number, number][] {
@@ -58,7 +60,7 @@ export function monthsBetween(from: string, to: string): [number, number][] {
 }
 
 /** Folder names in one month of a tile (S3 list with delimiter). */
-async function listMonth(tile: ReturnType<typeof mgrsTile>, y: number, m: number, f: Fetch): Promise<string[]> {
+export async function listMonth(tile: ReturnType<typeof mgrsTile>, y: number, m: number, f: Fetch): Promise<string[]> {
   const prefix = `${S2_PREFIX}/${tile.zone}/${tile.band}/${tile.square}/${y}/${m}/`;
   const out: string[] = [];
   let token = '';
@@ -94,14 +96,25 @@ export function sceneFromItem(it: Record<string, unknown>): Scene {
   const band = (k: string): BandRef => {
     const rb = a[k]?.['raster:bands']?.[0];
     if (!a[k]) throw new Error(`picture has no ${k} band`);
-    return { url: a[k].href, scale: rb?.scale ?? 0.0001, offset: rb?.offset ?? 0 };
+    // since 2022 ESA adds 1000 to every value; this copy has mostly taken it off already but still lists the offset
+    return { url: a[k].href, scale: rb?.scale ?? 0.0001, offset: p['earthsearch:boa_offset_applied'] === true ? 0 : rb?.offset ?? 0 };
   };
   const time = String(p.datetime);
   return {
     id: String(it.id), time, date: time.slice(0, 10), cloud: Number(p['eo:cloud_cover'] ?? NaN),
     epsg: Number(p['proj:epsg']), scl: a.scl.href, green: band('green'), swir: band('swir16'), preview: a.thumbnail?.href,
     footprint: outerRing(it.geometry),
+    red: surfaceBand(it, 'red'), nir: surfaceBand(it, 'nir'),
   };
+}
+
+/** Scale and offset that turn a band's stored numbers into reflectance. Since 2022 ESA adds 1000 to every value; this copy has mostly
+ * taken it off already but still lists the offset, so it only counts when the picture does not say it has been applied. */
+export function surfaceBand(it: Record<string, unknown>, k: string): BandRef | undefined {
+  const a = (it.assets as Record<string, { href: string; 'raster:bands'?: { scale?: number; offset?: number }[] }>)[k];
+  if (!a) return undefined;
+  const rb = a['raster:bands']?.[0], done = (it.properties as Record<string, unknown>)['earthsearch:boa_offset_applied'] === true;
+  return { url: a.href, scale: rb?.scale ?? 0.0001, offset: done ? 0 : rb?.offset ?? 0 };
 }
 
 function outerRing(geom: unknown): [number, number][] | undefined {
@@ -155,12 +168,16 @@ export async function listScenes(lon: number, lat: number, from: string, to: str
 /** Per-cell classes of one picture. */
 export const NODATA = 0, DRY = 1, WATER = 2, CLOUD = 3;
 
-/** Sentinel-2 scene classes: 3 cloud shadow, 8/9 cloud, 10 thin cirrus. 6 is water. 0/1 no data or saturated. */
+/**
+ * Sentinel-2 scene classes: 3 cloud shadow, 8/9 cloud, 10 thin cirrus. 0/1 no data or saturated.
+ * Its water class (6) is only used where MNDWI is missing: over wetlands it marks dry fields as water
+ * (Darbhanga, 13 Dec 2023: five in six of those pixels are bright in short-wave infrared, which water never is).
+ */
 export function classify(scl: number, mndwi: number, threshold = 0): number {
   if (scl === 0 || scl === 1) return NODATA;
   if (scl === 3 || scl === 8 || scl === 9 || scl === 10) return CLOUD;
-  if (scl === 6) return WATER;
   if (scl === 11) return DRY; // snow or ice
+  if (Number.isNaN(mndwi)) return scl === 6 ? WATER : DRY;
   return mndwi > threshold ? WATER : DRY;
 }
 

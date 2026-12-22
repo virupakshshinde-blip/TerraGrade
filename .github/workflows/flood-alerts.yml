@@ -1,0 +1,81 @@
+name: Daily flood alerts
+
+on:
+  schedule:
+    - cron: '17 1 * * *' # 01:17 UTC, 6:47 in the morning in India
+  workflow_dispatch:
+    inputs:
+      test:
+        description: Send a test message instead of checking the rivers
+        type: boolean
+        default: false
+  pull_request:
+    paths: [scripts/flood-alerts.ts, src/core/floodAlert.ts, src/core/floodForecast.ts, .github/workflows/flood-alerts.yml]
+
+permissions: {}
+
+# Actions are pinned to exact commits (tag in the comment) so a moved or hijacked tag can't change what runs.
+jobs:
+  # Pull requests: read the live forecast for an example place. Gets no secrets and sends nothing.
+  try-forecast:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/flood-alerts.ts --dry-run
+
+  alerts:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # one at a time, so two runs can't send the same alert twice
+    concurrency:
+      group: flood-alerts
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Read what was sent before
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .flood-alerts
+          key: flood-alerts-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: flood-alerts-
+      - name: Check the rivers and send alerts
+        run: node scripts/flood-alerts.ts $TEST_FLAG
+        env:
+          TEST_FLAG: ${{ inputs.test && '--test' || '' }}
+          FLOOD_ALERT_FIELDS: ${{ secrets.FLOOD_ALERT_FIELDS }}
+          ALERT_EMAIL_USER: ${{ secrets.ALERT_EMAIL_USER }}
+          ALERT_EMAIL_PASSWORD: ${{ secrets.ALERT_EMAIL_PASSWORD }}
+          ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+          ALERT_SMTP_HOST: ${{ vars.ALERT_SMTP_HOST }}
+          WHATSAPP_TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
+          WHATSAPP_PHONE_ID: ${{ secrets.WHATSAPP_PHONE_ID }}
+          WHATSAPP_TO: ${{ secrets.WHATSAPP_TO }}
+          WHATSAPP_TEMPLATE: ${{ vars.WHATSAPP_TEMPLATE }}
+          WHATSAPP_LANGUAGE: ${{ vars.WHATSAPP_LANGUAGE }}
+          WHATSAPP_API_VERSION: ${{ vars.WHATSAPP_API_VERSION }}
+      - name: Keep what was sent
+        if: ${{ !cancelled() && hashFiles('.flood-alerts/state.bin') != '' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .flood-alerts
+          key: flood-alerts-${{ github.run_id }}-${{ github.run_attempt }}

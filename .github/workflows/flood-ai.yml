@@ -1,0 +1,35 @@
+name: Test the flood AI server
+
+on:
+  pull_request:
+    paths: ['flood-ai/**', '.github/workflows/flood-ai.yml']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t flood-ai flood-ai
+      - name: Unit tests
+        run: |
+          docker run --rm --user root -v "$PWD/flood-ai/tests:/app/tests:ro" flood-ai \
+            sh -c "pip install -q pytest==9.2.0 && python -m pytest -q -p no:cacheprovider tests"
+      # The 31 July 2023 Ghaggar flood near Moonak, Punjab: a real picture through the real model.
+      - name: Run it on a real flood
+        run: |
+          docker run -d --name ai -p 7860:7860 flood-ai
+          for i in $(seq 60); do curl -s localhost:7860/health | grep -q '"ready":true' && break; sleep 2; done
+          curl -sf 'localhost:7860/water?scene=S2A_43REP_20230731_0_L2A&box=585000,3299000,587000,3301000' -o map.json || { docker logs ai; exit 1; }
+          python3 -c "
+          import base64, json
+          m = json.load(open('map.json')); w = base64.b64decode(m['water'])
+          assert (m['w'], m['h'], len(w)) == (200, 200, 40000), m['w']
+          print(f'{sum(50 <= p <= 100 for p in w) / len(w):.0%} of the box is water')"

@@ -4,6 +4,7 @@ import type { Grid, Pt } from '../core/grid';
 import { polygonArea } from '../core/grid';
 import type { Units } from '../core/units';
 import { F_DRY, F_RISK, type FloodResult, type FloodStats, type Scene } from '../core/flood';
+import type { RadarScene } from '../core/radar';
 import { Claim, clock, daysUnder, HELPLINE, metresOff, photoProblem, PHOTO_KINDS, SatDate, waterDates } from '../core/claim';
 import { lonLatToUtm } from '../core/utm';
 import { pdfSafe } from '../core/report';
@@ -14,8 +15,12 @@ export interface ClaimReportInput {
   now: Date;
   units: Units;
   sat: SatDate[];
+  /** the dates above come from radar, not the camera */
+  radar: boolean;
+  /** the water on the map was marked by the AI model */
+  ai: boolean;
   /** the field's own ground and flood map, when this field is the one open */
-  map: { g: Grid; mask: Uint8Array; zone: number; flood: { result: FloodResult; stats: FloodStats; scene: Scene } | null } | null;
+  map: { g: Grid; mask: Uint8Array; zone: number; flood: { result: FloodResult; stats: FloodStats; scene: Scene | RadarScene } | null } | null;
   /** river flow around the start of the flood, with that river's usual floods */
   river: { flow: number; q2: number; q5: number; q20: number } | null;
 }
@@ -100,9 +105,9 @@ export async function claimReportPdf(inp: ClaimReportInput): Promise<Blob> {
   const { wet, dry } = waterDates(inp.sat, c.since, c.until), pc = (v: number) => `${Math.round(v * 100)}%`;
   if (!wet.length && !dry.length) say('No clear satellite picture of this field during the flood has been read into this record.');
   if (wet.length) say(`Water on the field: ${wet.map((r) => `${day(r.date)} (${pc(r.water)} of the ground seen)`).join('; ')}.`);
-  if (dry.length) say(`Clear, with no or little open water: ${dry.map((r) => day(r.date)).join('; ')}. Water under a standing crop can be missed.`);
+  if (dry.length) say(`${inp.radar ? 'Seen' : 'Clear'}, with no or little open water: ${dry.map((r) => day(r.date)).join('; ')}. Water under a standing crop can be missed.`);
   const fl = inp.map?.flood && inp.map.flood.scene.date >= c.since.slice(0, 10) && (!c.until || inp.map.flood.scene.date <= c.until) ? inp.map.flood : null;
-  if (fl) say(`On ${day(fl.scene.date)}: ${U.area(fl.stats.floodArea)} ${U.areaUnit} under water, ${pc(fl.stats.floodShare)} of the field area seen. Picture ${fl.scene.id}.`);
+  if (fl) say(`On ${day(fl.scene.date)}: ${U.area(fl.stats.floodArea)} ${U.areaUnit} under water, ${pc(fl.stats.floodShare)} of the field area seen${inp.ai ? ', as marked by an AI model (Prithvi-EO-2.0)' : ''}. Picture ${fl.scene.id}.`);
   if (inp.river) say(`River flow (GloFAS model, nearest large river, highest of the first day and the three before): ${Math.round(inp.river.flow)} m³/s. This river's 2-year flood is about ${Math.round(inp.river.q2)}, 5-year ${Math.round(inp.river.q5)} and 20-year ${Math.round(inp.river.q20)} m³/s.`);
 
   if (inp.map) {
@@ -148,7 +153,7 @@ export async function claimReportPdf(inp: ClaimReportInput): Promise<Blob> {
   const n = doc.getNumberOfPages();
   for (let k = 1; k <= n; k++) {
     doc.setPage(k); doc.setFontSize(7.5); doc.setTextColor(110, 116, 118);
-    doc.text(`Dates, details and photos were entered by the user and are not verified. Satellite: Copernicus Sentinel-2, 20 m; it cannot tell flood water from water let in for planting. Report losses in the Crop Insurance App; helpline ${HELPLINE}.`, M, H - 11, { maxWidth: W - 2 * M - 22 });
+    doc.text(`Dates, details and photos were entered by the user and are not verified. Satellite: ${inp.radar ? 'Copernicus Sentinel-1 radar, 10 m; smooth dry soil can read as water, and it' : `Copernicus Sentinel-2, ${inp.ai ? 10 : 20} m; it`} cannot tell flood water from water let in for planting. Report losses in the Crop Insurance App; helpline ${HELPLINE}.`, M, H - 11, { maxWidth: W - 2 * M - 22 });
     doc.text(`Page ${k} of ${n}`, W - M, H - 8, { align: 'right' });
   }
   return doc.output('blob');
