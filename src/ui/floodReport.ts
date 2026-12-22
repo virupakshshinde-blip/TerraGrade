@@ -14,6 +14,7 @@ export interface FloodReportInput {
   flood: Scene | RadarScene;
   dry: Scene | RadarScene | null;
   rise: number;
+  ai: boolean; // water marked by the Prithvi model instead of the simple test
   fieldName: string;
   location: string;
   units: Units;
@@ -104,9 +105,9 @@ export async function floodReportPdf(inp: FloodReportInput): Promise<Blob> {
   y += 4;
   doc.setFontSize(8); doc.setTextColor(90, 94, 100);
   const notes = [
-    radar ? `How it works: radar echoes (10 m pixels, evened out over 50 m) are water where both channels are dark: VV below ${VV_WATER} dB and VH below ${VH_WATER} dB. Radar sees through cloud and at night.` : 'How it works: each 20 m pixel is water when it reflects more green light than short-wave infrared (MNDWI above 0). Cloud and cloud shadow are left out.',
+    radar ? `How it works: radar echoes (10 m pixels, evened out over 50 m) are water where both channels are dark: VV below ${VV_WATER} dB and VH below ${VH_WATER} dB. Radar sees through cloud and at night.` : inp.ai ? 'How it works: water is marked by an AI model, Prithvi-EO-2.0 (IBM and NASA) trained on the Sen1Floods11 flood maps, on 10 m pixels. Cloud and cloud shadow come from Sentinel-2\'s own scene classification and are left out.' : 'How it works: each 20 m pixel is water when it reflects more green light than short-wave infrared (MNDWI above 0). Cloud and cloud shadow are left out.',
     'Water level: for each flooded patch, the middle (median) ground height along its edge. Depth is that level minus the ground height of each cell.',
-    radar ? 'Limits: edges are rough and narrow channels are missed. Smooth dry soil and flooded rice paddies can read as flood; wind on the water, standing crops and trees can hide it. Depth is only as good as the elevation data; satellite DEMs count trees and buildings as ground.' : 'Limits: 20 m pixels make edges rough and miss narrow channels. Water under crops or trees can read as dry. Depth is only as good as the elevation data; satellite DEMs count trees and buildings as ground.',
+    radar ? 'Limits: edges are rough and narrow channels are missed. Smooth dry soil and flooded rice paddies can read as flood; wind on the water, standing crops and trees can hide it. Depth is only as good as the elevation data; satellite DEMs count trees and buildings as ground.' : `Limits: ${inp.ai ? 10 : 20} m pixels make edges rough and miss narrow channels. Water under crops or trees can read as dry. Depth is only as good as the elevation data; satellite DEMs count trees and buildings as ground.`,
     radar ? 'Pictures: contains modified Copernicus Sentinel-1 data, terrain corrected (RTC) by Catalyst and served by Microsoft Planetary Computer.' : 'Pictures: Copernicus Sentinel-2 data, processed to L2A by ESA, served from the AWS open data copy by Element 84.',
   ];
   for (const t of notes) { const lines = doc.splitTextToSize(t, W - 2 * M); doc.text(lines, M, y); y += lines.length * 3.6 + 1.5; }

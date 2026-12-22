@@ -7,6 +7,7 @@ import {
   CLOUD, compare, defaultRanges, floodDepth, FloodResult, floodStats, FloodStats, listScenes, NODATA, readScene,
   sampleToGrid, Scene, WATER, windowBox,
 } from '../core/flood';
+import { aiDifference, FLOOD_AI_URL, keepCloud, readAiWater } from '../core/floodAi';
 import { listRadar, RadarScene, readRadar } from '../core/radar';
 import { lonLatToUtm, utmToLonLat } from '../core/utm';
 
@@ -14,6 +15,7 @@ export type Sensor = 'camera' | 'radar';
 export const isRadar = (s: Scene | RadarScene): s is RadarScene => 'vv' in s;
 export interface SceneRow { scene: Scene | RadarScene; state: 'wait' | 'reading' | 'ok' | 'err'; cls?: Uint8Array; clear?: number; water?: number; err?: string }
 type Kind = 'flood' | 'dry';
+export type WaterTest = 'simple' | 'ai';
 
 /** Share of the field the picture could see, and the share of that which is water. */
 function fieldShares(cls: Uint8Array, mask: Uint8Array) {
@@ -56,12 +58,16 @@ export function useFlood(g: Grid, mask: Uint8Array | null, zone: number, fieldKe
   const [sensor, setSensorState] = useState<Sensor>('camera');
   const [rise, setRise] = useState(0.5);
   const [useDry, setUseDry] = useState(true);
+  const [test, setTest] = useState<WaterTest>('simple');
+  const [ai, setAi] = useState<Record<string, Uint8Array>>({}); // AI water per picture id, on the field grid
+  const [aiErr, setAiErr] = useState('');
+  const [aiTry, setAiTry] = useState(0);
   const aborts = useRef<Record<Kind, AbortController | null>>({ flood: null, dry: null });
 
   // pictures are read for one field; start again when the field changes
   function clear() {
     for (const k of ['flood', 'dry'] as Kind[]) aborts.current[k]?.abort();
-    setRows({ flood: [], dry: [] }); setPick({ flood: '', dry: '' }); setBusy({ flood: '', dry: '' });
+    setRows({ flood: [], dry: [] }); setPick({ flood: '', dry: '' }); setBusy({ flood: '', dry: '' }); setAi({}); setAiErr('');
   }
   useEffect(clear, [fieldKey]);
   /** Camera and radar see water differently, so both dates always come from the same satellite. */
@@ -75,7 +81,6 @@ export function useFlood(g: Grid, mask: Uint8Array | null, zone: number, fieldKe
     const set = (fn: (r: SceneRow[]) => SceneRow[]) => setRows((all) => ({ ...all, [kind]: fn(all[kind]) }));
     const say = (t: string) => setBusy((b) => ({ ...b, [kind]: t }));
     set(() => []); setPick((p) => ({ ...p, [kind]: '' }));
-    const corners: [number, number][] = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([fx, fy]) => toLL(g.x0 + fx * g.w * g.cell, g.yTop - fy * g.h * g.cell));
     const centre = toLL(g.x0 + (g.w * g.cell) / 2, g.yTop - (g.h * g.cell) / 2);
     try {
       say('Looking for pictures…');
@@ -94,10 +99,9 @@ export function useFlood(g: Grid, mask: Uint8Array | null, zone: number, fieldKe
           const sc = list[n].scene;
           list = list.map((r, k) => (k === n ? { ...r, state: 'reading' } : r)); set(() => list);
           try {
-            const zoneP = sc.epsg % 100, north = sc.epsg < 32700;
-            const box = windowBox(corners, sc.epsg);
+            const box = windowBox(corners(), sc.epsg);
             const win = await (isRadar(sc) ? readRadar(sc, box, ac.signal) : readScene(sc, box, ac.signal));
-            const cls = sampleToGrid(g, win, (x, y) => { const [lon, lat] = toLL(x, y); return lonLatToUtm(lon, lat, zoneP, north); });
+            const cls = sampleToGrid(g, win, toPicture(sc));
             list = list.map((r, k) => (k === n ? { ...r, state: 'ok', cls, ...fieldShares(cls, mask) } : r));
           } catch (e) {
             if (ac.signal.aborted) return;
@@ -139,12 +143,49 @@ export function useFlood(g: Grid, mask: Uint8Array | null, zone: number, fieldKe
     // field grid is WGS84 / NAD83 UTM north in `zone`; a metre or so between the two does not matter at 20 m pixels
     return utmToLonLat(x, y, zone) as Pt;
   }
+  function corners(): [number, number][] {
+    return [[0, 0], [1, 0], [0, 1], [1, 1]].map(([fx, fy]) => toLL(g.x0 + fx * g.w * g.cell, g.yTop - fy * g.h * g.cell));
+  }
+  function toPicture(sc: Scene | RadarScene) {
+    const zoneP = sc.epsg % 100, north = sc.epsg < 32700;
+    return (x: number, y: number) => { const [lon, lat] = toLL(x, y); return lonLatToUtm(lon, lat, zoneP, north); };
+  }
 
   const floodRow = rows.flood.find((r) => r.scene.id === pick.flood && r.cls);
   const dryRow = useDry ? rows.dry.find((r) => r.scene.id === pick.dry && r.cls) : undefined;
-  const result = useMemo<FloodResult | null>(() => (floodRow?.cls ? floodDepth(g, compare(floodRow.cls, dryRow?.cls ?? null), rise) : null), [g, floodRow, dryRow, rise]);
+
+  // the AI is slow, so it only reads the two picked pictures, one after the other
+  const aiWant = test === 'ai' ? [floodRow, dryRow].flatMap((r) => (r && !isRadar(r.scene) ? [r.scene] : [])) : []; // camera pictures only
+  const aiMissing = aiWant.filter((sc) => !ai[sc.id]);
+  const aiKey = aiMissing.map((sc) => sc.id).join();
+  useEffect(() => {
+    setAiErr('');
+    if (!aiKey) return;
+    const ac = new AbortController();
+    (async () => {
+      try {
+        for (const sc of aiMissing) {
+          const win = await readAiWater(sc.id, windowBox(corners(), sc.epsg), ac.signal);
+          if (ac.signal.aborted) return;
+          setAi((m) => ({ ...m, [sc.id]: sampleToGrid(g, win, toPicture(sc)) }));
+        }
+      } catch (e) { if (!ac.signal.aborted) setAiErr((e as Error).message); }
+    })();
+    return () => ac.abort();
+  }, [aiKey, aiTry, fieldKey]);
+
+  // both dates must be read the same way, or the difference between the tests would show up as flood
+  const aiReady = aiWant.length > 0 && !aiMissing.length;
+  const used: WaterTest = aiReady ? 'ai' : 'simple';
+  const [wet, dryWet] = useMemo(() => [floodRow, dryRow].map((r) => (!r?.cls ? null : aiReady ? keepCloud(ai[r.scene.id], r.cls) : r.cls)), [floodRow, dryRow, aiReady, ai]);
+  const result = useMemo<FloodResult | null>(() => (wet ? floodDepth(g, compare(wet, dryWet), rise) : null), [g, wet, dryWet, rise]);
+  const aiDiff = useMemo(() => {
+    if (!aiReady || !wet || !floodRow?.cls || !mask) return null;
+    const d = aiDifference(wet, floodRow.cls, mask), a = g.cell * g.cell;
+    return { more: d.more * a, less: d.less * a };
+  }, [aiReady, wet, floodRow, mask, g]);
   const stats = useMemo<FloodStats | null>(() => (result && mask ? floodStats(g, mask, result, pond) : null), [g, mask, result, pond]);
-  return { ranges, setRanges, rows, pick, setPick, busy, search, show, rise, setRise, useDry, setUseDry, floodRow, dryRow, result, stats, sensor, setSensor };
+  return { ranges, setRanges, rows, pick, setPick, busy, search, show, rise, setRise, useDry, setUseDry, floodRow, dryRow, result, stats, sensor, setSensor, test, setTest, used, aiErr, aiDiff, retryAi: () => setAiTry((n) => n + 1) };
 }
 export type FloodState = ReturnType<typeof useFlood>;
 
@@ -215,6 +256,18 @@ export function FloodPanel({ fl, U, busyPdf, onPdf, onGeoJson }: { fl: FloodStat
           {[...new Set([0, ...riseU, fl.rise])].sort((a, b) => a - b).map((v) => <option key={v} value={v}>{v === 0 ? 'none' : U.depth(v)}</option>)}
         </select></div>
 
+      {FLOOD_AI_URL && !radar && (<>
+        <div className="flood-step"><b>Water test</b><button className="info" title="Simple compares green light with short-wave infrared, pixel by pixel. AI is the Prithvi flood model from IBM and NASA: it looks at the shapes around each spot too, so it is fooled far less often by wet soil, shadow and buildings. It can still miss shallow water and water under crops. It reads the two picked pictures and takes about a minute.">i</button></div>
+        <div className="row-sb small"><span>Mark water with</span>
+          <select aria-label="Water test" value={fl.test} onChange={(e) => fl.setTest(e.target.value as WaterTest)}>
+            <option value="simple">Simple water test</option><option value="ai">AI (Prithvi)</option>
+          </select></div>
+        {fl.test === 'ai' && fl.floodRow && fl.used !== 'ai' && (fl.aiErr
+          ? <p className="small muted" role="alert">AI water did not work: {fl.aiErr}. The map shows the simple water test. <button onClick={fl.retryAi}>Try again</button></p>
+          : <p className="small muted" role="status">The AI is reading the pictures. This can take a few minutes if its server was asleep. Until then the map shows the simple water test.</p>)}
+        {fl.aiDiff && <p className="small muted">On the flood date the AI marks {U.area(fl.aiDiff.more)} {U.areaUnit} as water that the simple test calls dry, and leaves out {U.area(fl.aiDiff.less)} {U.areaUnit} that the simple test calls water.</p>}
+      </>)}
+
       {!fl.floodRow && <p className="small muted">Find flood pictures and pick one to see the flood map.</p>}
       {s && (
         <div className="flood-stats">
@@ -229,7 +282,7 @@ export function FloodPanel({ fl, U, busyPdf, onPdf, onGeoJson }: { fl: FloodStat
             <button className="green" disabled={busyPdf} onClick={onPdf}>{busyPdf ? 'Working…' : '⇩ Flood report (PDF)'}</button>
             <button onClick={onGeoJson}>Export flood map</button>
           </div>
-          <p className="small muted">{radar ? 'Radar is smoothed over about 50 m, so edges are rough and thin channels are missed. Smooth dry soil, wet roads and flooded rice paddies can read as flood; wind-roughened water, standing crops and trees can hide it.' : 'Satellite water at 20 m, so edges are rough and thin channels are missed. Flooded crops or water under trees can read as dry.'} Depth is only as good as your elevation data.</p>
+          <p className="small muted">{radar ? 'Radar is smoothed over about 50 m, so edges are rough and thin channels are missed. Smooth dry soil, wet roads and flooded rice paddies can read as flood; wind-roughened water, standing crops and trees can hide it.' : `Satellite water at ${fl.used === 'ai' ? 10 : 20} m, so edges are rough and thin channels are missed. Flooded crops or water under trees can read as dry.`} Depth is only as good as your elevation data.</p>
         </div>
       )}
     </div>
