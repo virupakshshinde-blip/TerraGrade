@@ -32,6 +32,9 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
+          # Address of the terrain proxy (proxy/), set in Settings > Secrets and variables > Actions > Variables.
+          # Empty: the site is built without it and reads every terrain service directly, as before.
+          VITE_TERRAIN_PROXY: ${{ vars.TERRAIN_PROXY_URL }}
           # Address of the flood AI server (flood-ai/), set in Settings > Secrets and variables > Actions > Variables.
           # Empty: the site is built without the AI choice.
           VITE_FLOOD_AI: ${{ vars.FLOOD_AI_URL }}

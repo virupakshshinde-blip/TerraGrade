@@ -14,7 +14,7 @@ import { parseServerUrl } from './src/core/serverUrl.ts';
  *  - worker blob:: the flow and error-band workers are bundled inline and started from blob URLs.
  */
 const MAP_TILES = ['https://server.arcgisonline.com', 'https://basemap.nationalmap.gov', 'https://tigerweb.geo.census.gov'];
-const DATA_APIS = [
+export const DATA_APIS = [
   'https://elevation.nationalmap.gov', // USGS 3DEP lidar
   'https://index.nationalmap.gov', // lidar dates
   'https://canelevation-dem.s3.ca-central-1.amazonaws.com', // NRCan HRDEM
@@ -39,6 +39,16 @@ const DATA_APIS = [
   'https://rest.isric.org', // SoilGrids
   'https://nominatim.openstreetmap.org', // place search
 ];
+/**
+ * TerraGrade's own terrain proxy (proxy/, a Cloudflare Worker), from the VITE_TERRAIN_PROXY build setting. Only a plain
+ * https origin is accepted; anything else leaves the proxy off and the site works as before.
+ */
+export const proxyOrigin = (raw: string | undefined) => {
+  const s = (raw ?? '').trim().replace(/\/+$/, '');
+  return /^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(s) ? s : '';
+};
+const PROXY = proxyOrigin(process.env.VITE_TERRAIN_PROXY);
+
 // TerraGrade's own flood AI server (flood-ai/), from the VITE_FLOOD_AI build setting; empty leaves the AI choice off.
 const FLOOD_AI = parseServerUrl(process.env.VITE_FLOOD_AI);
 export const CSP = [
@@ -46,7 +56,7 @@ export const CSP = [
   "script-src 'self' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${[...MAP_TILES, 'https://s3.amazonaws.com'].join(' ')}`,
-  `connect-src 'self' data: blob: ${[...DATA_APIS, ...MAP_TILES, ...(FLOOD_AI ? [FLOOD_AI] : [])].join(' ')}`,
+  `connect-src 'self' data: blob: ${[...DATA_APIS, ...MAP_TILES, ...(PROXY ? [PROXY] : []), ...(FLOOD_AI ? [FLOOD_AI] : [])].join(' ')}`,
   "worker-src 'self' blob:", // 'self' also covers the offline service worker (sw.js)
   "manifest-src 'self'",
   "font-src 'self' data:",
