@@ -3,5 +3,6 @@ dist
 dist-single
 *.log
 *.tsbuildinfo
+.flood-alerts/
 __pycache__
 .pytest_cache

@@ -592,6 +592,9 @@ button.big{min-height:40px}
 .ff-cross{stroke:#8a8f98;stroke-width:1}
 .ff-dot{fill:#2878eb;stroke:var(--panel,#1b1f24);stroke-width:2}
 .ff-tip{min-height:16px}
+.fa-list{display:flex;flex-direction:column;gap:4px;max-height:150px;overflow:auto}
+.fa-list label{display:flex;align-items:center;gap:6px}
+.fa-text{width:100%;box-sizing:border-box;resize:vertical;overflow-wrap:anywhere}
 /* Flood history */
 .fh-chart svg{width:100%;height:auto;display:block;cursor:pointer}
 .fh-base{stroke:var(--ln);stroke-width:1}

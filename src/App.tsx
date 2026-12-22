@@ -58,6 +58,7 @@ import { FloodPanel, useFlood } from './ui/FloodPanel';
 import { HistorySection, useHistory } from './ui/FloodHistory';
 import { historyCsv } from './core/floodHistory';
 import { ForecastSection, useForecast } from './ui/FloodForecast';
+import { FloodAlerts } from './ui/FloodAlerts';
 import { floodGeoJson } from './core/flood';
 import { dateList, DistrictPanel, useDistrict, useDistrictLayer } from './ui/DistrictPanel';
 import { districtCsv, districtGeoJson } from './core/district';
@@ -1421,7 +1422,8 @@ export default function App() {
                       {fieldTab === 'flood' && districtOn && districtPanel}
                       {fieldTab === 'flood' && !districtOn && <><FloodPanel fl={fl} U={U} busyPdf={floodBusy} onPdf={exportFloodReport} onGeoJson={exportFloodGeoJson} />
                         <ForecastSection ff={ff} floodDate={fl.floodRow?.scene.date ?? null} pond={drainage.depth} mask={mask} canLoad={!!centreLL} />
-                        <HistorySection fh={fh} onShow={fl.show} shown={fl.floodRow?.scene.id ?? ''} onCsv={(s) => save(`${fileBase}-flood-history.csv`, historyCsv(s), 'text/csv')} /></>}
+                        <HistorySection fh={fh} onShow={fl.show} shown={fl.floodRow?.scene.id ?? ''} onCsv={(s) => save(`${fileBase}-flood-history.csv`, historyCsv(s), 'text/csv')} />
+                        <FloodAlerts projects={projects} /></>}
 
                       {fieldTab === 'drainage' && (
                         <div className="tabbody">
