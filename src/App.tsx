@@ -23,6 +23,8 @@ import { connectReceiver, receiverSupport, ReceiverLink, Transport } from './cor
 import { haulEstimate, haulText as haulLine, haulFields, haulSystem, validHaulSettings, DEFAULT_HAUL, HAUL_CURRENCIES, type HaulSettings, type HaulUnits } from './core/haul';
 import { fetchSoil, textureClass, suggestedRatio, Texture, TEXTURE_CLASSES } from './core/soil';
 import { asciiGrid, landXml, laserSheet } from './core/machine';
+import { LevelPad, useLevelPad } from './ui/LevelPad';
+import { levelCsv, LevelJob, levelSurface } from './core/levelSurvey';
 import { fieldLevelSurvey, isFieldLevelSurvey, parseFieldLevelSurvey } from './core/trimble';
 import { optimiseSurface, OptOptions } from './core/optimise';
 import { designDxf } from './core/dxf';
@@ -55,6 +57,8 @@ import { ProgressPanel, useProgressCheck, STATUS_COLOR } from './ui/ProgressPane
 import { FloodPanel, useFlood } from './ui/FloodPanel';
 import { ForecastSection, useForecast } from './ui/FloodForecast';
 import { floodGeoJson } from './core/flood';
+import { dateList, DistrictPanel, useDistrict, useDistrictLayer } from './ui/DistrictPanel';
+import { districtCsv, districtGeoJson } from './core/district';
 import { progressPdf } from './ui/progressReport';
 import { averageHeight } from './core/progress';
 
@@ -64,6 +68,7 @@ const PHONE_QUERY = '(max-width: 820px), (max-height: 520px)';
 const isPhone = () => (typeof window.matchMedia === 'function' ? window.matchMedia(PHONE_QUERY).matches : window.innerWidth <= 820);
 const NO_EDGES: never[] = [];
 const NO_CHECKS: never[] = [];
+const NO_PTS: Pt[] = [];
 
 interface Dataset {
   name: string;
@@ -248,6 +253,8 @@ export default function App() {
   const [watershedOn, setWatershedOn] = useState(false);
   const [flowOn, setFlowOn] = useState(false);
   const [stakeOn, setStakeOn] = useState(false);
+  const lp = useLevelPad();
+  const gpsOn = stakeOn || lp.on;
   const [gps, setGps] = useState<{ lat: number; lon: number; acc: number } | null>(null);
   const [gpsErr, setGpsErr] = useState('');
   const fixes = useRef<Fix[]>([]);
@@ -262,7 +269,7 @@ export default function App() {
   const [smooth, setSmooth] = useState(true);
   useEffect(() => {
     fixes.current = []; heights.current = []; phoneFix.current = null;
-    if (!stakeOn) { setGps(null); setGpsErr(''); return; }
+    if (!gpsOn) { setGps(null); setGpsErr(''); return; }
     if (!navigator.geolocation) { setGpsErr('This browser has no GPS access.'); return; }
     // keep the screen on while staking. The browser drops the lock whenever the app goes to the background (lock
     // button, a call, switching apps), so take it again each time the app comes back, and let it go on Stop.
@@ -289,7 +296,7 @@ export default function App() {
       (e) => setGpsErr(e.code === 1 ? 'Location is blocked. Allow location for this site in your browser settings.' : 'Waiting for a GPS fix…'),
       { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
     return () => { navigator.geolocation.clearWatch(id); stopped = true; document.removeEventListener('visibilitychange', takeLock); lock?.release().catch(() => {}); };
-  }, [stakeOn]);
+  }, [gpsOn]);
   const zoneRef = useRef(ds.zone); zoneRef.current = ds.zone;
   // ---- external GNSS / RTK receiver (Bluetooth or USB, NMEA) ----
   const rcvLink = useRef<ReceiverLink | null>(null);
@@ -505,6 +512,24 @@ export default function App() {
   const drainage = useMemo(() => analyseDrainage(zDrain, g.w, g.h, g.cell, 0.03, mask ?? undefined), [zDrain, g, mask]);
   const fl = useFlood(g, mask, ds.zone, ds.key, drainage.depth);
   const [floodBusy, setFloodBusy] = useState(false);
+  // the Flood tab shows this field or a whole district; the district view also opens with no field drawn
+  const [districtOn, setDistrictOn] = useState(false);
+  const district = useDistrict();
+  const districtShown = districtOn && tab === 'map' && (!closed || fieldTab === 'flood');
+  useDistrictLayer(district, districtShown, mapRef, mode === 'none', U, () => {
+    // keep the district clear of the panel: beside it on a computer, above it on a phone
+    const box = collapsed ? undefined : document.querySelector('.csx-panel')?.getBoundingClientRect();
+    return !box ? { left: 70, bottom: 20 } : isPhone() ? { left: 60, bottom: window.innerHeight - box.top + 10 } : { left: box.right + 10, bottom: 20 };
+  });
+  const districtSec = useRef<HTMLElement>(null);
+  useEffect(() => { if (districtOn) districtSec.current?.scrollIntoView?.({ block: 'start' }); }, [districtOn]);
+  function backToField() {
+    setDistrictOn(false);
+    if (!district.villages.length || !boundary.length) return;
+    const ll = boundary.map(toLonLat), lon = ll.map((q) => q[0]), lat = ll.map((q) => q[1]);
+    const bbox: [number, number, number, number] = [Math.min(...lat), Math.max(...lat), Math.min(...lon), Math.max(...lon)];
+    setGoto({ lat: lat[0], lon: lon[0], z: 15, bbox, key: Date.now() });
+  }
   const sheds = useMemo(() => (watershedOn ? watersheds(drainage.dir, g.w, g.h, mask) : null), [watershedOn, drainage, g, mask]);
   const outlets = useMemo(() => (mask ? fieldOutlets(drainage, mask, g.w, g.h, g.cell) : []), [drainage, mask, g]);
   const flowStats = useMemo(() => {
@@ -943,6 +968,33 @@ export default function App() {
     }
   }
 
+  function openLevelPad() {
+    setStakeOn(false); setFarmOpen(false);
+    if (isPhone()) setCollapsed(true);
+    lp.setOn(true);
+  }
+  function openLevelJob(j: LevelJob) {
+    lp.setPick(''); lp.setJob(j);
+    // put the survey's own outline on the map, in whatever UTM zone the map is using
+    const ring = j.zone === ds.zone ? j.boundary : j.boundary.map(([x, y]) => mm(lonLatToUtm(...utmToLonLat(x, y, j.zone), ds.zone)));
+    setSectionLines([]); setMode('none'); setBoundary(ring);
+    const [lon, lat] = utmToLonLat(...(j.boundary.reduce(([a, b], [x, y]) => [a + x / j.boundary.length, b + y / j.boundary.length], [0, 0]) as Pt), j.zone);
+    setGoto({ lat, lon, z: 18, key: Date.now() });
+  }
+  function buildLevelGround() {
+    const j = lp.job; if (!j) return;
+    try {
+      const grid = levelSurface(lp.got, j.boundary, j.spacing);
+      setDs({ name: `Level survey: ${j.name}`, g: grid, epsg: utmEpsg(j.zone), zone: j.zone, source: 'survey', lidar: null, key: `survey-${dsCounter++}` });
+      setBoundary(j.boundary); setSectionLines([]); setMode('none'); setPinned(null);
+      setRmse(QL_RMSE.Survey); setSurvey(lp.got.map((p) => [p.x, p.y] as Pt)); setSurveyCmp(null);
+      if (!projectName) setProjectName(j.name);
+      lp.setOn(false); setFieldTab('cutfill'); setCollapsed(false);
+      const missed = lp.pts.length - lp.got.length;
+      setMsg(`Built the ground from ${lp.got.length} level readings.${missed ? ` ${missed} point${missed > 1 ? 's were' : ' was'} not read: ground far from any reading is left out.` : ''} Heights are measured from your benchmark.`);
+    } catch (e) { setMsg(`Could not build the ground: ${(e as Error).message}.`); }
+  }
+
   async function loadSoil() {
     if (!centreLL) return;
     setSoilBusy(true);
@@ -1055,6 +1107,27 @@ export default function App() {
     const meta = { flood_picture: fl.floodRow.scene.id, flood_date: fl.floodRow.scene.date, dry_picture: fl.dryRow?.scene.id ?? '', rise_m: fl.rise, source: fl.sensor === 'radar' ? 'Copernicus Sentinel-1 RTC (Microsoft Planetary Computer)' : 'Copernicus Sentinel-2 L2A' };
     save(`${fileBase}-flood-${fl.floodRow.scene.date}.geojson`, floodGeoJson(g, mask, fl.result, toLonLat, meta), 'application/geo+json');
   }
+  const districtFile = () => `flood-${(district.name || 'district').replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 40)}-${district.res?.ranges.flood.join('_to_') ?? ''}`;
+  async function exportDistrictPdf() {
+    const r = district.res;
+    if (!r) return;
+    setFloodBusy(true);
+    try {
+      const { districtReportPdf } = await import('./ui/districtReport');
+      await save(`${districtFile()}.pdf`, await districtReportPdf(r, district.villages, district.name, U), 'application/pdf');
+    } catch (e) { setMsg(`Could not make the district report (${(e as Error).message}).`); }
+    setFloodBusy(false);
+  }
+  function exportDistrictGeoJson() {
+    const r = district.res;
+    if (!r) return;
+    const meta = { district: district.name, state: r.stateName, flood_from: r.ranges.flood[0], flood_to: r.ranges.flood[1], flood_pictures: dateList(r.run.flood), dry_pictures: dateList(r.run.dry), pixel_m: r.g.res, source: 'Copernicus Sentinel-2 L2A', outlines: r.outlines };
+    save(`${districtFile()}.geojson`, districtGeoJson(r.rows, district.villages, meta), 'application/geo+json');
+  }
+  const districtPanel = (
+    <DistrictPanel d={district} U={U} online={online} busyPdf={floodBusy} onPdf={exportDistrictPdf} onGeoJson={exportDistrictGeoJson}
+      onCsv={() => district.res && save(`${districtFile()}.csv`, districtCsv(district.res.rows), 'text/csv')} />
+  );
   async function exportDrainReport() {
     if (!design || !mask) return;
     setDrainBusy('Starting…');
@@ -1165,12 +1238,12 @@ export default function App() {
   const flownText = ds.lidar?.collectEnd ? `${new Date(ds.lidar.collectStart + 'T00:00:00').toLocaleString('en-US', { month: 'short', year: 'numeric' })} – ${new Date(ds.lidar.collectEnd + 'T00:00:00').toLocaleString('en-US', { month: 'short', year: 'numeric' })}` : '';
 
   return (
-    <div className={`app csx ${stakeOn ? 'staking' : ''} ${collapsed ? 'collapsed' : ''} ${tab === 'map' && (mode === 'profile' || profileLine.length > 0) ? 'with-prof' : ''}`}>
+    <div className={`app csx ${stakeOn || lp.on ? 'staking' : ''} ${collapsed ? 'collapsed' : ''} ${tab === 'map' && (mode === 'profile' || profileLine.length > 0) ? 'with-prof' : ''}`}>
       {tab === 'map' && (
         <div className="stage">
           <MapView
             g={g} zone={ds.zone} layer={layer} shade={shade} mask={mask} zmin={lo} zmax={hi} cutfill={progOnMap ? prog.result!.remaining : cutfill} cfRange={cfRange} depth={drainage.depth}
-            checkPts={checkPts}
+            checkPts={lp.on ? lp.mapPts : checkPts} onCheckPt={lp.on ? lp.setPick : undefined}
             slope={slopeShade.slope} basins={sheds?.basin ?? null}
             segs={segs} segsDesign={segsDesign} flowArea={detail === 'coarse' ? 20000 : detail === 'fine' ? 1500 : 6000} drainage={drainage} fallArrows={fallArrows} showFlow={closed && fieldTab === 'drainage'} flowAnim={closed && fieldTab === 'drainage' && flowOn} outlets={closed && fieldTab === 'drainage' && !watershedOn ? outlets.map((o) => ({ pt: [g.x0 + (o.i + 0.5) * g.cell, g.yTop - (o.j + 0.5) * g.cell] as Pt, label: `${U.area(o.area)} ${U.areaUnit}` })) : []} boundary={boundary} sectionLines={fieldTab === 'cutfill' ? sectionLines : []} sectionEdges={fieldTab === 'cutfill' ? edges : NO_EDGES}
             stakes={stakeInfo?.stakes ?? []} stakeSpacing={stakeSpacing} showStakes={showStakes && fieldTab === 'cutfill' && !progOnMap} surveyPts={survey} units={U} mode={mode}
@@ -1224,7 +1297,10 @@ export default function App() {
             <button className={farmOpen ? 'on' : ''} title="Farm view: all saved fields" aria-label="Farm view" aria-pressed={farmOpen} onClick={() => { if (!farmOpen) { if (isPhone()) setCollapsed(true); fitFarm(); } setFarmOpen(!farmOpen); }}>⊞</button>
             <i />
             {([['cutfill', '◩', 'Cut / fill'], ['drainage', '≋', 'Drainage'], ['levees', '⌇', 'Levees'], ['pond', '◍', 'Pond'], ['tile', '▦', 'Tile'], ['flood', '≈', 'Flood']] as const).map(([t, ic, name]) => (
-              <button key={t} disabled={!closed} className={closed && fieldTab === t ? 'on' : ''} title={closed ? name : `${name} (draw a field first)`} aria-label={name} onClick={() => { goTab(t); setCollapsed(false); }}>{ic}</button>
+              t === 'flood' && !closed
+                // no field yet: the Flood button opens the district view, which needs none
+                ? <button key={t} className={districtOn ? 'on' : ''} title="Flood: whole district" aria-label={name} onClick={() => { setDistrictOn(!districtOn || collapsed); setCollapsed(false); }}>{ic}</button>
+                : <button key={t} disabled={!closed} className={closed && fieldTab === t ? 'on' : ''} title={closed ? name : `${name} (draw a field first)`} aria-label={name} onClick={() => { goTab(t); setCollapsed(false); }}>{ic}</button>
             ))}
             <i />
             <button disabled={!fieldOk} title="View in 3D" aria-label="View in 3D" onClick={() => setTab('3d')}>⬡</button>
@@ -1283,6 +1359,7 @@ export default function App() {
                   <button className={mode === 'boundary' ? 'on-out' : ''} onClick={() => { setBoundary([]); setSectionLines([]); setMode('boundary'); setMsg(''); }}><span className="ti">⬚</span> Draw field area</button>
                   <label className="tool-file"><span className="ti">⇪</span> Import boundary<input type="file" accept=".kml,.geojson,.json,.zip" onChange={(e) => e.target.files?.[0] && onBoundaryFile(e.target.files[0])} /></label>
                   <label className="tool-file" title="Drone or lidar point cloud (LAS, LAZ) or a GeoTIFF DEM from a drone, survey or Bhuvan CartoDEM"><span className="ti">▦</span> Load elevation file<input type="file" accept=".tif,.tiff,.las,.laz" aria-label="Load elevation file" onChange={(e) => e.target.files?.[0] && onDemFile(e.target.files[0])} /></label>
+                  <button onClick={openLevelPad} title="Measure the field with an auto level or laser and a staff, and type the readings in"><span className="ti">⊥</span> Level survey</button>
                   {!closed && mode !== 'boundary' && <button onClick={() => { const s = sampleDataset(); setDs(s.ds); setBoundary(s.boundary); setSectionLines([]); setMode('none'); }}><span className="ti">◫</span> Load sample field</button>}
                 </div>
               ))}
@@ -1299,6 +1376,13 @@ export default function App() {
                   ) : <p className="muted small">No fields saved on this device yet.</p>}
                 </div>
               ), offline.length ? <em className="sec-n">{offline.length}</em> : null)}
+
+              {!closed && !busy && districtOn && (
+                <section ref={districtSec} className="sec field">
+                  <div className="sec-head static"><span>District flood</span><button className="icon" aria-label="Close district flood" onClick={() => setDistrictOn(false)}>×</button></div>
+                  <div className="sec-body">{districtPanel}</div>
+                </section>
+              )}
 
               {(closed || busy) && (
                 <section className="sec field">
@@ -1325,7 +1409,14 @@ export default function App() {
                         ))}
                       </div>
 
-                      {fieldTab === 'flood' && <><FloodPanel fl={fl} U={U} busyPdf={floodBusy} onPdf={exportFloodReport} onGeoJson={exportFloodGeoJson} />
+                      {fieldTab === 'flood' && (
+                        <div className="seg dv-seg" role="group" aria-label="Flood view">
+                          <button className={!districtOn ? 'on' : ''} aria-pressed={!districtOn} onClick={backToField}>This field</button>
+                          <button className={districtOn ? 'on' : ''} aria-pressed={districtOn} onClick={() => setDistrictOn(true)}>Whole district</button>
+                        </div>
+                      )}
+                      {fieldTab === 'flood' && districtOn && districtPanel}
+                      {fieldTab === 'flood' && !districtOn && <><FloodPanel fl={fl} U={U} busyPdf={floodBusy} onPdf={exportFloodReport} onGeoJson={exportFloodGeoJson} />
                         <ForecastSection ff={ff} floodDate={fl.floodRow?.scene.date ?? null} pond={drainage.depth} mask={mask} canLoad={!!centreLL} /></>}
 
                       {fieldTab === 'drainage' && (
@@ -1713,7 +1804,7 @@ export default function App() {
               onCsv={() => save('farm-fields.csv', farmCsv(farmRows, U), 'text/csv')}
               onSave={closed ? saveCurrent : null} defaultName={projectName || `Field ${projects.length + 1}`} />
           )}
-          {fieldOk && legendOpen && <LegendCard layer={layer} rendering={rendering} lo={lo} hi={hi} cfRange={cfRange} U={U} design={design} progress={progOnMap ? prog.result!.stats : null} ratio={ratio} fall={fallNow} interval={interval} sheds={sheds?.count ?? 0} onClose={() => setLegendOpen(false)} custom={designKind === 'optimised' && optRes?.r ? `optimised, least fall ${optRes.r.flattestPct.toFixed(2)}%` : multiBest && design ? `${design.n} sections, each its own plane` : undefined} />}
+          {fieldOk && legendOpen && !districtShown && <LegendCard layer={layer} rendering={rendering} lo={lo} hi={hi} cfRange={cfRange} U={U} design={design} progress={progOnMap ? prog.result!.stats : null} ratio={ratio} fall={fallNow} interval={interval} sheds={sheds?.count ?? 0} onClose={() => setLegendOpen(false)} custom={designKind === 'optimised' && optRes?.r ? `optimised, least fall ${optRes.r.flattestPct.toFixed(2)}%` : multiBest && design ? `${design.n} sections, each its own plane` : undefined} />}
           {fieldOk && !legendOpen && <button className="legend-open" onClick={() => setLegendOpen(true)}>Legend ‹</button>}
           {!fieldOk && lidarOp > 0 && lidarLayerOn && <LegendCard layer="elevation" rendering={rendering} lo={lo} hi={hi} cfRange={cfRange} U={U} design={null} ratio={ratio} fall={fallNow} interval={interval} sheds={0} onClose={() => setLidarOp(0)} />}
 
@@ -1724,6 +1815,10 @@ export default function App() {
               <b className="mono">{Math.round(fieldOp * 100)}%</b>
             </div>
           )}
+          {lp.on && <LevelPad lp={lp} boundary={closed ? boundary : NO_PTS} zone={ds.zone} U={U} defaultName={projectName.trim() || ''}
+            gps={gps && lp.job ? (() => { const av = averageFix(fixes.current); const [x, y] = av && lp.job.zone === ds.zone ? [av.x, av.y] : lonLatToUtm(gps.lon, gps.lat, lp.job.zone); return { x, y, acc: av?.acc ?? gps.acc }; })() : null} gpsNote={gpsErr}
+            onOpenJob={openLevelJob} onSurface={buildLevelGround} onClose={() => lp.setOn(false)}
+            onCsv={() => lp.job && save(`${lp.job.name.replace(/[^\w-]+/g, '-') || 'level-survey'}.csv`, levelCsv(lp.job, lp.pts, (x, y) => utmToLonLat(x, y, lp.job!.zone) as [number, number]), 'text/csv')} />}
           {stakeOn && (() => {
             let body: React.ReactNode;
             if (!gps) body = <div className="so-msg">{gpsErr || 'Waiting for a GPS fix…'}</div>;
@@ -1873,7 +1968,7 @@ export default function App() {
             </div>
           )}
           <div className="br-stack">
-            {fieldOk && design && !stakeOn && <button className="primary field-go" onClick={() => { if (isPhone()) setCollapsed(true); setStakeOn(true); }}>📍 Field mode</button>}
+            {fieldOk && design && !stakeOn && !lp.on && <button className="primary field-go" onClick={() => { if (isPhone()) setCollapsed(true); setStakeOn(true); }}>📍 Field mode</button>}
             {!online && <div className="flown warn-pill" title={offline.length ? 'Saved fields open from the Projects panel. New fields and live lidar need signal.' : 'No fields are saved for offline use. Save one from the Projects panel when you have signal.'}>Offline{offline.length ? ` · ${offline.length} saved field${offline.length > 1 ? 's' : ''}` : ''}</div>}
             <div className="unit-tog"><button className={unitSys === 'us' ? 'on' : ''} onClick={() => setUnitSys('us')}>Imperial</button><button className={unitSys === 'metric' ? 'on' : ''} onClick={() => setUnitSys('metric')}>Metric</button></div>
             {fieldOk && !busy && flownText && <div className="flown">Lidar flown <b>{flownText}</b> · {ds.lidar?.quality}</div>}
