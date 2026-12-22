@@ -82,6 +82,8 @@ const hi: Dict = {
     'इस फोन में सेव नहीं हुआ (जगह भर गई?)। पेज बंद करने से पहले PDF बना लें।',
   'Could not save {0} for offline use ({1}).': '{0} बिना इंटरनेट के लिए सेव नहीं हो सका ({1})।',
   'Crop': 'फसल',
+  'Irrigate': 'सिंचाई',
+  'Irrigation': 'सिंचाई',
   'Crop flood record': 'फसल बाढ़ रिकॉर्ड',
   'Crop health': 'फसल की सेहत',
   'Crop under water': 'पानी में डूबी फसल',

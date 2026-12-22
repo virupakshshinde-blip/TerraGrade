@@ -7,13 +7,13 @@
 export const OM_FLOOD = 'https://flood-api.open-meteo.com/v1/flood';
 export const OM_WEATHER = 'https://api.open-meteo.com/v1/forecast';
 
-type Fetch = (url: string) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
+export type Fetch = (url: string) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 const doFetch: Fetch = (u) => fetch(u) as unknown as ReturnType<Fetch>;
 
 export interface Daily { time: string[]; [k: string]: (number | null)[] | string[] }
 interface OmPoint { latitude: number; longitude: number; daily?: Daily }
 
-async function getJson(url: string, f: Fetch): Promise<unknown> {
+export async function getJson(url: string, f: Fetch = doFetch): Promise<unknown> {
   const r = await f(url);
   if (!r.ok) {
     let why = `answered ${r.status}`;

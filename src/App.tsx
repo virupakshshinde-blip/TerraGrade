@@ -51,8 +51,8 @@ import { lidarRange, lidarAt, loadLidarAlong } from './ui/lidarLayer';
 import { View3D } from './ui/View3D';
 import { Layer, renderImage, Rendering, RENDERINGS, renderingLayer, shadeArray, Sun, DEFAULT_SUN } from './ui/render';
 
-type FieldTab = 'drainage' | 'cutfill' | 'levees' | 'pond' | 'tile' | 'flood' | 'crop';
-const TAB_NAME: Record<FieldTab, string> = { drainage: 'Drainage', cutfill: 'Cut / Fill', levees: 'Levees', pond: 'Pond', tile: 'Tile', flood: 'Flood', crop: 'Crop' };
+type FieldTab = 'drainage' | 'cutfill' | 'levees' | 'pond' | 'tile' | 'flood' | 'crop' | 'water';
+const TAB_NAME: Record<FieldTab, string> = { drainage: 'Drainage', cutfill: 'Cut / Fill', levees: 'Levees', pond: 'Pond', tile: 'Tile', flood: 'Flood', crop: 'Crop', water: 'Irrigate' };
 import { fieldSnapshot } from './ui/snapshot';
 import { PaybackPanel } from './ui/PaybackPanel';
 import { DEFAULT_PAY, payback, payText, type PaySettings } from './core/payback';
@@ -66,6 +66,7 @@ import { floodGeoJson } from './core/flood';
 import { dateList, DistrictPanel, useDistrict, useDistrictLayer } from './ui/DistrictPanel';
 import { districtCsv, districtGeoJson } from './core/district';
 import { CropPanel, useCrop } from './ui/CropPanel';
+import { IrrigationPanel, useIrrigation } from './ui/IrrigationPanel';
 import { floodedMask } from './core/cropHealth';
 import { flowOn as riverFlowOn } from './core/floodForecast';
 import { ClaimPanel, useClaims } from './ui/ClaimPanel';
@@ -625,6 +626,7 @@ export default function App() {
     : ageWarning(ds.lidar);
   const centre: Pt | null = closed ? [boundary.reduce((s, p) => s + p[0], 0) / boundary.length, boundary.reduce((s, p) => s + p[1], 0) / boundary.length] : null;
   const centreLL = centre ? toLonLat(centre) : null;
+  const ir = useIrrigation(closed && fieldOk && centreLL ? [centreLL[0], centreLL[1]] : null, (lon, lat) => pointInPolygon(lon, lat, boundary.map(toLonLat)), ds.key, fieldTab === 'water');
   const ff = useForecast(centreLL ? [centreLL[0], centreLL[1]] : null, ds.key);
   const cs = useClaims(projectName, fieldOk ? boundary.map(toLonLat) : null);
   const [claimBusy, setClaimBusy] = useState(false);
@@ -1024,15 +1026,17 @@ export default function App() {
     } catch (e) { setMsg(`Could not build the ground: ${(e as Error).message}.`); }
   }
 
-  async function loadSoil() {
-    if (!centreLL) return;
+  async function loadSoil(): Promise<string | null> {
+    if (!centreLL) return null;
     setSoilBusy(true);
     try {
       const t = await fetchSoil(centreLL[0], centreLL[1]);
       setSoil(t); setSoilClass('');
       setMsg(`SoilGrids topsoil at the field centre: ${textureClass(t)}.`);
+      return textureClass(t);
     } catch (e) {
       setMsg(`Could not load SoilGrids (${(e as Error).message}). Pick the soil texture by hand instead.`);
+      return null;
     } finally { setSoilBusy(false); }
   }
 
@@ -1352,7 +1356,7 @@ export default function App() {
             <button className={mode === 'profile' ? 'on' : ''} title={tr('Draw elevation profile')} aria-label={tr('Draw elevation profile')} onClick={() => { addingProfile.current = false; setProfileLine([]); setMode(mode === 'profile' ? 'none' : 'profile'); }}>⟋</button>
             <button className={farmOpen ? 'on' : ''} title={tr('Farm view: all saved fields')} aria-label={tr('Farm view')} aria-pressed={farmOpen} onClick={() => { if (!farmOpen) { if (isPhone()) setCollapsed(true); fitFarm(); } setFarmOpen(!farmOpen); }}>⊞</button>
             <i />
-            {([['cutfill', '◩', 'Cut / fill'], ['drainage', '≋', 'Drainage'], ['levees', '⌇', 'Levees'], ['pond', '◍', 'Pond'], ['tile', '▦', 'Tile'], ['flood', '≈', 'Flood'], ['crop', '❦', 'Crop health']] as const).map(([t, ic, name]) => (
+            {([['cutfill', '◩', 'Cut / fill'], ['drainage', '≋', 'Drainage'], ['levees', '⌇', 'Levees'], ['pond', '◍', 'Pond'], ['tile', '▦', 'Tile'], ['flood', '≈', 'Flood'], ['crop', '❦', 'Crop health'], ['water', '⛆', 'Irrigation']] as const).map(([t, ic, name]) => (
               t === 'flood' && !closed
                 // no field yet: the Flood button opens the district view, which needs none
                 ? <button key={t} className={districtOn ? 'on' : ''} title={tr('Flood: whole district')} aria-label={tr(name)} onClick={() => { setDistrictOn(!districtOn || collapsed); setCollapsed(false); }}>{ic}</button>
@@ -1461,7 +1465,7 @@ export default function App() {
                       {coverage < 0.97 && <p className="small warn-text">{tr('{0}% of the field has no elevation data (water, or outside the lidar); that part is left out.', Math.round((1 - coverage) * 100))}</p>}
                       {ds.source === 'global' && fallback && <p className="small warn-text">{trx('USGS lidar was not used ({0}), so this is worldwide terrain. {1}', friendlyErr(loadFail ? loadFail.err : fallback), <button className="link" onClick={() => retryLoad(['3dep'])}>{tr('Try lidar again')}</button>)}</p>}
                       <div className="tabs5" role="tablist">
-                        {(['drainage', 'cutfill', 'levees', 'pond', 'tile', 'flood', 'crop'] as FieldTab[]).map((t) => (
+                        {(['drainage', 'cutfill', 'levees', 'pond', 'tile', 'flood', 'crop', 'water'] as FieldTab[]).map((t) => (
                           <button key={t} role="tab" aria-selected={fieldTab === t} className={fieldTab === t ? 'on' : ''} onClick={() => goTab(t)}>{tr(TAB_NAME[t])}</button>
                         ))}
                       </div>
@@ -1481,6 +1485,8 @@ export default function App() {
 
                       {fieldTab === 'crop' && <CropPanel cr={cr} U={U} onCsv={exportCropCsv} onFloodTab={() => goTab('flood')}
                         onGo={(p) => { const [lon, lat] = toLonLat(p); if (isPhone()) setCollapsed(true); setGoto({ lat, lon, z: 18, key: Date.now() }); }} />}
+
+                      {fieldTab === 'water' && <IrrigationPanel ir={ir} U={U} area={area} soilGuess={soilName} soilBusy={soilBusy} onSoil={loadSoil} />}
 
                       {fieldTab === 'drainage' && (
                         <div className="tabbody">

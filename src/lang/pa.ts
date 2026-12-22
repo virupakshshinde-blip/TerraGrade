@@ -83,6 +83,8 @@ const pa: Dict = {
     'ਇਸ ਫੋਨ ਵਿੱਚ ਸੇਵ ਨਹੀਂ ਹੋਇਆ (ਥਾਂ ਭਰ ਗਈ?)। ਪੰਨਾ ਬੰਦ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ PDF ਬਣਾ ਲਓ।',
   'Could not save {0} for offline use ({1}).': '{0} ਬਿਨਾਂ ਇੰਟਰਨੈੱਟ ਵਰਤੋਂ ਲਈ ਸੇਵ ਨਹੀਂ ਹੋ ਸਕਿਆ ({1})।',
   'Crop': 'ਫ਼ਸਲ',
+  'Irrigate': 'ਸਿੰਚਾਈ',
+  'Irrigation': 'ਸਿੰਚਾਈ',
   'Crop flood record': 'ਫ਼ਸਲ ਹੜ੍ਹ ਰਿਕਾਰਡ',
   'Crop health': 'ਫ਼ਸਲ ਦੀ ਸਿਹਤ',
   'Crop under water': 'ਪਾਣੀ ਵਿੱਚ ਡੁੱਬੀ ਫ਼ਸਲ',
