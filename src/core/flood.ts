@@ -1,6 +1,6 @@
 // Flood maps from free Sentinel-2 pictures, joined with the field's own elevation.
 // Pictures come from the public, browser-readable copy on AWS (sentinel-cogs, Element 84),
-// so no server or login is needed. Water = the picture's own water class, or a positive
+// so no server or login is needed. Water = a positive
 // MNDWI (green vs short-wave infrared). Clouds and cloud shadow are kept apart as "couldn't see".
 import { fromUrl } from 'geotiff';
 import type { Grid, Pt } from './grid';
@@ -58,7 +58,7 @@ export function monthsBetween(from: string, to: string): [number, number][] {
 }
 
 /** Folder names in one month of a tile (S3 list with delimiter). */
-async function listMonth(tile: ReturnType<typeof mgrsTile>, y: number, m: number, f: Fetch): Promise<string[]> {
+export async function listMonth(tile: ReturnType<typeof mgrsTile>, y: number, m: number, f: Fetch): Promise<string[]> {
   const prefix = `${S2_PREFIX}/${tile.zone}/${tile.band}/${tile.square}/${y}/${m}/`;
   const out: string[] = [];
   let token = '';
@@ -94,7 +94,8 @@ export function sceneFromItem(it: Record<string, unknown>): Scene {
   const band = (k: string): BandRef => {
     const rb = a[k]?.['raster:bands']?.[0];
     if (!a[k]) throw new Error(`picture has no ${k} band`);
-    return { url: a[k].href, scale: rb?.scale ?? 0.0001, offset: rb?.offset ?? 0 };
+    // since 2022 ESA adds 1000 to every value; this copy has mostly taken it off already but still lists the offset
+    return { url: a[k].href, scale: rb?.scale ?? 0.0001, offset: p['earthsearch:boa_offset_applied'] === true ? 0 : rb?.offset ?? 0 };
   };
   const time = String(p.datetime);
   return {
@@ -155,12 +156,16 @@ export async function listScenes(lon: number, lat: number, from: string, to: str
 /** Per-cell classes of one picture. */
 export const NODATA = 0, DRY = 1, WATER = 2, CLOUD = 3;
 
-/** Sentinel-2 scene classes: 3 cloud shadow, 8/9 cloud, 10 thin cirrus. 6 is water. 0/1 no data or saturated. */
+/**
+ * Sentinel-2 scene classes: 3 cloud shadow, 8/9 cloud, 10 thin cirrus. 0/1 no data or saturated.
+ * Its water class (6) is only used where MNDWI is missing: over wetlands it marks dry fields as water
+ * (Darbhanga, 13 Dec 2023: five in six of those pixels are bright in short-wave infrared, which water never is).
+ */
 export function classify(scl: number, mndwi: number, threshold = 0): number {
   if (scl === 0 || scl === 1) return NODATA;
   if (scl === 3 || scl === 8 || scl === 9 || scl === 10) return CLOUD;
-  if (scl === 6) return WATER;
   if (scl === 11) return DRY; // snow or ice
+  if (Number.isNaN(mndwi)) return scl === 6 ? WATER : DRY;
   return mndwi > threshold ? WATER : DRY;
 }
 
