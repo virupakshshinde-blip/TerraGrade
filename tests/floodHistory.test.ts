@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DRY, WATER, CLOUD, NODATA, Scene } from '../src/core/flood';
-import { dryFor, fieldWeights, historyCsv, HistPic, historyWindow, listHistory, pack, regularSeason, summarise, unpack } from '../src/core/floodHistory';
+import { dropHaze, dryFor, fieldWeights, historyCsv, HistPic, historyWindow, listHistory, pack, readHistoryPic, regularSeason, summarise, unpack } from '../src/core/floodHistory';
 import { span } from '../src/ui/FloodHistory';
 import type { Grid, Pt } from '../src/core/grid';
 
@@ -32,6 +32,19 @@ describe('flood history: reading', () => {
     const win = { key: '', tile: {} as never, epsg: 32643, x0: 1000, yTop: 2000, w: 2, h: 1 };
     const r = fieldWeights(g, Uint8Array.from([1, 1, 1, 0, 1, 1, 0, 0]), win, (x, y) => [x, y] as Pt);
     expect([...r.px]).toEqual([0, 1]); expect([...r.wt]).toEqual([4, 1]);
+  });
+  it('does not take winter fog or wet crops for water', () => {
+    // values from Ludhiana: rice field 11 Jul 2020, fog 7 Jan 2023, crop on wet soil
+    const cls = Uint8Array.from([WATER, WATER, WATER, DRY]), b = { url: '', scale: 1e-4, offset: 0 };
+    dropHaze(cls, [1005, 4828, 1052, 900], [1088, 5504, 2316, 3000], b, b);
+    expect([...cls]).toEqual([WATER, CLOUD, DRY, DRY]);
+  });
+  it('passes over pictures whose files are not in the public copy', async () => {
+    const win = historyWindow([[75.87, 29.82], [75.88, 29.83]], [75.875, 29.825]);
+    const href = 's3://sentinel-s2-l2a/x.jp2';
+    const item = { id: 'x', properties: { datetime: '2022-11-03T05:00:00Z', 'proj:epsg': 32643 }, assets: { scl: { href }, green: { href }, swir16: { href } } };
+    const r = await readHistoryPic('a/x/', win, [75.875, 29.825], async () => ({ ok: true, status: 200, text: async () => '', json: async () => item }));
+    expect(r).toEqual({ id: 'x', scene: null, cls: null });
   });
   it('lists every month newest first and drops dates outside the range', async () => {
     const f = async (url: string) => {
@@ -97,6 +110,11 @@ describe('flood history: how often and how long', () => {
     expect(t.days.filter((d) => d.regular)).toHaveLength(12);
     expect(historyCsv(t).split('\n')[2]).toBe('2018-07-05,100.0,60.0,left out (yearly water season),S2A_2018-07-05');
     expect(regularSeason(p.slice(0, 10).map((x) => ({ date: x.scene!.date, flooded: true })))).toBeNull(); // two years is no pattern
+  });
+  it('widens the yearly season to weeks that are sometimes wet', () => {
+    const d: { date: string; flooded: boolean }[] = [];
+    for (let y = 2017; y <= 2026; y++) d.push({ date: `${y}-06-20`, flooded: y % 4 === 0 }, { date: `${y}-07-05`, flooded: true }, { date: `${y}-07-25`, flooded: y === 2023 });
+    expect(regularSeason(d)).toMatchObject({ from: '06-16', to: '07-15', years: 10, ofYears: 10 });
   });
   it('finds a dry picture to compare with', () => {
     const s = summarise([pic('2023-05-01'), pic('2023-06-20'), pic('2023-07-06', 10), pic('2023-08-10')], field, opt);

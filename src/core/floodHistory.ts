@@ -3,7 +3,7 @@
 import { fromUrl } from 'geotiff';
 import type { Grid, Pt } from './grid';
 import {
-  classify, classifyWindow, CLOUD, covers, DRY, Fetch, fitAffine, latestPerDay, listMonth, mgrsTile, monthsBetween, NODATA,
+  BandRef, classify, classifyWindow, CLOUD, covers, DRY, Fetch, fitAffine, latestPerDay, listMonth, mgrsTile, monthsBetween, NODATA,
   S2_BUCKET, Scene, sceneFromItem, SceneWindow, WATER, windowBox,
 } from './flood';
 
@@ -11,6 +11,8 @@ export const HISTORY_START = '2017-01-01';
 const PX = 20; // m
 const MAX_PX = 160_000; // 8 km square; keeps ten years of pictures to about 40 MB
 const MIN_WINDOW_CLEAR = 0.05; // below this only the cloud layer is read
+/** Brighter than this in near infrared is not open water; brighter than this in green as well is fog or cloud. */
+const NIR_MAX = 0.2, HAZE_GREEN = 0.12;
 /** A picture counts when at least this share of the field could be seen. */
 export const CLEAR_MIN = 0.5;
 /** Water in at least this share of the clear pictures is a river, canal or pond, not a flood. */
@@ -92,6 +94,8 @@ export async function readHistoryPic(folder: string, win: HistWindow, centre: [n
   if (!r.ok) throw new Error(`picture details answered ${r.status}`);
   const sc = sceneFromItem((await r.json()) as Record<string, unknown>);
   if (!covers(sc, centre[0], centre[1])) return { id, scene: null, cls: null };
+  // about 1 in 200 pictures is listed here but its files were never copied to the public bucket
+  if (!sc.scl.startsWith('https:')) return { id, scene: null, cls: null };
   if (sc.epsg !== win.epsg) throw new Error('picture is in another map zone');
   const n = win.w * win.h;
   const band = async (url: string) => {
@@ -115,7 +119,19 @@ export async function readHistoryPic(folder: string, win: HistWindow, centre: [n
     return { id, scene, cls: pack(Uint8Array.from(scl, (v) => (classify(v, -1) === CLOUD ? CLOUD : NODATA))) };
   }
   const [green, swir] = await Promise.all([band(sc.green.url), band(sc.swir.url)]);
-  return { id, scene, cls: pack(classifyWindow(scl, green, swir, sc.green, sc.swir).cls) };
+  const { cls } = classifyWindow(scl, green, swir, sc.green, sc.swir);
+  // near infrared (B8A) sits beside B11 with the same scale; only needed where something looks wet
+  if (cls.includes(WATER)) dropHaze(cls, green, await band(sc.swir.url.replace(/B11\.tif$/, 'B8A.tif')), sc.green, sc.swir);
+  return { id, scene, cls: pack(cls) };
+}
+
+/**
+ * Winter fog and thin cloud that the cloud layer missed also pass the water test. Water is dark in near infrared;
+ * fog, cloud and leaves are bright. Bright "water" becomes cloud where green is bright too (fog), else dry (crop on wet soil).
+ */
+export function dropHaze(cls: Uint8Array, green: ArrayLike<number>, nir: ArrayLike<number>, g: BandRef, n: BandRef): void {
+  for (let k = 0; k < cls.length; k++)
+    if (cls[k] === WATER && nir[k] && nir[k] * n.scale + n.offset >= NIR_MAX) cls[k] = green[k] * g.scale + g.offset >= HAZE_GREEN ? CLOUD : DRY;
 }
 
 export function picWindow(pic: HistPic, win: HistWindow): SceneWindow {
@@ -180,6 +196,9 @@ export function regularSeason(days: { date: string; flooded: boolean }[]): Seaso
     h = e;
   }
   if (!best) return null;
+  // planting starts early or runs late in some years: take in the half-months either side when they were wet in 1 year of 5
+  const edge = (h: number) => h >= 0 && h < 24 && wet[h].size >= 2 && wet[h].size >= 0.2 * seen[h].size;
+  best = [edge(best[0] - 1) ? best[0] - 1 : best[0], edge(best[1] + 1) ? best[1] + 1 : best[1]];
   const inside = days.filter((d) => halfOf(d.date) >= best![0] && halfOf(d.date) <= best![1]);
   const ys = (l: typeof inside) => new Set(l.map((d) => d.date.slice(0, 4))).size;
   return { from: halfStart(best[0]), to: halfEnd(best[1]), years: ys(inside.filter((d) => d.flooded)), ofYears: ys(inside) };

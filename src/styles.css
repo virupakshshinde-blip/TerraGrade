@@ -595,6 +595,7 @@ button.big{min-height:40px}
 .fh-head div{display:flex;flex-direction:column}.fh-head b{font-size:18px}
 .fh-note{border-left:3px solid var(--accent);padding-left:8px;display:flex;flex-direction:column;gap:4px}
 .fh-note p{margin:0}.fh-note label{display:flex;align-items:center;gap:6px}
+.fh select{min-width:76px;flex:none}
 .fh-row{grid-template-columns:86px 1fr 62px}
 .ff-heavy{margin:0;padding-left:4px;list-style:none}
 .ff-heavy b{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:8px;background:#d9480f;color:#fff;font-size:10px;margin-right:4px}
