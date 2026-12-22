@@ -174,7 +174,7 @@ export function MapView(p: MapViewProps) {
 
   // pixel colours for the whole grid, rebuilt when the layer or data change
   const img = useMemo(() => {
-    const im = renderImage({ g: p.g, layer: p.layer, shade: p.shade, mask: p.mask, zmin: p.zmin, zmax: p.zmax, cutfill: p.cutfill, cfRange: p.cfRange, depth: p.depth, slope: p.slope, basins: p.basins, dryT: p.dryT, wetHour: p.wetHour, flood: p.flood, floodDepth: p.floodDepth });
+    const im = renderImage({ g: p.g, layer: p.layer, shade: p.shade, mask: p.mask, zmin: p.zmin, zmax: p.zmax, cutfill: p.cutfill, cfRange: p.cfRange, depth: p.depth, slope: p.slope, basins: p.basins, dryT: p.dryT, wetHour: p.wetHour, flood: p.flood, floodDepth: p.floodDepth, crop: p.crop, cropCls: p.cropCls });
     // with no field drawn there is nothing of ours to show: the map-wide lidar layer covers the view
     if (!p.mask) im.data.fill(0);
     // on the map, let the imagery show outside the field
@@ -183,7 +183,7 @@ export function MapView(p: MapViewProps) {
       for (let k = 0; k < p.mask.length; k++) if (!p.mask[k]) im.data[k * 4 + 3] = Math.min(im.data[k * 4 + 3], a);
     }
     return im;
-  }, [p.g, p.layer, p.shade, p.mask, p.zmin, p.zmax, p.cutfill, p.cfRange, p.depth, p.slope, p.basins, p.dryT, p.wetHour, p.flood, p.floodDepth]);
+  }, [p.g, p.layer, p.shade, p.mask, p.zmin, p.zmax, p.cutfill, p.cfRange, p.depth, p.slope, p.basins, p.dryT, p.wetHour, p.flood, p.floodDepth, p.crop, p.cropCls]);
   // flow segments in cell units, only for well-drained channels
   const flowSegs = useMemo(() => {
     const d = p.drainage, g = p.g;

@@ -53,12 +53,13 @@ Node 20+ is fine. No accounts, keys or paid services.
 | Soil | Topsoil texture from ISRIC SoilGrids 2.0 (worldwide) or picked by hand; suggested cut/fill ratio |
 | Haul and cost | Block-matched haul distance, cost from your rates, machine hours |
 | Machine export | LandXML 1.2 TIN, ESRI ASCII grids (design, cut/fill), laser setup sheet per section, and Trimble Field Level survey files (design or existing ground: master benchmark with lat/long, boundary, points in a local true-north frame) that WM-Form, Farm Works Surface and OptiSurface turn into a display .gps file. Field Level survey files from the display also load as a survey |
+| Crop health | Greenness (NDVI) from the same free Sentinel-2 pictures, at 10 m. A season line of every clear date, a map of weak (under 80% of the field's own best quarter that day) and very weak (under 60%) ground, and a list of patches to walk: size, on how many dates each was weak, and whether it sits in a Drainage tab low spot or a planned cut. With a flood picture chosen in the Flood tab, it follows the flooded ground against the rest and says when it caught up; nothing is called behind before 28 days, and dates after the rest has ripened are left out. The outer 10 m of the field is ignored. Patches export as CSV |
 | Export | Cut sheet PDF, stake CSV, cell CSV, GeoJSON boundary with volumes |
 
 ## Layout
 
 ```
-src/core/      maths, no UI: grid, plane, zones, sections, stakes, units, report, project, uncertainty, contours, drainage, flow, levees, profile, pond, tile, flood, floodForecast, survey, utm, lidarDate, threedep, sources, soil, haul, machine, export
+src/core/      maths, no UI: grid, plane, zones, sections, stakes, units, report, project, uncertainty, contours, drainage, flow, levees, profile, pond, tile, flood, floodForecast, cropHealth, survey, utm, lidarDate, threedep, sources, soil, haul, machine, export
 src/ui/        MapView (map workspace, overlay tiles, drawing), View3D, flowWorker, render, snapshot (PDF map)
 src/data/      bundled sample DEM
 tests/         vitest unit tests
@@ -73,6 +74,7 @@ tests/         vitest unit tests
 - The rain model runs on a grid of at most 240 cells on the long side, so small ditches are smoothed out.
 - Tile layouts use today's ground and one main; prices are examples.
 - Flood maps use Sentinel-2 (optical), so clouds hide the ground, which is common in the monsoon. Radar (Sentinel-1) sees through cloud but has no source a web page can read directly, so it needs a small server; so does a trained segmentation model such as Prithvi. Pixels are 20 m.
+- Crop greenness shows where a crop is weak, not why. It cannot tell a recovered crop from one sown again or from weeds, and the 80% / 60% / 28-day limits are rules of thumb, not calibrated against yields.
 - Flood forecasts use a 5 km river model: small streams, canals and dam releases are not in it. Open-Meteo is free for non-commercial use. A guide, not an official warning (CWC and IMD issue those).
 - Live elevation and imagery need internet. Inside sandboxed embeds (like the hosted demo) network calls and downloads can be blocked; the sample field, survey import and Copy GeoJSON still work.
 - Planning estimates only. Check with a survey before moving dirt.
@@ -80,7 +82,7 @@ tests/         vitest unit tests
 ## Data credits
 
 Elevation: U.S. Geological Survey 3D Elevation Program (public domain); Natural Resources Canada HRDEM (Open Government Licence - Canada); AWS Terrain Tiles / Mapzen (see their attribution list).
-Flood maps: contains modified Copernicus Sentinel-2 data, processed to L2A by ESA, served by Element 84 on the AWS Registry of Open Data. River forecasts: GloFAS, Copernicus Emergency Management Service, via Open-Meteo (CC BY 4.0). Rain forecasts: Open-Meteo.
+Flood and crop maps: contains modified Copernicus Sentinel-2 data, processed to L2A by ESA, served by Element 84 on the AWS Registry of Open Data. River forecasts: GloFAS, Copernicus Emergency Management Service, via Open-Meteo (CC BY 4.0). Rain forecasts: Open-Meteo.
 Imagery: Esri World Imagery (Esri, Maxar, Earthstar Geographics) or USGS The National Map (public domain).
 Place search: OpenStreetMap Nominatim.
 Soil: ISRIC SoilGrids 2.0 (CC BY 4.0).

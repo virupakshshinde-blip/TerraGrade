@@ -45,6 +45,8 @@ export interface Scene {
   swir: BandRef; // B11, 20 m
   preview?: string;
   footprint?: [number, number][]; // lon/lat outline of the part of the tile this pass imaged
+  red?: BandRef; // B04, 10 m (crop greenness)
+  nir?: BandRef; // B08, 10 m
 }
 
 type Fetch = (url: string) => Promise<{ ok: boolean; status: number; text(): Promise<string>; json(): Promise<unknown> }>;
@@ -101,7 +103,17 @@ export function sceneFromItem(it: Record<string, unknown>): Scene {
     id: String(it.id), time, date: time.slice(0, 10), cloud: Number(p['eo:cloud_cover'] ?? NaN),
     epsg: Number(p['proj:epsg']), scl: a.scl.href, green: band('green'), swir: band('swir16'), preview: a.thumbnail?.href,
     footprint: outerRing(it.geometry),
+    red: surfaceBand(it, 'red'), nir: surfaceBand(it, 'nir'),
   };
+}
+
+/** Scale and offset that turn a band's stored numbers into reflectance. Since 2022 ESA adds 1000 to every value; this copy has mostly
+ * taken it off already but still lists the offset, so it only counts when the picture does not say it has been applied. */
+export function surfaceBand(it: Record<string, unknown>, k: string): BandRef | undefined {
+  const a = (it.assets as Record<string, { href: string; 'raster:bands'?: { scale?: number; offset?: number }[] }>)[k];
+  if (!a) return undefined;
+  const rb = a['raster:bands']?.[0], done = (it.properties as Record<string, unknown>)['earthsearch:boa_offset_applied'] === true;
+  return { url: a.href, scale: rb?.scale ?? 0.0001, offset: done ? 0 : rb?.offset ?? 0 };
 }
 
 function outerRing(geom: unknown): [number, number][] | undefined {
