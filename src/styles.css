@@ -586,6 +586,21 @@ button.big{min-height:40px}
 .ff-tip{min-height:16px}
 .ff-heavy{margin:0;padding-left:4px;list-style:none}
 .ff-heavy b{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:8px;background:#d9480f;color:#fff;font-size:10px;margin-right:4px}
+/* level survey pad */
+.level-pad{display:flex;flex-direction:column;gap:7px;text-align:left;max-height:calc(100dvh - 20px);overflow-y:auto}
+.level-pad p{margin:0}
+.lp-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lp-ask{font-size:16px;line-height:1.35}
+.lp-ask b{font-size:22px;color:var(--accent)}
+.lp-form{display:flex;align-items:center;gap:8px}
+.lp-form input{flex:1;max-width:none;min-height:52px;font-size:26px;font-variant-numeric:tabular-nums}
+.lp-form button{min-height:52px;padding:0 20px;font-size:16px}
+.lp-btns{display:flex;flex-wrap:wrap;gap:6px}
+.lp-btns button{flex:1 1 auto;min-height:40px}
+.lp-row{justify-content:space-between;flex-wrap:nowrap}
+.lp-row input,.lp-row select{max-width:150px;width:150px}
+.lp-jobs{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--ln);padding-top:7px}
+.lp-staff{display:flex;align-items:center;color:var(--muted);font-size:13px}
 /* Crop health */
 .cr-grid{stroke:rgba(140,150,160,.25);stroke-width:1}
 .cr-band{fill:rgba(217,89,38,.18);stroke:none}

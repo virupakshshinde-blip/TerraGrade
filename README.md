@@ -38,6 +38,7 @@ Node 20+ is fine. No accounts, keys or paid services.
 | Cut sheet | Stake grid at your spacing (100 ft default), rows A, B, C from north and columns from west, cut/fill shown on the map when zoomed in. PDF: summary page with KPIs and field map, section table (area, cut, fill, grades, reference height, max cut/fill), and the stake-by-stake C/F grid. Stake CSV with UTM and lat/lon |
 | Units | US (ft, yd³, ac) or metric (cm, m³, ha), everywhere including the PDF |
 | Projects | Save and reopen fields (boundary, sections, settings) in the browser |
+| Level survey | For fields with no lidar. Tools > Level survey lays a grid of points along the field's longest side; walk it with an auto level, dumpy level or rotating laser and type each staff reading (metres, mm or feet). Heights come from the height-of-instrument method, with moves of the level, a closing check on the benchmark (allowance 5 mm × √positions, shared out only when inside it), and a warning for readings that stand out from their neighbours. Every reading is saved on the phone as it is typed and works with no signal. **Use as ground** builds the surface for cut/fill and everything else; CSV has the heights and the full level book |
 | Shareable job links | Cut / Fill > Share job link (or Projects) makes a link and QR code that opens the design straight in field mode on an operator's phone. The job (outline, sections, settings and the designer's planes) is packed after the `#`, so no server sees it; the phone pins the designer's grades and warns if its own lidar gives different volumes. The cut sheet PDF prints the same QR code. Opened jobs are also saved to the phone's Projects |
 | RTK GPS receiver | In field mode, Receiver ▸ links an RTK rover (Emlid Reach, ArduSimple, u-blox, Unicore and others) over paired Bluetooth or USB (Web Serial) or a Bluetooth LE serial bridge, and reads its NMEA (GGA + GST). The card shows the fix (RTK fixed / float / DGPS / GPS), accuracy, satellites and correction age, and takes the antenna height. "Match heights here" ties the receiver's heights to the lidar at one or more spots, after which cut/fill comes from the receiver. Recorded points keep the fix type, receiver height and antenna height. If the receiver goes quiet for 3 s, field mode falls back to phone GPS. Needs Chrome or Edge (Android or desktop); on iPhone, a receiver that feeds the phone's location still works as "External GPS". Corrections (NTRIP, base, LoRa) are set up in the receiver's own app |
 | Error band on yardage | Monte Carlo: 24 runs add lidar-like error (RMSE from the quality level; 80% in correlated patches, 20% random), refit every section and rebalance, report the 5th to 95th percentile of cut |
@@ -59,7 +60,7 @@ Node 20+ is fine. No accounts, keys or paid services.
 ## Layout
 
 ```
-src/core/      maths, no UI: grid, plane, zones, sections, stakes, units, report, project, uncertainty, contours, drainage, flow, levees, profile, pond, tile, flood, floodForecast, cropHealth, survey, utm, lidarDate, threedep, sources, soil, haul, machine, export
+src/core/      maths, no UI: grid, plane, zones, sections, stakes, units, report, project, uncertainty, contours, drainage, flow, levees, profile, pond, tile, flood, floodForecast, cropHealth, survey, levelSurvey, utm, lidarDate, threedep, sources, soil, haul, machine, export
 src/ui/        MapView (map workspace, overlay tiles, drawing), View3D, flowWorker, render, snapshot (PDF map)
 src/data/      bundled sample DEM
 tests/         vitest unit tests
@@ -73,6 +74,7 @@ tests/         vitest unit tests
 - Soil comes from a 250 m global map and the shrink ratios are rules of thumb. Haul rates are examples; enter your own.
 - The rain model runs on a grid of at most 240 cells on the long side, so small ditches are smoothed out.
 - Tile layouts use today's ground and one main; prices are examples.
+- A level survey is only as good as its grid: humps and hollows between points are not seen. Phone GPS only helps find the area of a point; tape the distances. Heights are relative to the benchmark height you type.
 - Flood maps use Sentinel-2 (optical), so clouds hide the ground, which is common in the monsoon. Radar (Sentinel-1) sees through cloud but has no source a web page can read directly, so it needs a small server; so does a trained segmentation model such as Prithvi. Pixels are 20 m.
 - Crop greenness shows where a crop is weak, not why. It cannot tell a recovered crop from one sown again or from weeds, and the 80% / 60% / 28-day limits are rules of thumb, not calibrated against yields.
 - Flood forecasts use a 5 km river model: small streams, canals and dam releases are not in it. Open-Meteo is free for non-commercial use. A guide, not an official warning (CWC and IMD issue those).
