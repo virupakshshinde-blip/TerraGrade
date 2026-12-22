@@ -98,6 +98,15 @@ export function useFlood(g: Grid, mask: Uint8Array | null, zone: number, fieldKe
       if (!ac.signal.aborted) say(`Could not get the pictures (${(e as Error).message}).`);
     }
   }
+  /** Put a picture from the flood history on the map, with a dry one to compare. */
+  function show(flood: SceneRow, dry: SceneRow | null) {
+    const add = (l: SceneRow[], r: SceneRow) => [...l.filter((o) => o.scene.id !== r.scene.id), r].sort((a, b) => (a.scene.time < b.scene.time ? -1 : 1));
+    // a search still running would replace the list and the pick
+    for (const k of ['flood', 'dry'] as Kind[]) aborts.current[k]?.abort();
+    setBusy({ flood: '', dry: '' });
+    setRows((all) => ({ flood: add(all.flood, flood), dry: dry ? add(all.dry, dry) : all.dry }));
+    setPick((p) => ({ flood: flood.scene.id, dry: dry ? dry.scene.id : p.dry }));
+  }
   function toLL(x: number, y: number): Pt {
     // field grid is WGS84 / NAD83 UTM north in `zone`; a metre or so between the two does not matter at 20 m pixels
     return utmToLonLat(x, y, zone) as Pt;
@@ -107,7 +116,7 @@ export function useFlood(g: Grid, mask: Uint8Array | null, zone: number, fieldKe
   const dryRow = useDry ? rows.dry.find((r) => r.scene.id === pick.dry && r.cls) : undefined;
   const result = useMemo<FloodResult | null>(() => (floodRow?.cls ? floodDepth(g, compare(floodRow.cls, dryRow?.cls ?? null), rise) : null), [g, floodRow, dryRow, rise]);
   const stats = useMemo<FloodStats | null>(() => (result && mask ? floodStats(g, mask, result, pond) : null), [g, mask, result, pond]);
-  return { ranges, setRanges, rows, pick, setPick, busy, search, rise, setRise, useDry, setUseDry, floodRow, dryRow, result, stats };
+  return { ranges, setRanges, rows, pick, setPick, busy, search, show, rise, setRise, useDry, setUseDry, floodRow, dryRow, result, stats };
 }
 export type FloodState = ReturnType<typeof useFlood>;
 

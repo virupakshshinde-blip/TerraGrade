@@ -47,7 +47,7 @@ export interface Scene {
   footprint?: [number, number][]; // lon/lat outline of the part of the tile this pass imaged
 }
 
-type Fetch = (url: string) => Promise<{ ok: boolean; status: number; text(): Promise<string>; json(): Promise<unknown> }>;
+export type Fetch = (url: string) => Promise<{ ok: boolean; status: number; text(): Promise<string>; json(): Promise<unknown> }>;
 
 /** Months from `from` to `to` as [year, month 1-12]. */
 export function monthsBetween(from: string, to: string): [number, number][] {
