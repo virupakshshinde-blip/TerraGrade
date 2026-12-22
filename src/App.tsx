@@ -55,8 +55,13 @@ type FieldTab = 'drainage' | 'cutfill' | 'levees' | 'pond' | 'tile' | 'flood' | 
 import { fieldSnapshot } from './ui/snapshot';
 import { ProgressPanel, useProgressCheck, STATUS_COLOR } from './ui/ProgressPanel';
 import { FloodPanel, useFlood } from './ui/FloodPanel';
+import { HistorySection, useHistory } from './ui/FloodHistory';
+import { historyCsv } from './core/floodHistory';
 import { ForecastSection, useForecast } from './ui/FloodForecast';
+import { FloodAlerts } from './ui/FloodAlerts';
 import { floodGeoJson } from './core/flood';
+import { dateList, DistrictPanel, useDistrict, useDistrictLayer } from './ui/DistrictPanel';
+import { districtCsv, districtGeoJson } from './core/district';
 import { CropPanel, useCrop } from './ui/CropPanel';
 import { floodedMask } from './core/cropHealth';
 import { progressPdf } from './ui/progressReport';
@@ -511,7 +516,26 @@ export default function App() {
   const zDrain = useMemo(() => (editCells.length ? applyEdits(g.z, g.w, g.h, editCells) : g.z), [g, editCells]);
   const drainage = useMemo(() => analyseDrainage(zDrain, g.w, g.h, g.cell, 0.03, mask ?? undefined), [zDrain, g, mask]);
   const fl = useFlood(g, mask, ds.zone, ds.key, drainage.depth);
+  const fh = useHistory(g, mask, ds.zone, ds.key, fieldTab === 'flood');
   const [floodBusy, setFloodBusy] = useState(false);
+  // the Flood tab shows this field or a whole district; the district view also opens with no field drawn
+  const [districtOn, setDistrictOn] = useState(false);
+  const district = useDistrict();
+  const districtShown = districtOn && tab === 'map' && (!closed || fieldTab === 'flood');
+  useDistrictLayer(district, districtShown, mapRef, mode === 'none', U, () => {
+    // keep the district clear of the panel: beside it on a computer, above it on a phone
+    const box = collapsed ? undefined : document.querySelector('.csx-panel')?.getBoundingClientRect();
+    return !box ? { left: 70, bottom: 20 } : isPhone() ? { left: 60, bottom: window.innerHeight - box.top + 10 } : { left: box.right + 10, bottom: 20 };
+  });
+  const districtSec = useRef<HTMLElement>(null);
+  useEffect(() => { if (districtOn) districtSec.current?.scrollIntoView?.({ block: 'start' }); }, [districtOn]);
+  function backToField() {
+    setDistrictOn(false);
+    if (!district.villages.length || !boundary.length) return;
+    const ll = boundary.map(toLonLat), lon = ll.map((q) => q[0]), lat = ll.map((q) => q[1]);
+    const bbox: [number, number, number, number] = [Math.min(...lat), Math.max(...lat), Math.min(...lon), Math.max(...lon)];
+    setGoto({ lat: lat[0], lon: lon[0], z: 15, bbox, key: Date.now() });
+  }
   const floodSeen = useMemo(() => (fl.result && fl.floodRow ? { mask: floodedMask(fl.result.cls), date: fl.floodRow.scene.date } : null), [fl.result, fl.floodRow]);
   const cr = useCrop(g, mask, ds.zone, ds.key, { pond: drainage.depth, cutfill, flood: floodSeen });
   const sheds = useMemo(() => (watershedOn ? watersheds(drainage.dir, g.w, g.h, mask) : null), [watershedOn, drainage, g, mask]);
@@ -1079,7 +1103,7 @@ export default function App() {
     try {
       const { floodReportPdf } = await import('./ui/floodReport');
       const blob = await floodReportPdf({
-        g, mask, result: fl.result, stats: fl.stats, flood: fl.floodRow.scene, dry: fl.dryRow?.scene ?? null, rise: fl.rise,
+        g, mask, result: fl.result, stats: fl.stats, flood: fl.floodRow.scene, dry: fl.dryRow?.scene ?? null, rise: fl.rise, ai: fl.used === 'ai',
         fieldName: projectName || ds.name, location: centreLL ? `${centreLL[1].toFixed(5)}, ${centreLL[0].toFixed(5)}` : '', units: U,
       });
       await save(`${fileBase}-flood-${fl.floodRow.scene.date}.pdf`, blob, 'application/pdf');
@@ -1088,7 +1112,7 @@ export default function App() {
   }
   function exportFloodGeoJson() {
     if (!fl.result || !fl.floodRow || !mask) return;
-    const meta = { flood_picture: fl.floodRow.scene.id, flood_date: fl.floodRow.scene.date, dry_picture: fl.dryRow?.scene.id ?? '', rise_m: fl.rise, source: 'Copernicus Sentinel-2 L2A' };
+    const meta = { flood_picture: fl.floodRow.scene.id, flood_date: fl.floodRow.scene.date, dry_picture: fl.dryRow?.scene.id ?? '', rise_m: fl.rise, water_test: fl.sensor === 'radar' ? 'VV and VH backscatter' : fl.used === 'ai' ? 'Prithvi-EO-2.0 Sen1Floods11' : 'MNDWI', source: fl.sensor === 'radar' ? 'Copernicus Sentinel-1 RTC (Microsoft Planetary Computer)' : 'Copernicus Sentinel-2 L2A' };
     save(`${fileBase}-flood-${fl.floodRow.scene.date}.geojson`, floodGeoJson(g, mask, fl.result, toLonLat, meta), 'application/geo+json');
   }
   function exportCropCsv() {
@@ -1097,6 +1121,27 @@ export default function App() {
     save(`${fileBase}-weak-patches-${cr.row.scene.date}.csv`, ['patch,lat,lon,area_m2,ndvi,very_weak_share,low_spot_share,planned_cut_share,weak_dates,clear_dates',
       ...cr.patches.map((p, k) => { const [lon, lat] = toLonLat(p.at); return [k + 1, lat.toFixed(6), lon.toFixed(6), Math.round(p.area), p.median.toFixed(2), p.poorShare.toFixed(2), share(p.low), share(p.cut), p.weakOn, p.seenOn].join(','); })].join('\n'), 'text/csv');
   }
+  const districtFile = () => `flood-${(district.name || 'district').replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 40)}-${district.res?.ranges.flood.join('_to_') ?? ''}`;
+  async function exportDistrictPdf() {
+    const r = district.res;
+    if (!r) return;
+    setFloodBusy(true);
+    try {
+      const { districtReportPdf } = await import('./ui/districtReport');
+      await save(`${districtFile()}.pdf`, await districtReportPdf(r, district.villages, district.name, U), 'application/pdf');
+    } catch (e) { setMsg(`Could not make the district report (${(e as Error).message}).`); }
+    setFloodBusy(false);
+  }
+  function exportDistrictGeoJson() {
+    const r = district.res;
+    if (!r) return;
+    const meta = { district: district.name, state: r.stateName, flood_from: r.ranges.flood[0], flood_to: r.ranges.flood[1], flood_pictures: dateList(r.run.flood), dry_pictures: dateList(r.run.dry), pixel_m: r.g.res, source: 'Copernicus Sentinel-2 L2A', outlines: r.outlines };
+    save(`${districtFile()}.geojson`, districtGeoJson(r.rows, district.villages, meta), 'application/geo+json');
+  }
+  const districtPanel = (
+    <DistrictPanel d={district} U={U} online={online} busyPdf={floodBusy} onPdf={exportDistrictPdf} onGeoJson={exportDistrictGeoJson}
+      onCsv={() => district.res && save(`${districtFile()}.csv`, districtCsv(district.res.rows), 'text/csv')} />
+  );
   async function exportDrainReport() {
     if (!design || !mask) return;
     setDrainBusy('Starting…');
@@ -1267,7 +1312,10 @@ export default function App() {
             <button className={farmOpen ? 'on' : ''} title="Farm view: all saved fields" aria-label="Farm view" aria-pressed={farmOpen} onClick={() => { if (!farmOpen) { if (isPhone()) setCollapsed(true); fitFarm(); } setFarmOpen(!farmOpen); }}>⊞</button>
             <i />
             {([['cutfill', '◩', 'Cut / fill'], ['drainage', '≋', 'Drainage'], ['levees', '⌇', 'Levees'], ['pond', '◍', 'Pond'], ['tile', '▦', 'Tile'], ['flood', '≈', 'Flood'], ['crop', '❦', 'Crop health']] as const).map(([t, ic, name]) => (
-              <button key={t} disabled={!closed} className={closed && fieldTab === t ? 'on' : ''} title={closed ? name : `${name} (draw a field first)`} aria-label={name} onClick={() => { goTab(t); setCollapsed(false); }}>{ic}</button>
+              t === 'flood' && !closed
+                // no field yet: the Flood button opens the district view, which needs none
+                ? <button key={t} className={districtOn ? 'on' : ''} title="Flood: whole district" aria-label={name} onClick={() => { setDistrictOn(!districtOn || collapsed); setCollapsed(false); }}>{ic}</button>
+                : <button key={t} disabled={!closed} className={closed && fieldTab === t ? 'on' : ''} title={closed ? name : `${name} (draw a field first)`} aria-label={name} onClick={() => { goTab(t); setCollapsed(false); }}>{ic}</button>
             ))}
             <i />
             <button disabled={!fieldOk} title="View in 3D" aria-label="View in 3D" onClick={() => setTab('3d')}>⬡</button>
@@ -1344,6 +1392,13 @@ export default function App() {
                 </div>
               ), offline.length ? <em className="sec-n">{offline.length}</em> : null)}
 
+              {!closed && !busy && districtOn && (
+                <section ref={districtSec} className="sec field">
+                  <div className="sec-head static"><span>District flood</span><button className="icon" aria-label="Close district flood" onClick={() => setDistrictOn(false)}>×</button></div>
+                  <div className="sec-body">{districtPanel}</div>
+                </section>
+              )}
+
               {(closed || busy) && (
                 <section className="sec field">
                   <div className="sec-head static"><span>Field</span><button className="info" title="Area, elevation range and relief of the field you drew" aria-label="About the field">i</button></div>
@@ -1369,8 +1424,17 @@ export default function App() {
                         ))}
                       </div>
 
-                      {fieldTab === 'flood' && <><FloodPanel fl={fl} U={U} busyPdf={floodBusy} onPdf={exportFloodReport} onGeoJson={exportFloodGeoJson} />
-                        <ForecastSection ff={ff} floodDate={fl.floodRow?.scene.date ?? null} pond={drainage.depth} mask={mask} canLoad={!!centreLL} /></>}
+                      {fieldTab === 'flood' && (
+                        <div className="seg dv-seg" role="group" aria-label="Flood view">
+                          <button className={!districtOn ? 'on' : ''} aria-pressed={!districtOn} onClick={backToField}>This field</button>
+                          <button className={districtOn ? 'on' : ''} aria-pressed={districtOn} onClick={() => setDistrictOn(true)}>Whole district</button>
+                        </div>
+                      )}
+                      {fieldTab === 'flood' && districtOn && districtPanel}
+                      {fieldTab === 'flood' && !districtOn && <><FloodPanel fl={fl} U={U} busyPdf={floodBusy} onPdf={exportFloodReport} onGeoJson={exportFloodGeoJson} />
+                        <ForecastSection ff={ff} floodDate={fl.floodRow?.scene.date ?? null} pond={drainage.depth} mask={mask} canLoad={!!centreLL} />
+                        <HistorySection fh={fh} onShow={fl.show} shown={fl.floodRow?.scene.id ?? ''} onCsv={(s) => save(`${fileBase}-flood-history.csv`, historyCsv(s), 'text/csv')} />
+                        <FloodAlerts projects={projects} /></>}
 
                       {fieldTab === 'crop' && <CropPanel cr={cr} U={U} onCsv={exportCropCsv} onFloodTab={() => goTab('flood')}
                         onGo={(p) => { const [lon, lat] = toLonLat(p); if (isPhone()) setCollapsed(true); setGoto({ lat, lon, z: 18, key: Date.now() }); }} />}
@@ -1760,7 +1824,7 @@ export default function App() {
               onCsv={() => save('farm-fields.csv', farmCsv(farmRows, U), 'text/csv')}
               onSave={closed ? saveCurrent : null} defaultName={projectName || `Field ${projects.length + 1}`} />
           )}
-          {fieldOk && legendOpen && <LegendCard cropWeak={cr.view === 'weak' && !!cr.cls} layer={layer} rendering={rendering} lo={lo} hi={hi} cfRange={cfRange} U={U} design={design} progress={progOnMap ? prog.result!.stats : null} ratio={ratio} fall={fallNow} interval={interval} sheds={sheds?.count ?? 0} onClose={() => setLegendOpen(false)} custom={designKind === 'optimised' && optRes?.r ? `optimised, least fall ${optRes.r.flattestPct.toFixed(2)}%` : multiBest && design ? `${design.n} sections, each its own plane` : undefined} />}
+          {fieldOk && legendOpen && !districtShown && <LegendCard cropWeak={cr.view === 'weak' && !!cr.cls} layer={layer} rendering={rendering} lo={lo} hi={hi} cfRange={cfRange} U={U} design={design} progress={progOnMap ? prog.result!.stats : null} ratio={ratio} fall={fallNow} interval={interval} sheds={sheds?.count ?? 0} onClose={() => setLegendOpen(false)} custom={designKind === 'optimised' && optRes?.r ? `optimised, least fall ${optRes.r.flattestPct.toFixed(2)}%` : multiBest && design ? `${design.n} sections, each its own plane` : undefined} />}
           {fieldOk && !legendOpen && <button className="legend-open" onClick={() => setLegendOpen(true)}>Legend ‹</button>}
           {!fieldOk && lidarOp > 0 && lidarLayerOn && <LegendCard layer="elevation" rendering={rendering} lo={lo} hi={hi} cfRange={cfRange} U={U} design={null} ratio={ratio} fall={fallNow} interval={interval} sheds={0} onClose={() => setLidarOp(0)} />}
 

@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { viteSingleFile } from 'vite-plugin-singlefile';
+import { parseServerUrl } from './src/core/serverUrl.ts';
 
 /**
  * Content Security Policy for the published site. GitHub Pages can't send security headers, so the policy goes in a
@@ -29,17 +30,23 @@ const DATA_APIS = [
   'https://services.ga.gov.au', // Australia GA 5 m DEM
   'https://s3.amazonaws.com', // AWS terrain tiles
   'https://sentinel-cogs.s3.us-west-2.amazonaws.com', // Sentinel-2 pictures for flood maps
+  'https://planetarycomputer.microsoft.com', // Sentinel-1 radar list and read token
+  'https://sentinel1euwestrtc.blob.core.windows.net', // Sentinel-1 radar pictures
+  'https://livingatlas.esri.in', // village outlines for the district flood view
+  'https://raw.githubusercontent.com', // backup village outlines
   'https://flood-api.open-meteo.com', // GloFAS river flow forecast
   'https://api.open-meteo.com', // rain forecast
   'https://rest.isric.org', // SoilGrids
   'https://nominatim.openstreetmap.org', // place search
 ];
+// TerraGrade's own flood AI server (flood-ai/), from the VITE_FLOOD_AI build setting; empty leaves the AI choice off.
+const FLOOD_AI = parseServerUrl(process.env.VITE_FLOOD_AI);
 export const CSP = [
   "default-src 'self'",
   "script-src 'self' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${[...MAP_TILES, 'https://s3.amazonaws.com'].join(' ')}`,
-  `connect-src 'self' data: blob: ${[...DATA_APIS, ...MAP_TILES].join(' ')}`,
+  `connect-src 'self' data: blob: ${[...DATA_APIS, ...MAP_TILES, ...(FLOOD_AI ? [FLOOD_AI] : [])].join(' ')}`,
   "worker-src 'self' blob:", // 'self' also covers the offline service worker (sw.js)
   "manifest-src 'self'",
   "font-src 'self' data:",

@@ -48,6 +48,11 @@ describe('finding pictures', () => {
     expect(s.green).toEqual({ url: 'https://x/S2A_43REQ_20250907_0_L2A/B03.tif', scale: 0.0001, offset: -0.1 });
     expect(s.epsg).toBe(32643);
   });
+  it('does not take the offset off twice when the copy already has', () => {
+    const it0 = item('S2A_43REQ_20230711_0_L2A', '2023-07-11', 12, BIG);
+    const s = sceneFromItem({ ...it0, properties: { ...it0.properties, 'earthsearch:boa_offset_applied': true } });
+    expect([s.green.offset, s.swir.offset]).toEqual([0, 0]);
+  });
   it('lists pictures, drops ones whose pass missed the point, and sorts by date', async () => {
     const urls: string[] = [];
     const fake = async (url: string) => {
@@ -79,8 +84,10 @@ describe('finding pictures', () => {
 });
 
 describe('water from one picture', () => {
-  it('uses the scene class first, then MNDWI', () => {
-    expect(classify(6, -0.5)).toBe(WATER);
+  it('leaves out cloud, then goes by MNDWI', () => {
+    expect(classify(6, 0.3)).toBe(WATER);
+    expect(classify(6, -0.5)).toBe(DRY); // the picture's own water class covers dry fields in wetlands
+    expect(classify(6, NaN)).toBe(WATER); // no bands to check it with
     expect(classify(9, 0.4)).toBe(CLOUD);
     expect(classify(3, 0.4)).toBe(CLOUD);
     expect(classify(4, 0.2)).toBe(WATER); // flooded field the classifier called vegetation

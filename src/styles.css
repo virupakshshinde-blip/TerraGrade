@@ -569,6 +569,15 @@ button.big{min-height:40px}
 .tabs5 button:nth-last-child(7):first-child,.tabs5 button:nth-last-child(7):first-child~button{padding:2px 2px;font-size:11px}
 .fl-key i{display:inline-block;width:9px;height:9px;border-radius:2px;vertical-align:middle;margin:0 2px 0 6px}
 .fl-key i.seen{background:#8fbf6a}.fl-key i.cl{background:#cfd3d8}.fl-key i.wet{background:#2878eb}
+/* District flood view */
+.dv-seg{display:flex}.dv-seg button{flex:1}
+.dv-filter{display:flex;gap:6px}.dv-filter input{flex:1 1 0;min-width:0}
+.dv-list{max-height:260px}
+.dv-row{grid-template-columns:minmax(0,1fr) auto 44px}
+.dv-row .nm{overflow:hidden;text-overflow:ellipsis}.dv-row .nm em{font-style:normal;color:var(--muted);margin-left:6px;font-size:11px}
+.dv-row .mono:last-child{text-align:right}
+.district .lg-keys span{white-space:nowrap}
+.district-img{image-rendering:pixelated}
 /* Flood forecast */
 .ff{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--ln);padding-top:6px;margin-top:4px}
 .ff-warn{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:7px;font-weight:600;font-size:13px;border:1px solid var(--ln)}
@@ -584,6 +593,23 @@ button.big{min-height:40px}
 .ff-cross{stroke:#8a8f98;stroke-width:1}
 .ff-dot{fill:#2878eb;stroke:var(--panel,#1b1f24);stroke-width:2}
 .ff-tip{min-height:16px}
+.fa-list{display:flex;flex-direction:column;gap:4px;max-height:150px;overflow:auto}
+.fa-list label{display:flex;align-items:center;gap:6px}
+.fa-text{width:100%;box-sizing:border-box;resize:vertical;overflow-wrap:anywhere}
+/* Flood history */
+.fh-chart svg{width:100%;height:auto;display:block;cursor:pointer}
+.fh-base{stroke:var(--ln);stroke-width:1}
+.fh-season{fill:rgba(242,169,59,.14)}
+.fh-chart rect.dry{fill:#7d878b}.fh-chart rect.w1{fill:#2f6fc4}.fh-chart rect.w2{fill:#5fa3f2}.fh-chart rect.w3{fill:#b9dbff}
+.fh-chart rect.fh-mark{fill:none;stroke:var(--accent);stroke-width:1.2}
+.fh-key i{display:inline-block;width:3px;height:11px;margin:0 3px 0 6px;vertical-align:-1px}
+.fh-key i.dry{height:4px;margin-left:0;vertical-align:1px;background:#7d878b}.fh-key i.w1{background:#2f6fc4}.fh-key i.w2{background:#5fa3f2}.fh-key i.w3{background:#b9dbff}
+.fh-head{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.fh-head div{display:flex;flex-direction:column}.fh-head b{font-size:18px}
+.fh-note{border-left:3px solid var(--accent);padding-left:8px;display:flex;flex-direction:column;gap:4px}
+.fh-note p{margin:0}.fh-note label{display:flex;align-items:center;gap:6px}
+.fh select{min-width:76px;flex:none}
+.fh-row{grid-template-columns:86px 1fr 62px}
 .ff-heavy{margin:0;padding-left:4px;list-style:none}
 .ff-heavy b{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:8px;background:#d9480f;color:#fff;font-size:10px;margin-right:4px}
 /* level survey pad */
