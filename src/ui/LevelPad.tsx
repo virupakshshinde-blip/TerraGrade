@@ -7,6 +7,8 @@ import { bearing, compass } from '../core/fieldMode';
 import {
   BM, dropLevelJob, isTurn, LevelJob, levelPoints, listLevelJobs, measured, parseReading, putLevelJob, Reading, ReadingKind, reduceBook, suspects,
 } from '../core/levelSurvey';
+import { tr } from '../core/i18n';
+import { trx } from './trx';
 
 const COLOR = { next: '#f2a93b', done: '#2f9e44', odd: '#c23a22', skipped: '#5d6b72', todo: '#ffffff' };
 
@@ -20,7 +22,7 @@ export function useLevelPad() {
   const change = (j: LevelJob) => {
     const next = { ...j, updatedAt: new Date().toISOString() };
     setJob(next);
-    try { putLevelJob(next); setErr(''); } catch { setErr('This browser is not saving the readings. Save the CSV before you close the page.'); }
+    try { putLevelJob(next); setErr(''); } catch { setErr(tr('This browser is not saving the readings. Save the CSV before you close the page.')); }
     setJobs((l) => [next, ...l.filter((q) => q.id !== next.id)]);
   };
   const remove = (id: string) => { try { dropLevelJob(id); } catch { /* storage blocked: nothing was kept */ } setJobs((l) => l.filter((q) => q.id !== id)); if (job?.id === id) setJob(null); };
@@ -44,7 +46,7 @@ export function useLevelPad() {
     return grid.pts.map((p) => {
       const z = red.heights.get(p.id), isNext = p.id === next?.id;
       const state = isNext ? 'next' : oddIds.has(p.id) ? 'odd' : z != null ? 'done' : job.skipped.includes(p.id) ? 'skipped' : 'todo';
-      return { pt: [p.x, p.y] as Pt, color: COLOR[state], label: `${p.id}${z != null ? `: ${z.toFixed(3)} m` : state === 'skipped' ? ': skipped' : ''}`, tag: isNext ? p.id : undefined, id: p.id };
+      return { pt: [p.x, p.y] as Pt, color: COLOR[state], label: `${p.id}${z != null ? `: ${z.toFixed(3)} m` : state === 'skipped' ? tr(': skipped') : ''}`, tag: isNext ? p.id : undefined, id: p.id };
     });
   }, [on, job, red, grid, next, odd]);
   return { on, setOn, job, setJob, jobs, change, remove, pick, setPick, err: err || grid.err, pts: grid.pts, red, got, odd, next, mapPts };
@@ -74,7 +76,7 @@ export function LevelPad({ lp, boundary, zone, U, gps, gpsNote, defaultName, onO
   const kind: ReadingKind = red.need ? 'BS' : turning ? 'FS' : 'IS';
   const enter = () => {
     const r = parseReading(text, feet);
-    if (r == null) { setBad(feet ? 'Type the reading in feet, such as 4.68.' : 'Type the reading in metres (1.425) or millimetres (1425).'); return; }
+    if (r == null) { setBad(feet ? tr('Type the reading in feet, such as 4.68.') : tr('Type the reading in metres (1.425) or millimetres (1425).')); return; }
     if (!at) return;
     const q: Reading = { at, kind, r };
     lp.change({ ...job, book: [...job.book, q], skipped: job.skipped.filter((s) => s !== at) });
@@ -90,46 +92,45 @@ export function LevelPad({ lp, boundary, zone, U, gps, gpsNote, defaultName, onO
   const d = gps && target ? Math.hypot(target.x - gps.x, target.y - gps.y) : NaN;
   const close = red.misclosure != null && Math.abs(red.misclosure) <= red.allow;
 
-  const ask = red.need === BM ? 'Set up the level. Staff on the benchmark, read it.'
-    : red.need ? `Level moved? Staff still on ${red.need}, read it again from the new spot.`
-      : checking ? 'Staff back on the benchmark, read it.'
-        : turning ? `Put the staff on a firm spot both positions can see. Call it ${at} and read it before you move the level.`
-          : target ? <>Staff on <b>{target.id}</b>{prev ? (prev.row === target.row ? `, ${U.dist(Math.hypot(target.x - prev.x, target.y - prev.y))} along from ${prev.id}` : `, next row, ${U.dist(Math.hypot(target.x - prev.x, target.y - prev.y))} from ${prev.id}`) : ''}</> : 'Every point is read. Check the benchmark, then use the surface.';
+  const ask = red.need === BM ? tr('Set up the level. Staff on the benchmark, read it.')
+    : red.need ? tr('Level moved? Staff still on {0}, read it again from the new spot.', red.need)
+      : checking ? tr('Staff back on the benchmark, read it.')
+        : turning ? tr('Put the staff on a firm spot both positions can see. Call it {0} and read it before you move the level.', at)
+          : target ? <>{trx('Staff on {0}', <b>{target.id}</b>)}{prev ? (prev.row === target.row ? tr(', {0} along from {1}', U.dist(Math.hypot(target.x - prev.x, target.y - prev.y)), prev.id) : tr(', next row, {0} from {1}', U.dist(Math.hypot(target.x - prev.x, target.y - prev.y)), prev.id)) : ''}</> : tr('Every point is read. Check the benchmark, then use the surface.');
 
   return (
-    <div className="stakeout level-pad" aria-label="Level survey">
-      <div className="lp-head"><b>{job.name}</b><span className="muted small">{lp.got.length} of {lp.pts.length} points{job.skipped.length ? ` · ${job.skipped.length} skipped` : ''} · position {Math.max(1, red.setups)}</span></div>
+    <div className="stakeout level-pad" aria-label={tr('Level survey')}>
+      <div className="lp-head"><b>{job.name}</b><span className="muted small">{tr('{0} of {1} points{2} · position {3}', lp.got.length, lp.pts.length, job.skipped.length ? tr(' · {0} skipped', job.skipped.length) : '', Math.max(1, red.setups))}</span></div>
       <p className="lp-ask" role="status" aria-live="polite">{ask}</p>
       {at && (
         <form className="lp-form" onSubmit={(e) => { e.preventDefault(); enter(); }}>
-          <label className="sr" htmlFor="lp-read">Staff reading at {at}, {unit}</label>
+          <label className="sr" htmlFor="lp-read">{tr('Staff reading at {0}, {1}', at, unit)}</label>
           <input id="lp-read" ref={box} inputMode="decimal" autoComplete="off" value={text} placeholder={feet ? '4.68' : '1.425'} onChange={(e) => { setText(e.target.value); setBad(''); }} />
           <span>{unit}</span>
-          <button className="primary" type="submit">Save</button>
+          <button className="primary" type="submit">{tr('Save')}</button>
         </form>
       )}
       {bad && <p className="small warn-text">{bad}</p>}
       {lp.err && <p className="small warn-text">{lp.err}</p>}
-      {last && <p className="small muted">Last: {last.at === BM ? 'benchmark' : last.at} read {show(last.r)} {unit}{last.kind !== 'BS' ? <>, height {show(last.rl)} {unit}</> : null}</p>}
-      {target && (gps ? <p className="small muted">GPS: {target.id} is about {U.dist(d)} {compass(bearing(gps.x, gps.y, target.x, target.y))} (±{U.dist(gps.acc)}). Tape the distances; use GPS only to find the area.</p> : gpsNote ? <p className="small muted">{gpsNote}</p> : null)}
+      {last && <p className="small muted">{tr('Last: {0} read {1} {2}', last.at === BM ? tr('benchmark') : last.at, show(last.r), unit)}{last.kind !== 'BS' ? <>{tr(', height {0} {1}', show(last.rl), unit)}</> : null}</p>}
+      {target && (gps ? <p className="small muted">{tr('GPS: {0} is about {1} {2} (±{3}). Tape the distances; use GPS only to find the area.', target.id, U.dist(d), tr(compass(bearing(gps.x, gps.y, target.x, target.y))), U.dist(gps.acc))}</p> : gpsNote ? <p className="small muted">{gpsNote}</p> : null)}
       {red.misclosure != null && (
-        <p className={`small ${close ? '' : 'warn-text'}`}>Benchmark check: {show(Math.abs(red.misclosure))} {unit} {red.misclosure >= 0 ? 'high' : 'low'}{close ? ', good' : `, more than the usual ${show(red.allow)} ${unit}`}.
-          {red.adjusted ? ' Shared out over the moves.' : close ? '' : ' Heights are not corrected. The level may have been knocked, or a reading is wrong: read a few points again.'}</p>
+        <p className={`small ${close ? '' : 'warn-text'}`}>{tr('Benchmark check: {0} {1} {2}{3}.{4}', show(Math.abs(red.misclosure)), unit, red.misclosure >= 0 ? tr('high') : tr('low'), close ? tr(', good') : tr(', more than the usual {0} {1}', show(red.allow), unit), red.adjusted ? tr(' Shared out over the moves.') : close ? '' : tr(' Heights are not corrected. The level may have been knocked, or a reading is wrong: read a few points again.'))}</p>
       )}
-      {lp.odd.length > 0 && <p className="small warn-text">Read again, these stand out from their neighbours: {lp.odd.slice(0, 6).map((o, k) => <span key={o.id}>{k ? ', ' : ''}<button className="link" onClick={() => { setTurning(false); setChecking(false); lp.setPick(o.id); }}>{o.id}</button></span>)}</p>}
+      {lp.odd.length > 0 && <p className="small warn-text">{tr('Read again, these stand out from their neighbours: ')}{lp.odd.slice(0, 6).map((o, k) => <span key={o.id}>{k ? ', ' : ''}<button className="link" onClick={() => { setTurning(false); setChecking(false); lp.setPick(o.id); }}>{o.id}</button></span>)}</p>}
       <div className="lp-btns">
-        <button disabled={!job.book.length} onClick={undo}>Undo</button>
-        <button disabled={!target} onClick={() => { lp.change({ ...job, skipped: [...job.skipped, target!.id] }); lp.setPick(''); }}>Skip</button>
-        <button className={turning ? 'on' : ''} disabled={red.hi == null || checking} onClick={() => setTurning(!turning)}>Move level</button>
-        <button className={checking ? 'on' : ''} disabled={red.hi == null || turning || !red.heights.size} onClick={() => setChecking(!checking)}>Check benchmark</button>
+        <button disabled={!job.book.length} onClick={undo}>{tr('Undo')}</button>
+        <button disabled={!target} onClick={() => { lp.change({ ...job, skipped: [...job.skipped, target!.id] }); lp.setPick(''); }}>{tr('Skip')}</button>
+        <button className={turning ? 'on' : ''} disabled={red.hi == null || checking} onClick={() => setTurning(!turning)}>{tr('Move level')}</button>
+        <button className={checking ? 'on' : ''} disabled={red.hi == null || turning || !red.heights.size} onClick={() => setChecking(!checking)}>{tr('Check benchmark')}</button>
       </div>
       <div className="lp-btns">
-        <button className={left ? '' : 'primary'} disabled={lp.got.length < 4} onClick={onSurface}>Use as ground{left ? ` (${left} left)` : ''}</button>
-        <button disabled={!lp.got.length} onClick={onCsv}>Save CSV</button>
-        <button onClick={() => { lp.setJob(null); lp.setPick(''); }}>Surveys</button>
-        <button onClick={onClose}>Close</button>
+        <button className={left ? '' : 'primary'} disabled={lp.got.length < 4} onClick={onSurface}>{tr('Use as ground')}{left ? tr(' ({0} left)', left) : ''}</button>
+        <button disabled={!lp.got.length} onClick={onCsv}>{tr('Save CSV')}</button>
+        <button onClick={() => { lp.setJob(null); lp.setPick(''); }}>{tr('Surveys')}</button>
+        <button onClick={onClose}>{tr('Close')}</button>
       </div>
-      {red.setups > 1 && red.sinceCheck > 0 && <p className="small muted">The level has moved since the last check. Finish on the benchmark to catch mistakes.</p>}
+      {red.setups > 1 && red.sinceCheck > 0 && <p className="small muted">{tr('The level has moved since the last check. Finish on the benchmark to catch mistakes.')}</p>}
     </div>
   );
 }
@@ -148,23 +149,23 @@ function Setup({ lp, boundary, zone, U, name, onOpenJob, onClose }: { lp: LevelP
   const n = useMemo(() => { if (!ok) return 0; try { return levelPoints(boundary, spacing).length; } catch { return -1; } }, [boundary, spacing, ok]);
   const bmV = parseFloat(bm) * (feet ? 0.3048 : 1);
   return (
-    <div className="stakeout level-pad" aria-label="Level survey">
-      <div className="lp-head"><b>Level survey</b><button className="icon" aria-label="Close level survey" onClick={onClose}>×</button></div>
-      <p className="small">Measure the field with an auto level, dumpy level or rotating laser and a staff. Type each reading here and TerraGrade works out the heights and the cut and fill. Works with no signal once this page is open.</p>
+    <div className="stakeout level-pad" aria-label={tr('Level survey')}>
+      <div className="lp-head"><b>{tr('Level survey')}</b><button className="icon" aria-label={tr('Close level survey')} onClick={onClose}>×</button></div>
+      <p className="small">{tr('Measure the field with an auto level, dumpy level or rotating laser and a staff. Type each reading here and TerraGrade works out the heights and the cut and fill. Works with no signal once this page is open.')}</p>
       {ok ? (
         <>
-          <label className="lp-row">Name<input type="text" value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} /></label>
-          <label className="lp-row">Point every<select value={spacing} onChange={(e) => setSpacing(+e.target.value)}>{choices.map((v) => <option key={v} value={v}>{U.dist(v)}</option>)}</select></label>
-          <div className="lp-row lp-staff"><span>Staff marked in</span><div className="seg small"><button className={feet ? '' : 'on'} aria-pressed={!feet} onClick={() => setFeet(false)}>Metres</button><button className={feet ? 'on' : ''} aria-pressed={feet} onClick={() => setFeet(true)}>Feet</button></div></div>
-          <label className="lp-row">Benchmark height, {feet ? 'ft' : 'm'}<input type="number" step="any" value={bm} onChange={(e) => setBm(e.target.value)} /></label>
-          <p className="small muted">{n < 0 ? 'Too many points: pick a wider spacing.' : `${n} points in rows along the longest side.`} The benchmark is a fixed spot that will not move, such as a pump base or a nail in a tree. Leave its height at 100 if you do not know it.</p>
-          <button className="primary" disabled={n < 4 || !Number.isFinite(bmV)} onClick={() => { lp.setPick(''); lp.change({ v: 1, id: `${Date.now()}`, name: title.trim() || 'Level survey', zone, boundary, spacing, bm: bmV, feet, book: [], skipped: [], updatedAt: '' }); }}>Start survey</button>
-          {n >= 0 && n < 4 && <p className="small warn-text">That spacing gives fewer than 4 points: pick a closer one.</p>}
+          <label className="lp-row">{tr('Name')}<input type="text" value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} /></label>
+          <label className="lp-row">{tr('Point every')}<select value={spacing} onChange={(e) => setSpacing(+e.target.value)}>{choices.map((v) => <option key={v} value={v}>{U.dist(v)}</option>)}</select></label>
+          <div className="lp-row lp-staff"><span>{tr('Staff marked in')}</span><div className="seg small"><button className={feet ? '' : 'on'} aria-pressed={!feet} onClick={() => setFeet(false)}>{tr('Metres')}</button><button className={feet ? 'on' : ''} aria-pressed={feet} onClick={() => setFeet(true)}>{tr('Feet')}</button></div></div>
+          <label className="lp-row">{tr('Benchmark height, {0}', feet ? 'ft' : 'm')}<input type="number" step="any" value={bm} onChange={(e) => setBm(e.target.value)} /></label>
+          <p className="small muted">{tr('{0} The benchmark is a fixed spot that will not move, such as a pump base or a nail in a tree. Leave its height at 100 if you do not know it.', n < 0 ? tr('Too many points: pick a wider spacing.') : tr('{0} points in rows along the longest side.', n))}</p>
+          <button className="primary" disabled={n < 4 || !Number.isFinite(bmV)} onClick={() => { lp.setPick(''); lp.change({ v: 1, id: `${Date.now()}`, name: title.trim() || tr('Level survey'), zone, boundary, spacing, bm: bmV, feet, book: [], skipped: [], updatedAt: '' }); }}>{tr('Start survey')}</button>
+          {n >= 0 && n < 4 && <p className="small warn-text">{tr('That spacing gives fewer than 4 points: pick a closer one.')}</p>}
         </>
-      ) : <p className="small warn-text">Draw or open a field first, then start a survey.</p>}
-      {lp.jobs.length > 0 && <div className="lp-jobs"><span className="muted small">Saved on this phone</span>
+      ) : <p className="small warn-text">{tr('Draw or open a field first, then start a survey.')}</p>}
+      {lp.jobs.length > 0 && <div className="lp-jobs"><span className="muted small">{tr('Saved on this phone')}</span>
         {lp.jobs.map((j) => <div key={j.id} className="row-sb"><button className="link" onClick={() => onOpenJob(j)}>{j.name}</button><span className="muted small">{new Date(j.updatedAt).toLocaleDateString()}</span>
-          <button className="link danger" onClick={() => { if (del === j.id) { lp.remove(j.id); setDel(''); } else setDel(j.id); }}>{del === j.id ? 'Tap again to delete' : 'Delete'}</button></div>)}</div>}
+          <button className="link danger" onClick={() => { if (del === j.id) { lp.remove(j.id); setDel(''); } else setDel(j.id); }}>{del === j.id ? tr('Tap again to delete') : tr('Delete')}</button></div>)}</div>}
       {lp.err && <p className="small warn-text">{lp.err}</p>}
     </div>
   );

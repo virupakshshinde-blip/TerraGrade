@@ -9,6 +9,7 @@
 // East/north are metres in a local true-north frame with the master benchmark (MB) at 0,0.
 import proj4 from 'proj4';
 import { Grid, Pt, cellCenter, sample } from './grid';
+import { tr } from './i18n';
 
 export interface FieldLevelBenchmark { x: number; y: number; lon: number; lat: number; z: number }
 
@@ -71,7 +72,7 @@ export function fieldLevelSurvey(
       if (!mask[k] || Number.isNaN(z)) continue;
       inner.push(cellCenter(g, i, j)); innerZ.push(z);
     }
-  if (!inner.length) throw new Error('No field cells with elevations to write');
+  if (!inner.length) throw new Error(tr('No field cells with elevations to write'));
 
   // benchmark: a real field cell (so it has an elevation), nearest the requested spot
   const want = bench ?? boundary[0] ?? inner[0];
@@ -130,10 +131,10 @@ export function isFieldLevelSurvey(text: string): boolean {
 export function parseFieldLevelSurvey(text: string): ParsedFieldLevel {
   const rows = text.split(/\r?\n/).map((l) => l.split('\t').map((c) => c.trim())).filter((c) => c.length >= 4);
   const mbRow = rows.find((c) => /^MB\b/i.test(c[4] ?? ''));
-  if (!mbRow) throw new Error('No master benchmark (MB) line');
+  if (!mbRow) throw new Error(tr('No master benchmark (MB) line'));
   const [latS, lonS] = mbRow[4].replace(/^MB\s*/i, '').split('/');
   const lat = parseDms(latS), lon = parseDms(lonS);
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw new Error('Could not read the benchmark latitude/longitude');
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw new Error(tr('Could not read the benchmark latitude/longitude'));
   const inv = proj4(localDef(lon, lat), 'EPSG:4326');
   const e0 = +mbRow[1], n0 = +mbRow[2];
   const points: ParsedFieldLevel['points'] = [];

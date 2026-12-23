@@ -2,6 +2,7 @@
 // coefficient) from past and forecast rain and reference crop water demand (Open-Meteo). Paddy has its own balance
 // of standing water, with the Punjab Agricultural University rules for when to refill.
 import { getJson, OM_WEATHER, type Daily, type Fetch } from './floodForecast';
+import { tr } from './i18n';
 
 // ---------- weather ----------
 
@@ -19,13 +20,13 @@ export async function fetchWeather(lat: number, lon: number, f?: Fetch, now = Da
   const raw = (await getJson(`${OM_WEATHER}?latitude=${lat}&longitude=${lon}&daily=precipitation_sum,et0_fao_evapotranspiration&past_days=${PAST_DAYS}&forecast_days=${AHEAD_DAYS}&timezone=auto`, f)) as { utc_offset_seconds?: number; daily?: Daily };
   const d = raw.daily;
   const time = (d?.time ?? []) as string[];
-  if (!d || !time.length) throw new Error('no weather for this place');
+  if (!d || !time.length) throw new Error(tr('no weather for this place'));
   // "today" where the field is, not where the phone is
   const today = time.indexOf(new Date(now + (raw.utc_offset_seconds ?? 0) * 1000).toISOString().slice(0, 10));
-  if (today < 0) throw new Error('the weather does not cover today: check the date on this device');
+  if (today < 0) throw new Error(tr('the weather does not cover today: check the date on this device'));
   const col = (k: string) => ((d[k] ?? []) as (number | null)[]);
   const et = col('et0_fao_evapotranspiration');
-  if (!et.some((v) => typeof v === 'number')) throw new Error('no crop water demand for this place');
+  if (!et.some((v) => typeof v === 'number')) throw new Error(tr('no crop water demand for this place'));
   let last = et.find((v): v is number => typeof v === 'number')!;
   return {
     time, today,

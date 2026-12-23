@@ -4,6 +4,7 @@
 // satellite, so it is dark in both channels; soil, crops and buildings send part of it back.
 import { fromUrl } from 'geotiff';
 import { DRY, NODATA, WATER, type SceneWindow } from './flood';
+import { tr } from './i18n';
 
 export const PC_API = 'https://planetarycomputer.microsoft.com/api';
 export const S1_HOST = 'https://sentinel1euwestrtc.blob.core.windows.net';
@@ -36,13 +37,13 @@ export function radarFromItem(it: Record<string, unknown>): RadarScene | null {
 
 /** Every radar picture that covers the point, between two dates (YYYY-MM-DD), oldest first; one per pass. */
 export async function listRadar(lon: number, lat: number, from: string, to: string, f: Fetch = webFetch): Promise<RadarScene[]> {
-  if (from > to) throw new Error('the start date is after the end date');
-  if (Date.parse(to) - Date.parse(from) > 366 * 864e5) throw new Error('pick 12 months or fewer');
+  if (from > to) throw new Error(tr('the start date is after the end date'));
+  if (Date.parse(to) - Date.parse(from) > 366 * 864e5) throw new Error(tr('pick 12 months or fewer'));
   const r = await f(`${PC_API}/stac/v1/search`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ collections: [COLLECTION], intersects: { type: 'Point', coordinates: [lon, lat] }, datetime: `${from}T00:00:00Z/${to}T23:59:59Z`, limit: 500 }),
   });
-  if (!r.ok) throw new Error(`the radar picture list answered ${r.status}`);
+  if (!r.ok) throw new Error(tr('the radar picture list answered {0}', r.status));
   const items = ((await r.json()) as { features?: Record<string, unknown>[] }).features ?? [];
   // two slices of one pass can both hold the point where they overlap
   const byPass = new Map<string, RadarScene>();
@@ -62,7 +63,7 @@ export async function radarToken(f: Fetch = webFetch, now = Date.now()): Promise
   asking ??= (async () => {
     try {
       const r = await f(`${PC_API}/sas/v1/token/${COLLECTION}`);
-      if (!r.ok) throw new Error(r.status === 429 ? 'the radar service is busy, try again in a minute' : `the radar service answered ${r.status}`);
+      if (!r.ok) throw new Error(r.status === 429 ? tr('the radar service is busy, try again in a minute') : tr('the radar service answered {0}', r.status));
       const j = (await r.json()) as { token: string; 'msft:expiry': string };
       token = { value: j.token, until: Date.parse(j['msft:expiry']) };
       return j.token;
@@ -124,8 +125,8 @@ export async function readRadar(sc: RadarScene, box: [number, number, number, nu
   const [ox, oy] = iV.getOrigin(), res = iV.getResolution()[0];
   const c0 = Math.max(0, Math.floor((box[0] - ox) / res)), c1 = Math.min(iV.getWidth(), Math.ceil((box[2] - ox) / res));
   const r0 = Math.max(0, Math.floor((oy - box[3]) / res)), r1 = Math.min(iV.getHeight(), Math.ceil((oy - box[1]) / res));
-  if (c1 <= c0 || r1 <= r0) throw new Error('the field is outside this picture');
-  if (c1 - c0 > MAX_WINDOW || r1 - r0 > MAX_WINDOW) throw new Error('the area is too big for one picture read');
+  if (c1 <= c0 || r1 <= r0) throw new Error(tr('the field is outside this picture'));
+  if (c1 - c0 > MAX_WINDOW || r1 - r0 > MAX_WINDOW) throw new Error(tr('the area is too big for one picture read'));
   const w = c1 - c0, h = r1 - r0;
   const read = async (img: typeof iV) => (await img.readRasters({ window: [c0, r0, c1, r1], samples: [0], interleave: true, signal })) as unknown as ArrayLike<number>;
   const [vv, vh] = await Promise.all([read(iV), read(iH)]);

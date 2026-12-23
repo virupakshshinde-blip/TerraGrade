@@ -70,7 +70,7 @@ export async function cutSheetPdf(r: ReportInput): Promise<Blob> {
     [tr('Cut / fill'), ratioNow.toFixed(2), tr('target {0}', r.ratio.toFixed(2))],
     [tr('Area'), U.area(r.area), U.areaUnit],
     [tr('Avg cut depth'), U.depth(r.work.cut / Math.max(r.work.area, 1)), tr('over the field')],
-    [tr('Cut, 90% range'), r.band ? `${U.vol(r.band.cutP05)}–${U.vol(r.band.cutP95)}` : '—', r.band ? `${U.volUnit}, lidar ±${U.depth(r.band.sigma)}` : ''],
+    [tr('Cut, 90% range'), r.band ? `${U.vol(r.band.cutP05)}–${U.vol(r.band.cutP95)}` : '—', r.band ? tr('{0}, lidar ±{1}', U.volUnit, U.depth(r.band.sigma)) : ''],
   ];
   const bw = (W - 2 * M - 5 * 3) / 6;
   kpis.forEach(([k, v, u], n) => {
@@ -135,7 +135,7 @@ export async function cutSheetPdf(r: ReportInput): Promise<Blob> {
     const sl = slopeSummary(s.plane);
     row([
       String(n + 1), `${U.area(s.work.area)}`, U.vol(s.work.cut), U.vol(s.work.fill), (s.work.cut / Math.max(s.work.fill, 1e-9)).toFixed(2),
-      `${sl.fallPct.toFixed(3)}% ${compassName(sl.fallDir)}`, `${sl.eastPct.toFixed(3)}%`, `${sl.northPct.toFixed(3)}%`, U.elev(s.plane.a), U.depth(s.work.maxCut), U.depth(s.work.maxFill),
+      `${sl.fallPct.toFixed(3)}% ${tr(compassName(sl.fallDir))}`, `${sl.eastPct.toFixed(3)}%`, `${sl.northPct.toFixed(3)}%`, U.elev(s.plane.a), U.depth(s.work.maxCut), U.depth(s.work.maxFill),
     ], false, n % 2 === 1);
   });
   row([tr('All'), U.area(r.work.area), U.vol(r.work.cut), U.vol(r.work.fill), ratioNow.toFixed(2), '', '', '', '', U.depth(r.work.maxCut), U.depth(r.work.maxFill)], true, true);

@@ -6,6 +6,7 @@ import {
   BandRef, classify, classifyWindow, CLOUD, covers, DRY, Fetch, fitAffine, latestPerDay, listMonth, mgrsTile, monthsBetween, NODATA,
   S2_BUCKET, Scene, sceneFromItem, SceneWindow, WATER, windowBox,
 } from './flood';
+import { tr } from './i18n';
 
 export const HISTORY_START = '2017-01-01';
 const PX = 20; // m
@@ -31,7 +32,7 @@ export function historyWindow(corners: [number, number][], centre: [number, numb
   const [xa, ya, xb, yb] = windowBox(corners, epsg, PX);
   const x0 = Math.floor(xa / PX) * PX, yTop = Math.ceil(yb / PX) * PX;
   const w = Math.ceil((xb - x0) / PX), h = Math.ceil((yTop - ya) / PX);
-  if (w * h > MAX_PX) throw new Error('the area is over 8 km across; load a smaller area around the field');
+  if (w * h > MAX_PX) throw new Error(tr('the area is over 8 km across; load a smaller area around the field'));
   return { key: `r${WATER_RULE}:${tile.id}:${x0}:${yTop}:${w}:${h}`, tile, epsg, x0, yTop, w, h };
 }
 
@@ -91,12 +92,12 @@ export const folderId = (folder: string) => folder.replace(/\/$/, '').split('/')
 export async function readHistoryPic(folder: string, win: HistWindow, centre: [number, number], f: Fetch, signal?: AbortSignal): Promise<HistPic> {
   const id = folderId(folder);
   const r = await f(`${S2_BUCKET}/${folder}${id}.json`);
-  if (!r.ok) throw new Error(`picture details answered ${r.status}`);
+  if (!r.ok) throw new Error(tr('picture details answered {0}', r.status));
   const sc = sceneFromItem((await r.json()) as Record<string, unknown>);
   if (!covers(sc, centre[0], centre[1])) return { id, scene: null, cls: null };
   // about 1 in 200 pictures is listed here but its files were never copied to the public bucket
   if (!sc.scl.startsWith('https:')) return { id, scene: null, cls: null };
-  if (sc.epsg !== win.epsg) throw new Error('picture is in another map zone');
+  if (sc.epsg !== win.epsg) throw new Error(tr('picture is in another map zone'));
   const n = win.w * win.h;
   const band = async (url: string) => {
     const img = await (await fromUrl(url, {}, signal)).getImage();

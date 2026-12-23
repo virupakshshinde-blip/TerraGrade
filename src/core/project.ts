@@ -3,6 +3,7 @@ import type { UnitSystem } from './units';
 import { validSummary, type FieldSummary } from './farm';
 import { validHaulSettings, type HaulSettings } from './haul';
 import { validPay, type PaySettings } from './payback';
+import { tr } from './i18n';
 
 export type LonLat = [number, number];
 
@@ -74,7 +75,7 @@ export function ringsFromGeoJson(gj: unknown): LonLat[][] {
   const out: LonLat[][] = [];
   // the file is untrusted: check every level is the shape GeoJSON promises, and stop at sane sizes and depths
   const ring = (r: unknown) => {
-    if (out.length >= MAX_RINGS) throw new Error(`more than ${MAX_RINGS} polygons`);
+    if (out.length >= MAX_RINGS) throw new Error(tr('more than {0} polygons', MAX_RINGS));
     if (Array.isArray(r)) out.push(clean(r as unknown[]));
   };
   const geom = (g: unknown, depth: number) => {
@@ -98,7 +99,7 @@ export function ringsFromGeoJson(gj: unknown): LonLat[][] {
 }
 
 function clean(ring: unknown[]): LonLat[] {
-  if (ring.length > MAX_RING_POINTS) throw new Error(`a polygon has more than ${MAX_RING_POINTS} corners`);
+  if (ring.length > MAX_RING_POINTS) throw new Error(tr('a polygon has more than {0} corners', MAX_RING_POINTS));
   const r = ring.filter((p): p is unknown[] => Array.isArray(p)).map((p) => [Number(p[0]), Number(p[1])] as LonLat).filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]));
   if (r.length > 1 && r[0][0] === r[r.length - 1][0] && r[0][1] === r[r.length - 1][1]) r.pop();
   return r;
@@ -118,7 +119,7 @@ export function ringsFromKml(text: string): LonLat[][] {
     const c1 = low.indexOf('</coordinates>', c0);
     if (c1 < 0) break;
     at = c1 + 14;
-    if (out.length >= MAX_RINGS) throw new Error(`more than ${MAX_RINGS} polygons`);
+    if (out.length >= MAX_RINGS) throw new Error(tr('more than {0} polygons', MAX_RINGS));
     const ring = text.slice(c0 + 13, c1).trim().split(/\s+/).map((t) => t.split(',').map(Number)).filter((a) => a.length >= 2 && a.every(Number.isFinite)).map((a) => [a[0], a[1]] as LonLat);
     if (ring.length >= 3) out.push(clean(ring));
   }
@@ -127,7 +128,7 @@ export function ringsFromKml(text: string): LonLat[][] {
 
 export async function ringsFromFile(f: File): Promise<LonLat[][]> {
   const name = f.name.toLowerCase();
-  if (f.size > MAX_BOUNDARY_BYTES) throw new Error(`the file is ${(f.size / 1048576).toFixed(0)} MB; boundary files over ${MAX_BOUNDARY_BYTES / 1048576} MB are not read`);
+  if (f.size > MAX_BOUNDARY_BYTES) throw new Error(tr('the file is {0} MB; boundary files over {1} MB are not read', (f.size / 1048576).toFixed(0), MAX_BOUNDARY_BYTES / 1048576));
   let rings: LonLat[][];
   if (name.endsWith('.zip')) {
     const shp = (await import('shpjs')).default as (b: ArrayBuffer) => Promise<unknown>;
@@ -138,6 +139,6 @@ export async function ringsFromFile(f: File): Promise<LonLat[][]> {
   }
   // metres read as degrees put the field off the globe: say so rather than load nonsense
   if (rings.some((r) => r.some(([lon, lat]) => !(Math.abs(lon) <= 180 && Math.abs(lat) <= 90))))
-    throw new Error(name.endsWith('.zip') ? 'the shapefile is not in latitude/longitude and has no .prj file; add the .prj to the zip' : 'the coordinates are not latitude/longitude (WGS 84)');
+    throw new Error(name.endsWith('.zip') ? tr('the shapefile is not in latitude/longitude and has no .prj file; add the .prj to the zip') : tr('the coordinates are not latitude/longitude (WGS 84)'));
   return rings;
 }

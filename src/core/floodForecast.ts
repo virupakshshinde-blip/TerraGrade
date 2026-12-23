@@ -3,6 +3,7 @@
 //   daily, 1984 to ~30 days ahead (ensemble of 50 runs);
 // - rain on the field: Open-Meteo weather forecast, 16 days.
 // Danger levels come from the river's own history: 2-, 5- and 20-year floods from a Gumbel fit of yearly peaks.
+import { tr } from './i18n.ts';
 
 export const OM_FLOOD = 'https://flood-api.open-meteo.com/v1/flood';
 export const OM_WEATHER = 'https://api.open-meteo.com/v1/forecast';
@@ -59,7 +60,7 @@ export async function fetchRiverForecast(lat: number, lon: number, f: Fetch = do
     return { lat: p.latitude, lon: p.longitude, meanFlow: q.length ? q.reduce((a, b) => a + b, 0) / q.length : NaN, p };
   });
   const best = candidates.filter((c) => !Number.isNaN(c.meanFlow)).sort((a, b) => b.meanFlow - a.meanFlow)[0];
-  if (!best || !(best.meanFlow > 0)) throw new Error('no river near this field in the GloFAS forecast');
+  if (!best || !(best.meanFlow > 0)) throw new Error(tr('no river near this field in the GloFAS forecast'));
   const d = best.p.daily!;
   const col = (k: string) => ((d[k] ?? []) as (number | null)[]).map(num);
   const time = d.time as string[];
@@ -76,7 +77,7 @@ export async function fetchRiverForecast(lat: number, lon: number, f: Fetch = do
 export async function fetchRiverHistory(lat: number, lon: number, f: Fetch = doFetch, end = isoDay(new Date(Date.now() - 864e5))): Promise<{ time: string[]; flow: number[] }> {
   const raw = (await getJson(`${OM_FLOOD}?latitude=${lat}&longitude=${lon}&daily=river_discharge&start_date=1984-01-01&end_date=${end}&cell_selection=nearest`, f)) as OmPoint;
   const d = raw.daily;
-  if (!d) throw new Error('no river history');
+  if (!d) throw new Error(tr('no river history'));
   return { time: d.time as string[], flow: ((d.river_discharge ?? []) as (number | null)[]).map(num) };
 }
 
@@ -84,7 +85,7 @@ export async function fetchRiverHistory(lat: number, lon: number, f: Fetch = doF
 export async function fetchEnsemble(lat: number, lon: number, f: Fetch = doFetch, days = 30): Promise<{ time: string[]; members: number[][] }> {
   const raw = (await getJson(`${OM_FLOOD}?latitude=${lat}&longitude=${lon}&daily=river_discharge&forecast_days=${days}&ensemble=true&cell_selection=nearest`, f)) as OmPoint;
   const d = raw.daily;
-  if (!d) throw new Error('no ensemble');
+  if (!d) throw new Error(tr('no ensemble'));
   const members = Object.keys(d).filter((k) => k.startsWith('river_discharge')).map((k) => (d[k] as (number | null)[]).map(num));
   return { time: d.time as string[], members };
 }
@@ -110,7 +111,7 @@ export function annualMaxima(time: string[], flow: number[]): { year: number; pe
 /** Gumbel (EV1) fit by moments: Q_T = μ − β·ln(−ln(1 − 1/T)). */
 export function returnLevels(peaks: number[]): ReturnLevels {
   const n = peaks.length;
-  if (n < 5) throw new Error('fewer than 5 years of river history');
+  if (n < 5) throw new Error(tr('fewer than 5 years of river history'));
   const mean = peaks.reduce((a, b) => a + b, 0) / n;
   const sd = Math.sqrt(peaks.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1));
   const beta = (sd * Math.sqrt(6)) / Math.PI, mu = mean - 0.5772156649 * beta;
@@ -169,7 +170,7 @@ export interface RainForecast { time: string[]; mm: number[]; chance: number[] }
 export async function fetchRain(lat: number, lon: number, f: Fetch = doFetch): Promise<RainForecast> {
   const raw = (await getJson(`${OM_WEATHER}?latitude=${lat}&longitude=${lon}&daily=precipitation_sum,precipitation_probability_max&forecast_days=16&timezone=auto`, f)) as OmPoint;
   const d = raw.daily;
-  if (!d) throw new Error('no rain forecast');
+  if (!d) throw new Error(tr('no rain forecast'));
   return { time: d.time as string[], mm: ((d.precipitation_sum ?? []) as (number | null)[]).map(num), chance: ((d.precipitation_probability_max ?? []) as (number | null)[]).map(num) };
 }
 

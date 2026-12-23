@@ -1,4 +1,5 @@
 // Topsoil texture from ISRIC SoilGrids 2.0 (global, 250 m, CC-BY 4.0) and a cut/fill ratio suggestion.
+import { tr } from './i18n';
 
 export const SOILGRIDS_URL = 'https://rest.isric.org/soilgrids/v2.0/properties/query';
 
@@ -69,8 +70,8 @@ export async function fetchSoil(lon: number, lat: number): Promise<Texture> {
   for (const p of ['clay', 'sand', 'silt']) q.append('property', p);
   for (const [d] of DEPTHS) q.append('depth', d);
   const r = await fetch(`${SOILGRIDS_URL}?${q}`);
-  if (!r.ok) throw new Error(`SoilGrids HTTP ${r.status}`);
+  if (!r.ok) throw new Error(tr('SoilGrids HTTP {0}', r.status));
   const t = parseSoilGrids(await r.json());
-  if (!t) throw new Error('no soil data at this point');
+  if (!t) throw new Error(tr('no soil data at this point'));
   return t;
 }

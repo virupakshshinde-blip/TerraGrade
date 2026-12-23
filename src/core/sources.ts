@@ -10,6 +10,7 @@ import { fetchLidarInfo } from './lidarDate';
 import { utmToLonLat } from './utm';
 import { euServicesAt, fetchEuService } from './euLidar';
 import { openTiff, PROXY_URL, proxyUsable, viaProxy } from './proxy';
+import { tr } from './i18n';
 
 export type SourceId = '3dep' | 'hrdem' | 'eu' | 'global';
 
@@ -66,7 +67,7 @@ function bilinear(z: ArrayLike<number>, w: number, h: number, x0: number, yTop: 
 /** Empty UTM grid for the box, plus the centre of every cell in lon/lat. */
 function utmGrid(x0: number, y0: number, x1: number, y1: number, cell: number) {
   const w = Math.round((x1 - x0) / cell), h = Math.round((y1 - y0) / cell);
-  if (w * h > 1_200_000) throw new Error('Area too large: draw a smaller field');
+  if (w * h > 1_200_000) throw new Error(tr('Area too large: draw a smaller field'));
   return { w, h, cell, x0, yTop: y0 + h * cell, z: new Float32Array(w * h).fill(NaN) } as Grid;
 }
 
@@ -89,8 +90,8 @@ export async function fetchHrdem(x0: number, y0: number, x1: number, y1: number,
   const lx0 = Math.min(...ring.map((p) => p[0])) - 4, lx1 = Math.max(...ring.map((p) => p[0])) + 4;
   const ly0 = Math.min(...ring.map((p) => p[1])) - 4, ly1 = Math.max(...ring.map((p) => p[1])) + 4;
   const t = hrdemTile((lx0 + lx1) / 2, (ly0 + ly1) / 2);
-  if (!HRDEM_TILES.has(t.id)) throw new Error('no HRDEM tile here');
-  if (hrdemTile(lx0, ly0).id !== t.id || hrdemTile(lx1, ly1).id !== t.id) throw new Error('field crosses an HRDEM tile edge');
+  if (!HRDEM_TILES.has(t.id)) throw new Error(tr('no HRDEM tile here'));
+  if (hrdemTile(lx0, ly0).id !== t.id || hrdemTile(lx1, ly1).id !== t.id) throw new Error(tr('field crosses an HRDEM tile edge'));
   const tif = await openTiff(`${HRDEM_BASE}/${t.id}-mosaic-1m-dtm.tif`, (u) => fromUrl(u, {}));
   // pick the coarsest overview that is still at least as fine as the cell size
   const n = await tif.getImageCount();
@@ -103,14 +104,14 @@ export async function fetchHrdem(x0: number, y0: number, x1: number, y1: number,
   const W = img.getWidth(), H = img.getHeight();
   const c0 = Math.max(0, Math.floor((lx0 - t.x0) / res)), c1 = Math.min(W, Math.ceil((lx1 - t.x0) / res));
   const r0 = Math.max(0, Math.floor((t.yTop - ly1) / res)), r1 = Math.min(H, Math.ceil((t.yTop - ly0) / res));
-  if (c1 <= c0 || r1 <= r0) throw new Error('outside the HRDEM tile');
+  if (c1 <= c0 || r1 <= r0) throw new Error(tr('outside the HRDEM tile'));
   const ras = (await img.readRasters({ window: [c0, r0, c1, r1], samples: [0], interleave: true })) as unknown as ArrayLike<number>;
   const w = c1 - c0, h = r1 - r0, wx0 = t.x0 + c0 * res, wyTop = t.yTop - r0 * res;
   forEachCell(g, zone, north, (lon, lat) => {
     const [X, Y] = toL.forward([lon, lat]);
     return bilinear(ras, w, h, wx0, wyTop, res, X, Y, (v) => !(v > -500 && v < 9000));
   });
-  if (coverage(g) < 0.5) throw new Error('HRDEM has no lidar for most of this field');
+  if (coverage(g) < 0.5) throw new Error(tr('HRDEM has no lidar for most of this field'));
   return g;
 }
 
@@ -124,7 +125,7 @@ const latToY = (lat: number, z: number) => { const s = Math.sin((lat * Math.PI) 
 
 async function tilePixels(z: number, x: number, y: number): Promise<Uint8ClampedArray> {
   const r = await fetchWithTimeout(`${TERRARIUM}/${z}/${x}/${y}.png`, 20_000);
-  if (!r.ok) throw new Error(`terrain tile HTTP ${r.status}`);
+  if (!r.ok) throw new Error(tr('terrain tile HTTP {0}', r.status));
   const bmp = await createImageBitmap(await r.blob());
   const cv = new OffscreenCanvas(256, 256), cx = cv.getContext('2d')!;
   cx.drawImage(bmp, 0, 0);
@@ -143,7 +144,7 @@ export function glo30Name(lat: number, lon: number) {
 
 /** GLO-30 for the box. Its bucket doesn't let browsers in, so this only runs when the terrain proxy is set up. */
 export async function fetchGlo30(x0: number, y0: number, x1: number, y1: number, zone: number, north: boolean, cell: number): Promise<Grid> {
-  if (!PROXY_URL || !proxyUsable()) throw new Error('needs the terrain proxy');
+  if (!PROXY_URL || !proxyUsable()) throw new Error(tr('needs the terrain proxy'));
   const g = utmGrid(x0, y0, x1, y1, cell);
   const lls = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => utmToLonLat(x, y, zone, north));
   const pad = 2 / 3600;
@@ -151,7 +152,7 @@ export async function fetchGlo30(x0: number, y0: number, x1: number, y1: number,
   const la0 = Math.min(...lls.map((p) => p[1])) - pad, la1 = Math.max(...lls.map((p) => p[1])) + pad;
   const squares: [number, number][] = [];
   for (let la = Math.floor(la0); la <= Math.floor(la1); la++) for (let lo = Math.floor(lo0); lo <= Math.floor(lo1); lo++) squares.push([la, lo]);
-  if (squares.length > 4) throw new Error('Area too large for GLO-30');
+  if (squares.length > 4) throw new Error(tr('Area too large for GLO-30'));
   const parts = (await Promise.all(squares.map(async ([la, lo]) => {
     const name = glo30Name(la, lo);
     let img;
@@ -165,7 +166,7 @@ export async function fetchGlo30(x0: number, y0: number, x1: number, y1: number,
     const ras = (await img.readRasters({ window: [c0, r0, c1, r1], samples: [0], interleave: true })) as unknown as ArrayLike<number>;
     return { la, lo, ras, w: c1 - c0, h: r1 - r0, ox: bx0 + c0 * rx, oy: byTop - r0 * ry, rx, ry };
   }))).filter((p): p is NonNullable<typeof p> => p !== null);
-  if (!parts.length) throw new Error('no GLO-30 tiles here');
+  if (!parts.length) throw new Error(tr('no GLO-30 tiles here'));
   forEachCell(g, zone, north, (lon, lat) => {
     const p = parts.find((q) => lat >= q.la && lat < q.la + 1 && lon >= q.lo && lon < q.lo + 1);
     if (!p) return NaN;
@@ -176,7 +177,7 @@ export async function fetchGlo30(x0: number, y0: number, x1: number, y1: number,
     if (![a, b, c, d].every((v) => v > -500 && v < 9000)) return NaN;
     return a * (1 - tx) * (1 - ty) + b * tx * (1 - ty) + c * (1 - tx) * ty + d * tx * ty;
   });
-  if (coverage(g) < 0.5) throw new Error('GLO-30 has no data for most of this field');
+  if (coverage(g) < 0.5) throw new Error(tr('GLO-30 has no data for most of this field'));
   return g;
 }
 
@@ -187,7 +188,7 @@ export async function fetchGlobal(x0: number, y0: number, x1: number, y1: number
   const px0 = Math.min(...lls.map((p) => lonToX(p[0], z))) - 2, px1 = Math.max(...lls.map((p) => lonToX(p[0], z))) + 2;
   const py0 = Math.min(...lls.map((p) => latToY(p[1], z))) - 2, py1 = Math.max(...lls.map((p) => latToY(p[1], z))) + 2;
   const tx0 = Math.floor(px0 / 256), tx1 = Math.floor(px1 / 256), ty0 = Math.floor(py0 / 256), ty1 = Math.floor(py1 / 256);
-  if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) > 64) throw new Error('Area too large for the worldwide terrain');
+  if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) > 64) throw new Error(tr('Area too large for the worldwide terrain'));
   const W = (tx1 - tx0 + 1) * 256, H = (ty1 - ty0 + 1) * 256;
   const hgt = new Float32Array(W * H);
   const jobs: Promise<void>[] = [];
@@ -220,7 +221,7 @@ export async function loadElevation(
           fetchThreeDep(x0, y0, x1, y1, epsg, cell, { onProgress: (d, t) => onProgress?.(s, d, t) }),
           fetchLidarInfo(lon, lat).catch(() => null),
         ]);
-        if (coverage(grid) < 0.5) throw new Error('no 3DEP lidar covers this field');
+        if (coverage(grid) < 0.5) throw new Error(tr('no 3DEP lidar covers this field'));
         return { grid, source: s, info, skipped: errs };
       }
       if (s === 'hrdem') {
@@ -232,7 +233,7 @@ export async function loadElevation(
         for (const svc of euServicesAt(lon, lat)) {
           try {
             const grid = await fetchEuService(svc, utmGrid(x0, y0, x1, y1, cell), zone, north);
-            if (coverage(grid) < 0.5) throw new Error('no lidar for most of this field');
+            if (coverage(grid) < 0.5) throw new Error(tr('no lidar for most of this field'));
             return { grid, source: s, info: { project: `${svc.label}, ${svc.country}`, collectStart: '', collectEnd: '', quality: `National lidar ${svc.res} m`, source: svc.country }, skipped: errs };
           } catch (e) { why.push(`${svc.country}: ${(e as Error).message}`); }
         }

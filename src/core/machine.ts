@@ -3,6 +3,7 @@
 // and a plain-text laser setup sheet (two-axis grade + reference height per plane).
 import { Grid, cellCenter } from './grid';
 import { Plane, slopeSummary, compassName } from './plane';
+import { tr } from './i18n';
 
 /** ESRI ASCII grid (.asc) of any per-cell values (NaN = no data). */
 export function asciiGrid(g: Grid, v: Float32Array, decimals = 3): string {
@@ -63,19 +64,20 @@ ${faces.join('\n')}
 
 /** Laser setup sheet: per plane, the grade in each axis, main fall, and design height at its centre. */
 export function laserSheet(planes: Plane[], epsg: number, fieldName: string, feet = false): string {
-  const out = [`TerraGrade laser setup sheet: ${fieldName}`, `Coordinates: EPSG:${epsg} (UTM metres). Grades in percent; + means rising to the east / north.`, ''];
+  const line = (label: string, value: string) => `  ${`${label}:`.padEnd(26)}${value}`;
+  const out = [tr('TerraGrade laser setup sheet: {0}', fieldName), tr('Coordinates: EPSG:{0} (UTM metres). Grades in percent; + means rising to the east / north.', epsg), ''];
   planes.forEach((p, n) => {
     const s = slopeSummary(p);
     out.push(
-      `Plane ${n + 1}`,
-      `  Reference point (E, N):   ${p.xc.toFixed(2)}, ${p.yc.toFixed(2)}`,
-      `  Design height there:      ${p.a.toFixed(3)} m${feet ? ` (${(p.a / 0.3048).toFixed(2)} ft)` : ''}`,
-      `  East-west grade (X):      ${s.eastPct.toFixed(3)} %`,
-      `  North-south grade (Y):    ${s.northPct.toFixed(3)} %`,
-      `  Main fall:                ${s.fallPct.toFixed(3)} % toward ${compassName(s.fallDir)} (${s.fallDir.toFixed(1)}° from north)`,
+      tr('Plane {0}', n + 1),
+      line(tr('Reference point (E, N)'), `${p.xc.toFixed(2)}, ${p.yc.toFixed(2)}`),
+      line(tr('Design height there'), `${p.a.toFixed(3)} m${feet ? ` (${(p.a / 0.3048).toFixed(2)} ft)` : ''}`),
+      line(tr('East-west grade (X)'), `${s.eastPct.toFixed(3)} %`),
+      line(tr('North-south grade (Y)'), `${s.northPct.toFixed(3)} %`),
+      line(tr('Main fall'), tr('{0} % toward {1} ({2}° from north)', s.fallPct.toFixed(3), tr(compassName(s.fallDir)), s.fallDir.toFixed(1))),
       '',
     );
   });
-  out.push('Set the laser over a benchmark, enter the two grades with the X axis aligned east-west, and set the', 'receiver so the blade sits at the design height at the reference point. Check against a survey first.');
+  out.push(tr('Set the laser over a benchmark and enter the two grades with the X axis aligned east-west.'), tr('Set the receiver so the blade sits at the design height at the reference point. Check against a survey first.'));
   return out.join('\n');
 }

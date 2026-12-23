@@ -3,6 +3,7 @@
 import { Grid, Pt, pointInPolygon, polygonArea, sample } from './grid';
 import { letters } from './stakes';
 import { templateFor } from './survey';
+import { tr } from './i18n';
 
 /** BS = first reading from a new instrument position, on a spot of known height. FS = last reading before moving it. IS = everything between. */
 export type ReadingKind = 'BS' | 'IS' | 'FS';
@@ -62,7 +63,7 @@ function frame(boundary: Pt[]): Frame {
  */
 export function levelPoints(boundary: Pt[], spacing: number): GridPoint[] {
   if (boundary.length < 3 || !(spacing > 0)) return [];
-  if (polygonArea(boundary) / spacing ** 2 > MAX_LEVEL_POINTS * 1.5) throw new Error('too many points: use a wider spacing or a smaller field');
+  if (polygonArea(boundary) / spacing ** 2 > MAX_LEVEL_POINTS * 1.5) throw new Error(tr('too many points: use a wider spacing or a smaller field'));
   const f = frame(boundary);
   const us = boundary.map((p) => (p[0] - f.ox) * f.ux + (p[1] - f.oy) * f.uy), vs = boundary.map((p) => (p[0] - f.ox) * f.vx + (p[1] - f.oy) * f.vy);
   const nu = Math.ceil(Math.max(...us) / spacing), nv = Math.ceil(Math.max(...vs) / spacing);
@@ -74,7 +75,7 @@ export function levelPoints(boundary: Pt[], spacing: number): GridPoint[] {
       const x = f.ox + f.ux * u + f.vx * v, y = f.oy + f.uy * u + f.vy * v;
       if (pointInPolygon(x, y, boundary)) out.push({ id: `${letters(r)}${c + 1}`, row: r, col: c, x, y });
     }
-  if (out.length > MAX_LEVEL_POINTS) throw new Error('too many points: use a wider spacing or a smaller field');
+  if (out.length > MAX_LEVEL_POINTS) throw new Error(tr('too many points: use a wider spacing or a smaller field'));
   return out;
 }
 
@@ -190,7 +191,7 @@ export function suspects(pts: Measured[], limit = 0.2): { id: string; off: numbe
  * their neighbours' leftovers, up to two spacings from a real reading; further out is left empty.
  */
 export function levelSurface(pts: Measured[], boundary: Pt[], spacing: number): Grid {
-  if (pts.length < 4) throw new Error('read at least 4 points first');
+  if (pts.length < 4) throw new Error(tr('read at least 4 points first'));
   const plane = fit(pts), f = frame(boundary);
   const left = new Map<string, number>(pts.map((p) => [`${p.row},${p.col}`, p.z - plane(p.x, p.y)]));
   const rows = Math.max(...pts.map((p) => p.row)) + 3, cols = Math.max(...pts.map((p) => p.col)) + 3;

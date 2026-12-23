@@ -13,6 +13,7 @@
 import { Grid } from './grid';
 import type { Earthwork } from './plane';
 import { earthworkSurface } from './zones';
+import { tr } from './i18n';
 
 export interface OptOptions {
   spacing: number; // metres between control points
@@ -64,7 +65,7 @@ class Heap {
 }
 
 export function optimiseSurface(g: Grid, mask: Uint8Array, o: OptOptions): OptResult {
-  if (g.w < 3 || g.h < 3) throw new Error('Field too small to optimise');
+  if (g.w < 3 || g.h < 3) throw new Error(tr('Field too small to optimise'));
   const s = Math.max(1, Math.min(Math.round(o.spacing / g.cell), Math.floor((g.w - 1) / 2), Math.floor((g.h - 1) / 2)));
   const NX = Math.ceil((g.w - 1) / s) + 1, NY = Math.ceil((g.h - 1) / s) + 1, N = NX * NY;
   const ni = (a: number) => Math.min(a * s, g.w - 1), nj = (b: number) => Math.min(b * s, g.h - 1);
@@ -72,7 +73,7 @@ export function optimiseSurface(g: Grid, mask: Uint8Array, o: OptOptions): OptRe
   // field cells (thinned on very big fields) with their four control points and bilinear weights
   let count = 0;
   for (let k = 0; k < mask.length; k++) if (mask[k] && !Number.isNaN(g.z[k])) count++;
-  if (count < 4) throw new Error('Need more of the field inside the elevation data');
+  if (count < 4) throw new Error(tr('Need more of the field inside the elevation data'));
   const stride = Math.max(1, Math.ceil(count / 220_000));
   const M = Math.ceil(count / stride);
   const base = new Int32Array(M), wx = new Float32Array(M), wy = new Float32Array(M), zg = new Float32Array(M);

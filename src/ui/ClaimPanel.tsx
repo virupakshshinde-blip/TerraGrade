@@ -19,7 +19,7 @@ async function shrink(f: File): Promise<{ jpeg: Uint8Array; w: number; h: number
   cv.getContext('2d')!.drawImage(bmp, 0, 0, w, h);
   bmp.close();
   const blob = await new Promise<Blob | null>((ok) => cv.toBlob(ok, 'image/jpeg', 0.82));
-  if (!blob) throw new Error('the picture could not be read');
+  if (!blob) throw new Error(tr('the picture could not be read'));
   return { jpeg: new Uint8Array(await blob.arrayBuffer()), w, h };
 }
 

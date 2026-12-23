@@ -9,6 +9,7 @@ import {
   NODATA, S2_BUCKET, Scene, sceneFromItem, SceneWindow, WATER,
 } from './flood';
 import { lonLatToUtm } from './utm';
+import { tr } from './i18n';
 
 // ---------- villages ----------
 
@@ -66,7 +67,7 @@ function polysOf(geom: Feature['geometry']): LonLat[][][] {
 function villageOf(f: Feature): Village | null {
   const p = f.properties ?? {}, polys = polysOf(f.geometry);
   if (!polys.length) return null;
-  if (polys.some((q) => q.some((r) => r.some(([x, y]) => Math.abs(x) > 180 || Math.abs(y) > 90)))) throw new Error('the outlines are not in latitude/longitude (WGS 84)');
+  if (polys.some((q) => q.some((r) => r.some(([x, y]) => Math.abs(x) > 180 || Math.abs(y) > 90)))) throw new Error(tr('the outlines are not in latitude/longitude (WGS 84)'));
   return { name: pick(p, 'name') || 'No name', sub: pick(p, 'sub'), code: pick(p, 'code'), polys };
 }
 
@@ -118,14 +119,14 @@ export function villagesFromGeoJson(j: unknown): FileBook {
     if (!Array.isArray(fs)) continue;
     for (const f of fs as Feature[]) if (f && /Polygon$/.test(f.geometry?.type ?? '')) push(groups, pick(f.properties ?? {}, 'district') || NO_DISTRICT, f);
   }
-  if (!groups.size) throw new Error('no village outlines (polygons) in the file');
+  if (!groups.size) throw new Error(tr('no village outlines (polygons) in the file'));
   return book(groups);
 }
 
 export const MAX_VILLAGE_FILE = 100 * 1048576;
 /** The user's own village outlines: GeoJSON, or a zipped shapefile with its .prj. */
 export async function villagesFromFile(f: File): Promise<VillageBook> {
-  if (f.size > MAX_VILLAGE_FILE) throw new Error(`the file is ${(f.size / 1048576).toFixed(0)} MB; files over ${MAX_VILLAGE_FILE / 1048576} MB are not read`);
+  if (f.size > MAX_VILLAGE_FILE) throw new Error(tr('the file is {0} MB; files over {1} MB are not read', (f.size / 1048576).toFixed(0), MAX_VILLAGE_FILE / 1048576));
   if (!f.name.toLowerCase().endsWith('.zip')) return readVillages(await f.text());
   const shp = (await import('shpjs')).default as (b: ArrayBuffer) => Promise<unknown>;
   return villagesFromGeoJson(await shp(await f.arrayBuffer()));
@@ -134,7 +135,7 @@ export async function villagesFromFile(f: File): Promise<VillageBook> {
 /** Download one state's villages; `onMb` hears the unpacked MB so far. */
 export async function loadState(code: string, onMb?: (mb: number) => void, signal?: AbortSignal): Promise<VillageBook> {
   const r = await fetch(villageUrl(code), { signal });
-  if (!r.ok || !r.body) throw new Error(`the village file answered ${r.status}`);
+  if (!r.ok || !r.body) throw new Error(tr('the village file answered {0}', r.status));
   const rd = r.body.getReader(), dec = new TextDecoder(), parts: string[] = [];
   let n = 0;
   for (;;) {
@@ -150,9 +151,9 @@ export async function loadState(code: string, onMb?: (mb: number) => void, signa
 /** Ask Esri India's layer. It reports errors inside a normal answer. */
 async function esri(q: Record<string, string>, signal?: AbortSignal): Promise<{ features: unknown[] }> {
   const r = await fetch(`${ESRI_VILLAGES}?${new URLSearchParams(q)}`, { signal });
-  if (!r.ok) throw new Error(`the village service answered ${r.status}`);
+  if (!r.ok) throw new Error(tr('the village service answered {0}', r.status));
   const j = (await r.json()) as { features?: unknown; error?: { message?: unknown } };
-  if (j.error || !Array.isArray(j.features)) throw new Error(`the village service said: ${String(j.error?.message ?? 'no data').slice(0, 120)}`);
+  if (j.error || !Array.isArray(j.features)) throw new Error(tr('the village service said: {0}', String(j.error?.message ?? tr('no data')).slice(0, 120)));
   return { features: j.features };
 }
 const sql = (t: string) => `'${t.replace(/'/g, "''")}'`;
@@ -168,7 +169,7 @@ export async function esriState(state: string, signal?: AbortSignal): Promise<Vi
     const name = typeof f.attributes?.district === 'string' ? f.attributes.district : '', count = Number(f.attributes?.n);
     return name.trim() && count > 0 ? [{ name, count }] : [];
   }).sort((a, b) => a.name.localeCompare(b.name));
-  if (!districts.length) throw new Error('the village service lists no districts there');
+  if (!districts.length) throw new Error(tr('the village service lists no districts there'));
   return {
     districts,
     async get(d, sig) {
@@ -181,7 +182,7 @@ export async function esriState(state: string, signal?: AbortSignal): Promise<Vi
       });
       const all = pages.flat() as Feature[];
       // a short answer would leave holes in the district and make its totals wrong
-      if (all.length !== total) throw new Error(`only ${all.length} of ${total} villages arrived; try again`);
+      if (all.length !== total) throw new Error(tr('only {0} of {1} villages arrived; try again', all.length, total));
       return all.flatMap((f) => villageOf(f) ?? []);
     },
   };
@@ -203,7 +204,7 @@ const MAX_CELLS = 3e6;
 export function districtGrid(vs: Village[]): DGrid {
   let w0 = Infinity, s0 = Infinity, e0 = -Infinity, n0 = -Infinity;
   for (const v of vs) for (const p of v.polys) for (const [x, y] of p[0]) { w0 = Math.min(w0, x); e0 = Math.max(e0, x); s0 = Math.min(s0, y); n0 = Math.max(n0, y); }
-  if (!(e0 > w0 && n0 > s0)) throw new Error('no village outlines');
+  if (!(e0 > w0 && n0 > s0)) throw new Error(tr('no village outlines'));
   const cos = Math.cos((((s0 + n0) / 2) * Math.PI) / 180);
   const X0 = mercX(w0), X1 = mercX(e0), Y0 = mercY(s0), Y1 = mercY(n0);
   for (const res of [40, 80, 160]) {
@@ -213,7 +214,7 @@ export function districtGrid(vs: Village[]): DGrid {
     for (let j = 0; j < h; j++) area[j] = (cell * Math.cos((latOf(Y1 - (j + 0.5) * cell) * Math.PI) / 180)) ** 2;
     return { w, h, x0: X0, yTop: Y1, cell, res, area, bbox: [w0, latOf(Y1 - h * cell), lonOf(X0 + w * cell), n0] };
   }
-  throw new Error('the area is bigger than a district; pick fewer villages');
+  throw new Error(tr('the area is bigger than a district; pick fewer villages'));
 }
 
 /** Village number of each cell (-1 = outside). Cell centres, even-odd rule, so holes stay out. */
@@ -290,7 +291,7 @@ export async function tileScenes(t: TilePoints, from: string, to: string, signal
       out.push(sceneFromItem((await r.json()) as Record<string, unknown>));
     } catch (e) { if (signal?.aborted) throw e; bad++; }
   });
-  if (folders.length && bad === folders.length) throw new Error('the picture details could not be read');
+  if (folders.length && bad === folders.length) throw new Error(tr('the picture details could not be read'));
   return out;
 }
 
@@ -399,19 +400,19 @@ export interface DistrictRun {
 export async function mapDistrict(g: DGrid, cells: Int32Array, floodDates: [string, string], dryDates: [string, string] | null, say: (t: string) => void, signal?: AbortSignal): Promise<DistrictRun> {
   for (const r of [floodDates, dryDates]) {
     if (!r) continue;
-    if (!/^\d{4}-\d\d-\d\d$/.test(r[0]) || !/^\d{4}-\d\d-\d\d$/.test(r[1])) throw new Error('fill in both dates');
-    if (r[0] > r[1]) throw new Error('the start date is after the end date');
-    if (monthsBetween(r[0], r[1]).length > 12) throw new Error('pick 12 months or fewer');
+    if (!/^\d{4}-\d\d-\d\d$/.test(r[0]) || !/^\d{4}-\d\d-\d\d$/.test(r[1])) throw new Error(tr('fill in both dates'));
+    if (r[0] > r[1]) throw new Error(tr('the start date is after the end date'));
+    if (monthsBetween(r[0], r[1]).length > 12) throw new Error(tr('pick 12 months or fewer'));
   }
-  say('Looking for pictures…');
+  say(tr('Looking for pictures…'));
   const tiles = districtTiles(g, cells);
   const find = async (d: [string, string], looks: number) => (await Promise.all(tiles.map(async (t) => choosePictures(await tileScenes(t, d[0], d[1], signal), t.pts, looks)))).flat();
   const [fs, ds] = await Promise.all([find(floodDates, 4), dryDates ? find(dryDates, 3) : Promise.resolve([])]);
-  if (!fs.length) throw new Error('no usable Sentinel-2 pictures of the district in the flood dates');
+  if (!fs.length) throw new Error(tr('no usable Sentinel-2 pictures of the district in the flood dates'));
   const tF = newTally(g), tD = newTally(g), warps = new Map<number, ReturnType<typeof warp>>(), used: Record<'f' | 'd', Scene[]> = { f: [], d: [] };
   let done = 0, failed = 0;
   const jobs = [...fs.map((s) => ({ s, k: 'f' as const })), ...ds.map((s) => ({ s, k: 'd' as const }))];
-  say(`Reading pictures… 0 of ${jobs.length}`);
+  say(tr('Reading pictures… {0} of {1}', 0, jobs.length));
   await pool(jobs, 3, async ({ s, k }) => {
     signal?.throwIfAborted();
     let wp = warps.get(s.epsg);
@@ -422,10 +423,10 @@ export async function mapDistrict(g: DGrid, cells: Int32Array, floodDates: [stri
       const win = await readCoarse(s, [x0, y0, x1, y1], g.res, signal);
       if (win) { addPicture(g, cells, win, wp, k === 'f' ? tF : tD); used[k].push(s); }
     } catch (e) { if (signal?.aborted) throw e; failed++; }
-    say(`Reading pictures… ${++done} of ${jobs.length}`);
+    say(tr('Reading pictures… {0} of {1}', ++done, jobs.length));
   });
-  if (!used.f.length) throw new Error('none of the flood pictures could be read');
-  if (dryDates && !used.d.length) throw new Error('no dry-season picture could be read; try other dry dates or turn the comparison off');
+  if (!used.f.length) throw new Error(tr('none of the flood pictures could be read'));
+  if (dryDates && !used.d.length) throw new Error(tr('no dry-season picture could be read; try other dry dates or turn the comparison off'));
   const byDate = (a: Scene, b: Scene) => (a.time < b.time ? -1 : 1);
   return { cls: districtClasses(cells, tF, dryDates ? tD : null), flood: used.f.sort(byDate), dry: used.d.sort(byDate), failed };
 }

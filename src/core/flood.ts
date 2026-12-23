@@ -5,6 +5,7 @@
 import { fromUrl } from 'geotiff';
 import type { Grid, Pt } from './grid';
 import { lonLatToUtm } from './utm';
+import { tr } from './i18n';
 
 export const S2_BUCKET = 'https://sentinel-cogs.s3.us-west-2.amazonaws.com';
 const S2_PREFIX = 'sentinel-s2-l2a-cogs';
@@ -17,7 +18,7 @@ const ROWS = 'ABCDEFGHJKLMNPQRSTUV';
 
 /** Sentinel-2 / MGRS tile (100 km square) that holds a point, e.g. 43REQ. */
 export function mgrsTile(lon: number, lat: number): { zone: number; band: string; square: string; id: string } {
-  if (!(lat >= -80 && lat <= 84)) throw new Error('Sentinel-2 tiles stop at 80°S and 84°N');
+  if (!(lat >= -80 && lat <= 84)) throw new Error(tr('Sentinel-2 tiles stop at 80°S and 84°N'));
   let zone = Math.min(60, Math.floor((lon + 180) / 6) + 1);
   // Norway and Svalbard exceptions
   if (lat >= 56 && lat < 64 && lon >= 3 && lon < 12) zone = 32;
@@ -66,7 +67,7 @@ export async function listMonth(tile: ReturnType<typeof mgrsTile>, y: number, m:
   let token = '';
   for (let page = 0; page < 5; page++) {
     const r = await f(`${S2_BUCKET}/?list-type=2&delimiter=/&prefix=${encodeURIComponent(prefix)}${token ? `&continuation-token=${encodeURIComponent(token)}` : ''}`);
-    if (!r.ok) throw new Error(`the picture list answered ${r.status}`);
+    if (!r.ok) throw new Error(tr('the picture list answered {0}', r.status));
     const xml = await r.text();
     for (const mm of xml.matchAll(/<Prefix>([^<]+)<\/Prefix>/g)) if (mm[1] !== prefix) out.push(mm[1]);
     const t = /<NextContinuationToken>([^<]+)</.exec(xml);
@@ -95,7 +96,7 @@ export function sceneFromItem(it: Record<string, unknown>): Scene {
   const a = it.assets as Record<string, { href: string; 'raster:bands'?: { scale?: number; offset?: number }[] }>;
   const band = (k: string): BandRef => {
     const rb = a[k]?.['raster:bands']?.[0];
-    if (!a[k]) throw new Error(`picture has no ${k} band`);
+    if (!a[k]) throw new Error(tr('picture has no {0} band', k));
     // since 2022 ESA adds 1000 to every value; this copy has mostly taken it off already but still lists the offset
     return { url: a[k].href, scale: rb?.scale ?? 0.0001, offset: p['earthsearch:boa_offset_applied'] === true ? 0 : rb?.offset ?? 0 };
   };
@@ -138,9 +139,9 @@ export function covers(s: Scene, lon: number, lat: number): boolean {
 
 /** Every Sentinel-2 picture that imaged the point, between two dates (YYYY-MM-DD), oldest first. */
 export async function listScenes(lon: number, lat: number, from: string, to: string, f: Fetch = fetch as unknown as Fetch, onProgress?: (done: number, total: number) => void): Promise<Scene[]> {
-  if (from > to) throw new Error('the start date is after the end date');
+  if (from > to) throw new Error(tr('the start date is after the end date'));
   const months = monthsBetween(from, to);
-  if (months.length > 12) throw new Error('pick 12 months or fewer');
+  if (months.length > 12) throw new Error(tr('pick 12 months or fewer'));
   const tile = mgrsTile(lon, lat);
   const folders = latestPerDay((await Promise.all(months.map(([y, m]) => listMonth(tile, y, m, f)))).flat());
   const scenes: Scene[] = [];
@@ -217,8 +218,8 @@ export async function readScene(sc: Scene, box: [number, number, number, number]
   const [ox, oy] = iS.getOrigin(), res = iS.getResolution()[0];
   const c0 = Math.max(0, Math.floor((box[0] - ox) / res)), c1 = Math.min(iS.getWidth(), Math.ceil((box[2] - ox) / res));
   const r0 = Math.max(0, Math.floor((oy - box[3]) / res)), r1 = Math.min(iS.getHeight(), Math.ceil((oy - box[1]) / res));
-  if (c1 <= c0 || r1 <= r0) throw new Error('the field is outside this picture');
-  if (c1 - c0 > MAX_WINDOW || r1 - r0 > MAX_WINDOW) throw new Error('the area is too big for one picture read');
+  if (c1 <= c0 || r1 <= r0) throw new Error(tr('the field is outside this picture'));
+  if (c1 - c0 > MAX_WINDOW || r1 - r0 > MAX_WINDOW) throw new Error(tr('the area is too big for one picture read'));
   const w = c1 - c0, h = r1 - r0;
   const read = async (img: typeof iS, scale: number) => (await img.readRasters({ window: [c0 * scale, r0 * scale, c1 * scale, r1 * scale], width: w, height: h, samples: [0], interleave: true, resampleMethod: 'nearest', signal })) as unknown as ArrayLike<number>;
   const gRes = iG.getResolution()[0], wRes = iW.getResolution()[0];

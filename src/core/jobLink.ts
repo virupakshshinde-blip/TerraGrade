@@ -3,6 +3,7 @@
 // to the web server: the field outline stays between the people who share the link.
 import { validProject, type LonLat, type SavedProject } from './project';
 import type { Plane } from './plane';
+import { tr } from './i18n';
 
 /** The live site, used when the app runs from a file and has no web address of its own to share. */
 export const LIVE_URL = 'https://virupakshshinde-blip.github.io/TerraGrade/';
@@ -128,7 +129,7 @@ async function pipe(data: Uint8Array, stream: CompressionStream | DecompressionS
     const { done, value } = await out.read();
     if (done) break;
     n += value.length;
-    if (n > limit) { await out.cancel(); throw new Error('the job in this link is too big'); }
+    if (n > limit) { await out.cancel(); throw new LinkError(tr('the job in this link is too big')); }
     parts.push(value);
   }
   const all = new Uint8Array(n);
@@ -136,6 +137,9 @@ async function pipe(data: Uint8Array, stream: CompressionStream | DecompressionS
   for (const p of parts) { all.set(p, at); at += p.length; }
   return all;
 }
+
+/** Trouble with the link that already has a sentence for the person; anything else is a damaged link. */
+class LinkError extends Error {}
 
 const canZip = () => typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
 
@@ -150,22 +154,21 @@ export async function encodeJob(j: Job): Promise<string> {
 export async function decodeJob(hash: string): Promise<Job | null | Error> {
   const h = hash.replace(/^#/, '');
   if (!h.startsWith('job=')) return null;
-  if (h.length > MAX_LINK_CHARS) return new Error('the link is too long');
+  if (h.length > MAX_LINK_CHARS) return new Error(tr('the link is too long'));
   const kind = h[4], body = h.slice(5);
   try {
-    if (!/^[A-Za-z0-9_-]*$/.test(body)) throw new Error('the link is damaged (some of it may have been cut off)');
+    if (!/^[A-Za-z0-9_-]*$/.test(body)) throw new LinkError(tr('the link is damaged (some of it may have been cut off)'));
     let bytes = fromB64url(body);
     if (kind === '1') {
-      if (!canZip()) throw new Error('this browser is too old to open job links; update it');
+      if (!canZip()) throw new LinkError(tr('this browser is too old to open job links; update it'));
       bytes = await pipe(bytes, new DecompressionStream('deflate-raw'), MAX_JOB_BYTES);
-    } else if (kind !== '0') throw new Error('the link was made by a newer TerraGrade');
-    if (bytes.length > MAX_JOB_BYTES) throw new Error('the job in this link is too big');
+    } else if (kind !== '0') throw new LinkError(tr('the link was made by a newer TerraGrade'));
+    if (bytes.length > MAX_JOB_BYTES) throw new LinkError(tr('the job in this link is too big'));
     const job = unpackJob(JSON.parse(new TextDecoder().decode(bytes)));
-    if (!job) throw new Error('the link is damaged or was edited');
+    if (!job) throw new LinkError(tr('the link is damaged or was edited'));
     return job;
   } catch (e) {
-    const m = (e as Error).message;
-    return new Error(/link|browser|job/.test(m) ? m : 'the link is damaged (some of it may have been cut off)');
+    return new Error(e instanceof LinkError ? e.message : tr('the link is damaged (some of it may have been cut off)'));
   }
 }
 

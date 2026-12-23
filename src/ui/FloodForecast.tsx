@@ -71,8 +71,8 @@ function RiverChart({ fc, rl, refQ, refDate }: { fc: RiverForecast; rl: ReturnLe
   const line = fc.time.map((_, k) => `${k ? 'L' : 'M'}${x(k).toFixed(1)},${y(val(k)).toFixed(1)}`).join('');
   const band = fc.time.map((_, k) => k).filter((k) => k >= k0 && !Number.isNaN(fc.max[k]) && !Number.isNaN(fc.min[k]));
   const bandPath = band.length > 1 ? `M${band.map((k) => `${x(k).toFixed(1)},${y(fc.max[k]).toFixed(1)}`).join('L')}L${band.slice().reverse().map((k) => `${x(k).toFixed(1)},${y(fc.min[k]).toFixed(1)}`).join('L')}Z` : '';
-  const refs: [string, number][] = [];
-  if (rl) { refs.push(['2-yr', rl.q2], ['5-yr', rl.q5]); if (rl.q20 <= top) refs.push(['20-yr', rl.q20]); }
+  const refs: [label: string, q: number, hist?: boolean][] = [];
+  if (rl) { refs.push([tr('{0}-yr', 2), rl.q2, true], [tr('{0}-yr', 5), rl.q5, true]); if (rl.q20 <= top) refs.push([tr('{0}-yr', 20), rl.q20, true]); }
   if (Number.isFinite(refQ)) refs.push([`${day(refDate)}`, refQ]);
   // label positions, pushed apart so close levels stay readable
   const lblY = refs.map(([, q]) => y(q)).map((v, k) => ({ v, k })).sort((a, b) => a.v - b.v);
@@ -87,8 +87,8 @@ function RiverChart({ fc, rl, refQ, refDate }: { fc: RiverForecast; rl: ReturnLe
     <div className="ff-chart">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={tr('River flow, past 30 days and forecast')} onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
         <rect x={x(k0)} y={T} width={x(n - 1) - x(k0)} height={H - T - B} className="ff-future" />
-        {refs.map(([lbl, q], k) => (
-          <g key={lbl}><line x1={L} x2={W - R} y1={y(q)} y2={y(q)} className={lbl.endsWith('yr') ? 'ff-ref' : 'ff-ref own'} /><text x={W - R + 3} y={(labelAt.get(k) ?? y(q)) + 3} className="ff-lbl">{lbl}</text></g>
+        {refs.map(([lbl, q, hist], k) => (
+          <g key={lbl}><line x1={L} x2={W - R} y1={y(q)} y2={y(q)} className={hist ? 'ff-ref' : 'ff-ref own'} /><text x={W - R + 3} y={(labelAt.get(k) ?? y(q)) + 3} className="ff-lbl">{lbl}</text></g>
         ))}
         {bandPath && <path d={bandPath} className="ff-band" />}
         <path d={line} className="ff-line" />

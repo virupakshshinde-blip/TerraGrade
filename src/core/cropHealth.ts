@@ -3,6 +3,7 @@
 import { fromUrl } from 'geotiff';
 import type { Grid, Pt } from './grid';
 import { fitAffine, F_FLOOD, Scene } from './flood';
+import { tr } from './i18n';
 
 /** NDVI = (near infrared − red) / (near infrared + red). Bare soil about 0.1 to 0.2, dense crop 0.8 and up, water below 0.1. */
 export function ndvi(red: number, nir: number): number {
@@ -17,14 +18,14 @@ export interface GreenWindow { w: number; h: number; x0: number; yTop: number; c
 
 /** Greenness of one picture over a box in its own UTM (metres), 10 m pixels, NaN where cloud hides the ground. */
 export async function readGreen(sc: Scene, box: [number, number, number, number], signal?: AbortSignal): Promise<GreenWindow> {
-  if (!sc.red || !sc.nir) throw new Error('this picture has no red or near-infrared band');
+  if (!sc.red || !sc.nir) throw new Error(tr('this picture has no red or near-infrared band'));
   const open = async (url: string) => (await fromUrl(url, {}, signal)).getImage();
   const [iS, iR, iN] = await Promise.all([open(sc.scl), open(sc.red.url), open(sc.nir.url)]);
   const [ox, oy] = iS.getOrigin(), res = iS.getResolution()[0]; // 20 m
   const c0 = Math.max(0, Math.floor((box[0] - ox) / res)), c1 = Math.min(iS.getWidth(), Math.ceil((box[2] - ox) / res));
   const r0 = Math.max(0, Math.floor((oy - box[3]) / res)), r1 = Math.min(iS.getHeight(), Math.ceil((oy - box[1]) / res));
-  if (c1 <= c0 || r1 <= r0) throw new Error('the field is outside this picture');
-  if (c1 - c0 > 1500 || r1 - r0 > 1500) throw new Error('the area is too big for one picture read');
+  if (c1 <= c0 || r1 <= r0) throw new Error(tr('the field is outside this picture'));
+  if (c1 - c0 > 1500 || r1 - r0 > 1500) throw new Error(tr('the area is too big for one picture read'));
   const f = Math.round(res / iR.getResolution()[0]), w = (c1 - c0) * f, h = (r1 - r0) * f;
   const read = async (img: typeof iS, m: number) => (await img.readRasters({ window: [c0 * m, r0 * m, c1 * m, r1 * m], width: w, height: h, samples: [0], interleave: true, resampleMethod: 'nearest', signal })) as unknown as ArrayLike<number>;
   const [scl, red, nir] = await Promise.all([read(iS, 1), read(iR, f), read(iN, f)]);

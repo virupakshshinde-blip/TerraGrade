@@ -12,6 +12,7 @@ import { lonLatToUtm, utmToLonLat } from '../core/utm';
 import { renderImage, RenderInput } from './render';
 import { pointElevation } from '../core/sources';
 import { makeLidarLayer, repaint, lidarAt, LidarStyle } from './lidarLayer';
+import { tr } from '../core/i18n';
 
 // markers here are labels, not controls: keep them out of the Tab order and the screen-reader button list
 L.Marker.mergeOptions({ keyboard: false });
@@ -205,11 +206,11 @@ export function MapView(p: MapViewProps) {
   useEffect(() => {
     const m = L.map(el.current!, { zoomControl: false, doubleClickZoom: false, preferCanvas: true, maxZoom: 21, zoomSnap: 0.25, wheelPxPerZoomLevel: 120 });
     m.attributionControl.setPrefix(false);
-    L.control.zoom({ position: 'topright' }).addTo(m);
+    L.control.zoom({ position: 'topright', zoomInTitle: tr('Zoom in'), zoomOutTitle: tr('Zoom out') }).addTo(m);
     const Locate = L.Control.extend({
       onAdd() {
         const b = L.DomUtil.create('a', 'leaflet-locate');
-        b.href = '#'; b.title = 'My location'; b.setAttribute('role', 'button');
+        b.href = '#'; b.title = tr('My location'); b.setAttribute('role', 'button');
         b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
         L.DomEvent.on(b, 'click', (e) => { L.DomEvent.stop(e); navigator.geolocation?.getCurrentPosition((p) => m.setView([p.coords.latitude, p.coords.longitude], 16)); });
         const wrap = L.DomUtil.create('div', 'leaflet-bar'); wrap.appendChild(b); return wrap;
@@ -238,7 +239,7 @@ export function MapView(p: MapViewProps) {
       if (v === v) return;
       // nothing loaded under the cursor: ask the elevation services once the mouse rests
       const mine = ++seq, { lat, lng } = e.latlng;
-      idle = window.setTimeout(() => pointElevation(lat, lng, false).then((r) => { if (mine === seq) setHover(`${r.z === r.z ? fmtElev(r.z) : 'no elevation here'} · ${where}`); }), 300);
+      idle = window.setTimeout(() => pointElevation(lat, lng, false).then((r) => { if (mine === seq) setHover(`${r.z === r.z ? fmtElev(r.z) : tr('no elevation here')} · ${where}`); }), 300);
     });
     m.on('mouseout', () => setHover(''));
     m.on('click', (e: L.LeafletMouseEvent) => {
@@ -487,11 +488,11 @@ export function MapView(p: MapViewProps) {
     if (p.tileRuns.length) {
       for (const r of p.tileRuns) if (r.kind === 'lateral') L.polyline(r.pts.map(toLL), { color: '#7fe3ff', weight: 1.5, opacity: 0.9, interactive: false }).addTo(v);
       for (const r of p.tileRuns)
-        if (r.kind === 'main') L.polyline(r.pts.map(toLL), { color: TILE_COLOURS[r.sizeIn] ?? '#ff3df0', weight: 3 + Math.min(5, r.sizeIn / 4), interactive: false }).bindTooltip(`${r.sizeIn}" main`).addTo(v);
+        if (r.kind === 'main') L.polyline(r.pts.map(toLL), { color: TILE_COLOURS[r.sizeIn] ?? '#ff3df0', weight: 3 + Math.min(5, r.sizeIn / 4), interactive: false }).bindTooltip(tr('{0}" main', r.sizeIn)).addTo(v);
     } else if (p.tileMain.length >= 2) L.polyline(p.tileMain.map(toLL), { color: '#1a6dff', weight: 4, interactive: false }).addTo(v);
     for (const z of p.tileNoTile ?? []) L.polygon(z.map(toLL), { color: '#ff5a4f', weight: 2, dashArray: '5 4', fillColor: '#ff5a4f', fillOpacity: 0.12, interactive: false }).addTo(v);
     for (const a of p.tileArrows ?? []) L.marker(toLL(a.pt), { interactive: false, icon: L.divIcon({ className: 'tile-arrow', iconSize: [0, 0], html: `<svg width="14" height="14" viewBox="-7 -7 14 14" style="transform:rotate(${a.hdg}deg)"><path d="M0,-5 L4.5,3.5 L0,1.5 L-4.5,3.5 Z" fill="#fff" stroke="#141817" stroke-width="1"/></svg>` }) }).addTo(v);
-    p.tileOutlets.forEach((o, n) => L.marker(toLL(o), { interactive: false, icon: L.divIcon({ className: 'outlet-pin', iconSize: [0, 0], html: `<i></i><span>${p.tileOutlets.length > 1 ? `Outlet ${n + 1}` : 'Outlet'}</span>` }) }).addTo(v));
+    p.tileOutlets.forEach((o, n) => L.marker(toLL(o), { interactive: false, icon: L.divIcon({ className: 'outlet-pin', iconSize: [0, 0], html: `<i></i><span>${p.tileOutlets.length > 1 ? tr('Outlet {0}', n + 1) : tr('Outlet')}</span>` }) }).addTo(v));
     if (p.profileLine.length >= 2) {
       L.polyline(p.profileLine.map(toLL), { color: '#ffffff', weight: 2.5, opacity: 0.95, dashArray: '7 5', interactive: false }).addTo(v);
       p.profileLine.forEach((q, n) => L.marker(toLL(q), { interactive: false, icon: L.divIcon({ className: 'pnum', html: String(n + 1), iconSize: [18, 18] }) }).addTo(v));
@@ -500,7 +501,7 @@ export function MapView(p: MapViewProps) {
       if (e.pts.length === 1) L.circleMarker(toLL(e.pts[0]), { radius: 6, color: '#fff', weight: 2, fillColor: EDIT_COLOURS[e.kind], fillOpacity: 1, interactive: false }).addTo(v);
       else L.polyline(e.pts.map(toLL), { color: EDIT_COLOURS[e.kind], weight: e.kind === 'dam' ? 6 : 4, interactive: false }).addTo(v);
     }
-    if (p.well) L.marker(toLL(p.well), { interactive: false, icon: L.divIcon({ className: 'pond-tag', html: 'Well', iconSize: [34, 16] }) }).addTo(v);
+    if (p.well) L.marker(toLL(p.well), { interactive: false, icon: L.divIcon({ className: 'pond-tag', html: tr('Well'), iconSize: [34, 16] }) }).addTo(v);
     for (const q of pins) L.marker([q.lat, q.lon], { interactive: false, icon: L.divIcon({ className: 'pin', html: `<span>${p.units.sys === 'us' ? `${(q.z * 3.280839895).toFixed(2)} ft` : `${q.z.toFixed(2)} m`}</span><i></i>`, iconSize: [0, 0] }) }).addTo(v);
     if (draft.length) {
       L.polyline(draft.map(toLL), { color: '#ffffff', weight: 2.5, dashArray: '6 5' }).addTo(v);
@@ -639,32 +640,32 @@ export function MapView(p: MapViewProps) {
 
   return (
     <div className="mapview">
-      <div ref={el} className="mapview-map" aria-label="Field map. Draw tools add points where you click." />
-      <div className="readout">{hover || (pins.length ? `Pinned: ${fmtElev(pins[pins.length - 1].z)} · ${pins[pins.length - 1].lat.toFixed(5)}, ${pins[pins.length - 1].lon.toFixed(5)}` : 'Move over the map to read the ground height')}</div>
+      <div ref={el} className="mapview-map" aria-label={tr('Field map. Draw tools add points where you click.')} />
+      <div className="readout">{hover || (pins.length ? tr('Pinned: {0} · {1}, {2}', fmtElev(pins[pins.length - 1].z), pins[pins.length - 1].lat.toFixed(5), pins[pins.length - 1].lon.toFixed(5)) : tr('Move over the map to read the ground height'))}</div>
       {p.mode === 'boundary' && (
         <div className="draw-hint">
-          <span>{p.boundary.length < 3 ? `Tap the field corners (${p.boundary.length + 1} of 3+) · double-click the last one` : `${p.boundary.length} corners · double-click or Done to calculate`}</span>
-          <button disabled={!p.boundary.length} onClick={() => p.onBoundary(p.boundary.slice(0, -1))}>Undo</button>
-          <button onClick={p.onCancelBoundary}>Cancel</button>
-          <button className="primary" disabled={p.boundary.length < 3} onClick={p.onFinishBoundary}>Done</button>
+          <span>{p.boundary.length < 3 ? tr('Tap the field corners ({0} of 3+) · double-click the last one', p.boundary.length + 1) : tr('{0} corners · double-click or Done to calculate', p.boundary.length)}</span>
+          <button disabled={!p.boundary.length} onClick={() => p.onBoundary(p.boundary.slice(0, -1))}>{tr('Undo')}</button>
+          <button onClick={p.onCancelBoundary}>{tr('Cancel')}</button>
+          <button className="primary" disabled={p.boundary.length < 3} onClick={p.onFinishBoundary}>{tr('Done')}</button>
         </div>
       )}
       {p.tileEditing && (
         <div className="tile-bar">
-          <div className="tools">{TILE_TOOLS.map(([m, label]) => <button key={m} className={p.mode === m ? 'on' : ''} aria-pressed={p.mode === m} onClick={() => { setDraft([]); p.onTileTool?.(p.mode === m ? 'none' : m); }}>{label}</button>)}</div>
+          <div className="tools">{TILE_TOOLS.map(([m, label]) => <button key={m} className={p.mode === m ? 'on' : ''} aria-pressed={p.mode === m} onClick={() => { setDraft([]); p.onTileTool?.(p.mode === m ? 'none' : m); }}>{tr(label)}</button>)}</div>
           <div className="row">
-            <span>{TILE_TOOLS.find((t) => t[0] === p.mode)?.[2] ?? 'Tap a pipe tool, then the map. The layout updates as you go.'}{draft.length ? ` · ${draft.length} point${draft.length > 1 ? 's' : ''}` : ''}</span>
-            <button aria-label="Undo" title="Undo" disabled={!draft.length && !p.tileUndoable} onClick={() => (draft.length ? setDraft((d) => d.slice(0, -1)) : p.onTileUndo?.())}>↶</button>
-            <button className="primary" onClick={() => { if (draft.length >= 2) finishLine(draft); setDraft([]); p.onTileDone?.(); }}>Done</button>
+            <span>{tr(TILE_TOOLS.find((t) => t[0] === p.mode)?.[2] ?? 'Tap a pipe tool, then the map. The layout updates as you go.')}{draft.length ? tr(' · {0} point{1}', draft.length, draft.length > 1 ? 's' : '') : ''}</span>
+            <button aria-label={tr('Undo')} title={tr('Undo')} disabled={!draft.length && !p.tileUndoable} onClick={() => (draft.length ? setDraft((d) => d.slice(0, -1)) : p.onTileUndo?.())}>↶</button>
+            <button className="primary" onClick={() => { if (draft.length >= 2) finishLine(draft); setDraft([]); p.onTileDone?.(); }}>{tr('Done')}</button>
           </div>
         </div>
       )}
       {!p.tileEditing && (LINE_MODES.includes(p.mode) || p.mode === 'drain' || p.mode === 'well') && (
         <div className="draw-hint">
-          <span>{p.mode === 'drain' ? 'Tap where water leaves the field (a drain or inlet)' : p.mode === 'well' ? 'Tap where the well is' : draft.length === 0 ? `Tap the map to place point 1${p.mode === 'pond' ? (p.pondRing ? ' of the reservoir' : ' of the dam') : p.mode === 'tile' ? ' of the main (top end first)' : p.mode === 'ditch' ? ' of the ditch' : p.mode === 'dam' ? ' of the dam' : p.mode === 'culvert' ? ' of the culvert' : p.mode === 'sections' ? ' of the split line (draw it right across the field)' : ''}` : `${draft.length} point${draft.length > 1 ? 's' : ''} · double-click or Done to finish`}</span>
-          <button disabled={!draft.length} onClick={() => setDraft((d) => d.slice(0, -1))}>Undo</button>
-          <button onClick={() => setDraft([])}>Clear</button>
-          <button className="primary" disabled={draft.length < 2 && LINE_MODES.includes(p.mode)} onClick={() => { if (draft.length >= 2) finishLine(draft); setDraft([]); }}>Done</button>
+          <span>{p.mode === 'drain' ? tr('Tap where water leaves the field (a drain or inlet)') : p.mode === 'well' ? tr('Tap where the well is') : draft.length === 0 ? tr('Tap the map to place point 1{0}', p.mode === 'pond' ? (p.pondRing ? tr(' of the reservoir') : tr(' of the dam')) : p.mode === 'tile' ? tr(' of the main (top end first)') : p.mode === 'ditch' ? tr(' of the ditch') : p.mode === 'dam' ? tr(' of the dam') : p.mode === 'culvert' ? tr(' of the culvert') : p.mode === 'sections' ? tr(' of the split line (draw it right across the field)') : '') : tr('{0} point{1} · double-click or Done to finish', draft.length, draft.length > 1 ? 's' : '')}</span>
+          <button disabled={!draft.length} onClick={() => setDraft((d) => d.slice(0, -1))}>{tr('Undo')}</button>
+          <button onClick={() => setDraft([])}>{tr('Clear')}</button>
+          <button className="primary" disabled={draft.length < 2 && LINE_MODES.includes(p.mode)} onClick={() => { if (draft.length >= 2) finishLine(draft); setDraft([]); }}>{tr('Done')}</button>
         </div>
       )}
     </div>
@@ -696,7 +697,7 @@ export async function suggest(q: string): Promise<Place[]> {
   if (!q) return [];
   await nominatimSlot();
   const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(q)}`);
-  if (!r.ok) throw new Error(`search HTTP ${r.status}`);
+  if (!r.ok) throw new Error(tr('search HTTP {0}', r.status));
   const j: unknown = await r.json();
   if (!Array.isArray(j)) return [];
   // the reply is outside data: keep only well-formed places, as plain text and finite numbers

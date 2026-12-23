@@ -1,6 +1,7 @@
 // Payback: does the dirt work or the tile earn its cost back? Yearly gain = extra crop + pumping saved - yearly upkeep.
 // All of it rests on the yield gain the user types, so the results say how small that gain could be and still break even.
 import { ACRE } from './units';
+import { tr } from './i18n';
 
 /** How yields are typed. The price is always per the same unit, so only the area part ever needs converting. */
 export const YIELD_UNITS = {
@@ -70,7 +71,7 @@ export function applyPreset(s: PaySettings, id: PayPreset): PaySettings {
   return {
     ...s, years: p.years, useGrading: id === 'laser', useTile: id === 'tile',
     waterHours: +((p.hoursPerHa * payArea(s.yieldUnit)) / HA).toFixed(1),
-    crops: p.gain.map(([name, gainPct, share]) => ({ ...(s.crops.find((c) => c.name.trim().toLowerCase() === name.toLowerCase()) ?? crop()), name, gainPct, share })),
+    crops: p.gain.map(([name, gainPct, share]) => ({ ...(s.crops.find((c) => [name.toLowerCase(), tr(name).toLowerCase()].includes(c.name.trim().toLowerCase())) ?? crop()), name: tr(name), gainPct, share })),
   };
 }
 
@@ -130,9 +131,9 @@ export function payback(s: PaySettings, area: number, costs: { grading: number; 
 
 /** What is still missing before a result means anything, or '' when it is ready. */
 export function payMissing(s: PaySettings, p: Payback): string {
-  if (!(p.cost > 0)) return s.helpPct >= 100 ? 'The help covers the whole cost, so there is nothing to pay back.' : 'Tick a cost or type one.';
-  if (s.crops.some((c) => c.gainPct > 0 && c.share > 0 && !(c.yieldNow > 0 && c.price > 0))) return 'Type the yield now and the price for each crop.';
-  if (!(p.cropGain > 0) && !(p.water > 0)) return 'Type the extra yield you expect, or the pumping it saves.';
+  if (!(p.cost > 0)) return s.helpPct >= 100 ? tr('The help covers the whole cost, so there is nothing to pay back.') : tr('Tick a cost or type one.');
+  if (s.crops.some((c) => c.gainPct > 0 && c.share > 0 && !(c.yieldNow > 0 && c.price > 0))) return tr('Type the yield now and the price for each crop.');
+  if (!(p.cropGain > 0) && !(p.water > 0)) return tr('Type the extra yield you expect, or the pumping it saves.');
   return '';
 }
 
@@ -153,14 +154,14 @@ export function validPay(x: unknown): PaySettings | undefined {
   };
 }
 
-export const yearsText = (y: number) => (y < 0.95 ? 'under 1 year' : `${y.toFixed(1)} years`);
+export const yearsText = (y: number) => (y < 0.95 ? tr('under 1 year') : tr('{0} years', y.toFixed(1)));
 const n0 = (v: number) => Math.round(Math.abs(v)).toLocaleString('en-US');
 export const moneyText = (v: number, currency: string) => `${Math.round(v) < 0 ? '-' : ''}${currency}${n0(v)}`;
 
 /** One line for the cut sheet PDF; '' until there is a result. */
 export function payText(s: PaySettings, p: Payback, currency: string): string {
   if (payMissing(s, p)) return '';
-  const gains = s.crops.filter((c) => c.gainPct > 0).map((c) => `${c.name.trim() || 'crop'} +${c.gainPct}%`).join(', ');
+  const gains = s.crops.filter((c) => c.gainPct > 0).map((c) => `${c.name.trim() || tr('crop')} +${c.gainPct}%`).join(', ');
   const m = (v: number) => moneyText(v, currency);
-  return `${m(p.cost)} to pay, about ${m(p.yearly)} a year back${Number.isFinite(p.years) ? `, paid off in ${yearsText(p.years)}` : ': it does not pay off'}. Net gain over ${s.years} years at ${s.rate}% interest, in today's money: ${m(p.npv)}.${gains ? ` Assumes ${gains}, typed by the user.` : ''}`;
+  return tr('{0} to pay, about {1} a year back{2}. Net gain over {3} years at {4}% interest, in today\'s money: {5}.{6}', m(p.cost), m(p.yearly), Number.isFinite(p.years) ? tr(', paid off in {0}', yearsText(p.years)) : tr(': it does not pay off'), s.years, s.rate, m(p.npv), gains ? tr(' Assumes {0}, typed by the user.', gains) : '');
 }
