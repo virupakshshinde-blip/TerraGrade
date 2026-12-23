@@ -1,6 +1,7 @@
 import { fromArrayBuffer } from 'geotiff';
 import type { Grid } from './grid';
 import { fetchWithProxyFallback } from './proxy';
+import { tr } from './i18n';
 
 export const THREEDEP_URL = 'https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage';
 
@@ -16,7 +17,7 @@ export async function fetchWithTimeout(url: string, ms: number): Promise<Respons
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), ms);
     try { return await fetch(u, { signal: ctl.signal }); }
-    catch (e) { throw (e as Error).name === 'AbortError' ? new Error(`no answer in ${Math.round(ms / 1000)} s`) : e; }
+    catch (e) { throw (e as Error).name === 'AbortError' ? new Error(tr('no answer in {0} s', Math.round(ms / 1000))) : e; }
     finally { clearTimeout(t); }
   });
 }
@@ -53,7 +54,7 @@ export interface FetchOpts {
  */
 export async function fetchThreeDep(x0: number, y0: number, x1: number, y1: number, epsg: number, cell: number, opts: FetchOpts = {}): Promise<Grid> {
   const w = Math.round((x1 - x0) / cell), h = Math.round((y1 - y0) / cell);
-  if (w * h > 1_600_000) throw new Error('Area too large: draw a smaller field');
+  if (w * h > 1_600_000) throw new Error(tr('Area too large: draw a smaller field'));
   const yTop = y0 + h * cell;
   const z = new Float32Array(w * h).fill(NaN);
   const plan = blockPlan(w, h);
@@ -75,7 +76,7 @@ export async function fetchThreeDep(x0: number, y0: number, x1: number, y1: numb
         const tif = await fromArrayBuffer(await r.arrayBuffer());
         const img = await tif.getImage();
         const band = (await img.readRasters())[0] as unknown as ArrayLike<number>;
-        if (img.getWidth() !== b.w || img.getHeight() !== b.h) throw new Error('wrong image size');
+        if (img.getWidth() !== b.w || img.getHeight() !== b.h) throw new Error(tr('wrong image size'));
         for (let j = 0; j < b.h; j++) for (let i = 0; i < b.w; i++) {
           const v = band[j * b.w + i];
           z[(b.r + j) * w + b.c + i] = v < -1000 || v > 9000 ? NaN : v;

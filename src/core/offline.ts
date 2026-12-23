@@ -2,6 +2,7 @@
 // The grid and settings go in IndexedDB; imagery tiles go in a Cache Storage cache that the service worker answers from.
 import type { Grid, Pt } from './grid';
 import { validProject, type SavedProject } from './project';
+import { tr } from './i18n';
 
 /** Cache Storage name for saved imagery tiles. pwa/sw.js answers tile requests from it, so keep the two in step. */
 export const TILE_CACHE = 'tg-tiles-v1';
@@ -101,7 +102,7 @@ function openDb(): Promise<IDBDatabase> {
     const r = indexedDB.open(DB, 1);
     r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, { keyPath: 'name' }); };
     r.onsuccess = () => resolve(r.result);
-    r.onerror = () => reject(r.error ?? new Error('this browser blocked offline storage'));
+    r.onerror = () => reject(r.error ?? new Error(tr('this browser blocked offline storage')));
   });
 }
 
@@ -112,7 +113,7 @@ async function tx<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRe
       const t = db.transaction(STORE, mode);
       const req = run(t.objectStore(STORE));
       t.oncomplete = () => resolve(req.result);
-      t.onerror = t.onabort = () => reject(t.error ?? new Error('offline storage failed'));
+      t.onerror = t.onabort = () => reject(t.error ?? new Error(tr('offline storage failed')));
     });
   } finally { db.close(); }
 }

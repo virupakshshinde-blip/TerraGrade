@@ -1,5 +1,6 @@
 import { Grid, Pt } from './grid';
 import { units, YD3, type UnitSystem } from './units';
+import { tr } from './i18n';
 
 export interface Haul {
   cut: number; // m³ to dig
@@ -121,14 +122,14 @@ export interface HaulField {
 export function haulFields(sys: UnitSystem): HaulField[] {
   if (sys === 'us')
     return [
-      { key: 'm3PerHour', label: 'Machine yd³/hour', min: 1, step: 1, show: (v) => Math.round(v / YD3), store: (t) => Math.max(1, t) * YD3 },
-      { key: 'perM3', label: 'Cost per yd³ (first 328 ft)', min: 0, step: 0.05, show: (v) => +(v * YD3).toFixed(2), store: (t) => Math.max(0, t) / YD3 },
-      { key: 'per100m', label: 'Extra per yd³ per 328 ft', min: 0, step: 0.05, show: (v) => +(v * YD3).toFixed(2), store: (t) => Math.max(0, t) / YD3 },
+      { key: 'm3PerHour', label: tr('Machine yd³/hour'), min: 1, step: 1, show: (v) => Math.round(v / YD3), store: (t) => Math.max(1, t) * YD3 },
+      { key: 'perM3', label: tr('Cost per yd³ (first 328 ft)'), min: 0, step: 0.05, show: (v) => +(v * YD3).toFixed(2), store: (t) => Math.max(0, t) / YD3 },
+      { key: 'per100m', label: tr('Extra per yd³ per 328 ft'), min: 0, step: 0.05, show: (v) => +(v * YD3).toFixed(2), store: (t) => Math.max(0, t) / YD3 },
     ];
   return [
-    { key: 'm3PerHour', label: 'Machine m³/hour', min: 1, step: 1, show: (v) => Math.round(v), store: (t) => Math.max(1, t) },
-    { key: 'perM3', label: 'Cost per m³ (first 100 m)', min: 0, step: 0.1, show: (v) => +v.toFixed(2), store: (t) => Math.max(0, t) },
-    { key: 'per100m', label: 'Extra per m³ per 100 m', min: 0, step: 0.1, show: (v) => +v.toFixed(2), store: (t) => Math.max(0, t) },
+    { key: 'm3PerHour', label: tr('Machine m³/hour'), min: 1, step: 1, show: (v) => Math.round(v), store: (t) => Math.max(1, t) },
+    { key: 'perM3', label: tr('Cost per m³ (first 100 m)'), min: 0, step: 0.1, show: (v) => +v.toFixed(2), store: (t) => Math.max(0, t) },
+    { key: 'per100m', label: tr('Extra per m³ per 100 m'), min: 0, step: 0.1, show: (v) => +v.toFixed(2), store: (t) => Math.max(0, t) },
   ];
 }
 
@@ -138,5 +139,5 @@ export function haulText(h: Haul, s: HaulSettings, display: UnitSystem): string 
   const c = haulCost(h, s);
   const n0 = (v: number) => Math.round(v).toLocaleString('en-US');
   const unit = c.unit * (U.sys === 'us' ? YD3 : 1);
-  return `${U.vol(h.cut)} ${U.volUnit} moved an average ${U.dist(h.distance)}; about ${s.currency}${n0(c.total)} at ${s.currency}${unit.toFixed(2)}/${U.volUnit}${Number.isFinite(c.hours) ? `, ${n0(c.hours)} machine hours` : ''}`;
+  return tr('{0} {1} moved an average {2}; about {3}{4} at {5}{6}/{7}{8}', U.vol(h.cut), U.volUnit, U.dist(h.distance), s.currency, n0(c.total), s.currency, unit.toFixed(2), U.volUnit, Number.isFinite(c.hours) ? tr(', {0} machine hours', n0(c.hours)) : '');
 }

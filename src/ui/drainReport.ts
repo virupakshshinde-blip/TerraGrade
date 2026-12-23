@@ -4,7 +4,8 @@ import { coarsen, FlowResult, SOIL_GROUPS } from '../core/flow';
 import { analyseDrainage } from '../core/drainage';
 import type { Units } from '../core/units';
 import { runFlow } from './runFlow';
-import { pdfSafe } from '../core/report';
+import { put } from '../core/pdfText';
+import { dateText, tr } from '../core/i18n';
 
 export interface DrainReportInput {
   g: Grid;
@@ -70,7 +71,7 @@ export async function drainageReportPdf(inp: DrainReportInput): Promise<Blob> {
   const progress = inp.onProgress ?? (() => {});
   const designFull = Float32Array.from(inp.design, (v, k) => (Number.isNaN(v) ? g.z[k] : v));
 
-  progress('Finding where water stands…', 0.02);
+  progress(tr('Finding where water stands…'), 0.02);
   const stillBefore = stillWater(g.z, g, mask), stillAfter = stillWater(designFull, g, mask);
 
   // storm on a coarser grid (at most 200 cells on the long side), clipped to the field
@@ -81,9 +82,9 @@ export async function drainageReportPdf(inp: DrainReportInput): Promise<Blob> {
     rainMmH: inp.rainInH * 25.4, stormMin: inp.stormMin, durationMin: inp.stormMin + inp.afterMin,
     soakMmH: SOIL_GROUPS[inp.soil].mmH, frameEverySec: 600,
   });
-  const rB: FlowResult = await runFlow(input(before.z), (p) => progress('Raining on the existing ground (1 of 2)…', 0.05 + p * 0.45));
-  const rA: FlowResult = await runFlow(input(after.z), (p) => progress('Raining on the design (2 of 2)…', 0.5 + p * 0.45));
-  progress('Writing the report…', 0.97);
+  const rB: FlowResult = await runFlow(input(before.z), (p) => progress(tr('Raining on the existing ground (1 of 2)…'), 0.05 + p * 0.45));
+  const rA: FlowResult = await runFlow(input(after.z), (p) => progress(tr('Raining on the design (2 of 2)…'), 0.5 + p * 0.45));
+  progress(tr('Writing the report…'), 0.97);
 
   const cellA = (g.cell * f) ** 2;
   const over1in = (r: FlowResult) => { let n = 0; for (let k = 0; k < r.maxDepth.length; k++) if (before.mask[k] && r.maxDepth[k] > 0.0254) n++; return n * cellA; };
@@ -93,28 +94,28 @@ export async function drainageReportPdf(inp: DrainReportInput): Promise<Blob> {
   const mapA = depthMap(after.z, rA.maxDepth, before.mask, before.w, before.h, g.cell * f, maxD);
 
   const { jsPDF } = await import('jspdf');
-  const doc = new jsPDF({ unit: 'mm', format: 'letter' });
+  const doc = new jsPDF({ unit: 'mm', format: 'letter', compress: true });
   const W = 215.9, M = 14;
   const TEAL: [number, number, number] = [11, 93, 99];
-  const date = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  const date = dateText(new Date(), { year: 'numeric', month: 'short', day: 'numeric' }, 'en-US');
   doc.setFillColor(...TEAL); doc.rect(0, 0, W, 20, 'F');
   doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(15);
-  doc.text('Drainage: before and after', M, 13);
+  put(doc, tr('Drainage: before and after'), M, 13);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
-  doc.text(pdfSafe(`${inp.fieldName}  ·  ${date}`), W - M, 9, { align: 'right' });
-  doc.text(inp.location, W - M, 14, { align: 'right' });
+  put(doc, `${inp.fieldName}  ·  ${date}`, W - M, 9, { align: 'right' });
+  put(doc, inp.location, W - M, 14, { align: 'right' });
   doc.setTextColor(20, 22, 26);
 
   let y = 28;
   doc.setFontSize(10);
   const inH = (v: number) => (U.sys === 'us' ? `${(v / 0.0254).toFixed(2)} in` : `${(v * 1000).toFixed(0)} mm`);
-  doc.text(`Design: ${inp.designLabel}.`, M, y); y += 5;
-  doc.text(`Storm: ${U.sys === 'us' ? `${inp.rainInH.toFixed(2)} in/h` : `${(inp.rainInH * 25.4).toFixed(0)} mm/h`} for ${inp.stormMin} min, then ${inp.afterMin} min of drain-down. Soil ${SOIL_GROUPS[inp.soil].label}.`, M, y); y += 8;
+  put(doc, tr('Design: {0}.', inp.designLabel), M, y); y += 5;
+  put(doc, tr('Storm: {0} for {1} min, then {2} min of drain-down. Soil {3}.', U.sys === 'us' ? `${inp.rainInH.toFixed(2)} in/h` : `${(inp.rainInH * 25.4).toFixed(0)} mm/h`, inp.stormMin, inp.afterMin, tr(SOIL_GROUPS[inp.soil].label)), M, y); y += 8;
 
   // maps
   const mw = (W - 2 * M - 6) / 2, mh = Math.min(88, (mw * before.h) / before.w), mwUsed = (mh * before.w) / before.h;
   doc.setFont('helvetica', 'bold');
-  doc.text('Existing ground', M, y); doc.text('Design', M + mw + 6, y);
+  put(doc, tr('Existing ground'), M, y); put(doc, tr('Design'), M + mw + 6, y);
   doc.setFont('helvetica', 'normal');
   y += 2;
   doc.addImage(mapB, 'PNG', M, y, mwUsed, mh); doc.addImage(mapA, 'PNG', M + mw + 6, y, mwUsed, mh);
@@ -122,48 +123,48 @@ export async function drainageReportPdf(inp: DrainReportInput): Promise<Blob> {
   // legend
   for (let s = 0; s < 40; s++) { const t = s / 39; doc.setFillColor(190 - 170 * t, 220 - 150 * t, 250 - 90 * t); doc.rect(M + s * 1.5, y, 1.6, 3, 'F'); }
   doc.setFontSize(8);
-  doc.text(`Deepest water during the storm: blue from ${inH(0.015)} to ${inH(maxD)}. Same scale on both maps.`, M + 64, y + 2.6);
+  put(doc, tr('Deepest water during the storm: blue from {0} to {1}. Same scale on both maps.', inH(0.015), inH(maxD)), M + 64, y + 2.6);
   y += 10;
 
   // table
   const rows: [string, string, string][] = [
-    ['Left standing in hollows (no rain soaking in)', `${U.area(stillBefore.area)} ${U.areaUnit}, ${U.vol(stillBefore.volume)} ${U.volUnit}`, `${U.area(stillAfter.area)} ${U.areaUnit}, ${U.vol(stillAfter.volume)} ${U.volUnit}`],
-    ['Deepest hollow', U.depth(stillBefore.deepest), U.depth(stillAfter.deepest)],
-    ['Ponds bigger than 100 m²', String(stillBefore.ponds), String(stillAfter.ponds)],
-    ['Rain that fell', `${U.vol(rB.rained)} ${U.volUnit}`, `${U.vol(rA.rained)} ${U.volUnit}`],
-    ['Ran off the field', `${U.vol(rB.runoff)} ${U.volUnit}`, `${U.vol(rA.runoff)} ${U.volUnit}`],
-    ['Soaked in', `${U.vol(rB.soaked)} ${U.volUnit}`, `${U.vol(rA.soaked)} ${U.volUnit}`],
-    ['Still on the field at the end', `${U.vol(rB.stored)} ${U.volUnit}`, `${U.vol(rA.stored)} ${U.volUnit}`],
-    ['Area ever over 1 inch deep', `${U.area(over1in(rB))} ${U.areaUnit}`, `${U.area(over1in(rA))} ${U.areaUnit}`],
-    [`Wet at the end (over ${inH(0.015)})`, `${U.area(rB.endWetArea)} ${U.areaUnit}`, `${U.area(rA.endWetArea)} ${U.areaUnit}`],
-    ['Deepest water during the storm', inH(deepest(rB)), inH(deepest(rA))],
-    ['Peak outflow', U.sys === 'us' ? `${(rB.peakQ * 35.3147).toFixed(1)} cfs at ${Math.round(rB.peakT / 60)} min` : `${rB.peakQ.toFixed(2)} m³/s at ${Math.round(rB.peakT / 60)} min`,
-      U.sys === 'us' ? `${(rA.peakQ * 35.3147).toFixed(1)} cfs at ${Math.round(rA.peakT / 60)} min` : `${rA.peakQ.toFixed(2)} m³/s at ${Math.round(rA.peakT / 60)} min`],
+    [tr('Left standing in hollows (no rain soaking in)'), `${U.area(stillBefore.area)} ${U.areaUnit}, ${U.vol(stillBefore.volume)} ${U.volUnit}`, `${U.area(stillAfter.area)} ${U.areaUnit}, ${U.vol(stillAfter.volume)} ${U.volUnit}`],
+    [tr('Deepest hollow'), U.depth(stillBefore.deepest), U.depth(stillAfter.deepest)],
+    [tr('Ponds bigger than 100 m²'), String(stillBefore.ponds), String(stillAfter.ponds)],
+    [tr('Rain that fell'), `${U.vol(rB.rained)} ${U.volUnit}`, `${U.vol(rA.rained)} ${U.volUnit}`],
+    [tr('Ran off the field'), `${U.vol(rB.runoff)} ${U.volUnit}`, `${U.vol(rA.runoff)} ${U.volUnit}`],
+    [tr('Soaked in'), `${U.vol(rB.soaked)} ${U.volUnit}`, `${U.vol(rA.soaked)} ${U.volUnit}`],
+    [tr('Still on the field at the end'), `${U.vol(rB.stored)} ${U.volUnit}`, `${U.vol(rA.stored)} ${U.volUnit}`],
+    [tr('Area ever over 1 inch deep'), `${U.area(over1in(rB))} ${U.areaUnit}`, `${U.area(over1in(rA))} ${U.areaUnit}`],
+    [tr('Wet at the end (over {0})', inH(0.015)), `${U.area(rB.endWetArea)} ${U.areaUnit}`, `${U.area(rA.endWetArea)} ${U.areaUnit}`],
+    [tr('Deepest water during the storm'), inH(deepest(rB)), inH(deepest(rA))],
+    [tr('Peak outflow'), U.sys === 'us' ? tr('{0} cfs at {1} min', (rB.peakQ * 35.3147).toFixed(1), Math.round(rB.peakT / 60)) : tr('{0} m³/s at {1} min', rB.peakQ.toFixed(2), Math.round(rB.peakT / 60)),
+      U.sys === 'us' ? tr('{0} cfs at {1} min', (rA.peakQ * 35.3147).toFixed(1), Math.round(rA.peakT / 60)) : tr('{0} m³/s at {1} min', rA.peakQ.toFixed(2), Math.round(rA.peakT / 60))],
   ];
   const c1 = M, c2 = M + 92, c3 = M + 140;
   doc.setFillColor(...TEAL); doc.rect(M, y - 4, W - 2 * M, 6, 'F');
   doc.setTextColor(255, 255, 255); doc.setFontSize(9); doc.setFont('helvetica', 'bold');
-  doc.text('', c1 + 2, y); doc.text('Existing', c2, y); doc.text('Design', c3, y);
+  put(doc, '', c1 + 2, y); put(doc, tr('Existing'), c2, y); put(doc, tr('Design'), c3, y);
   doc.setTextColor(20, 22, 26); doc.setFont('helvetica', 'normal');
   y += 6;
   rows.forEach(([a, b, c], n) => {
     if (n % 2) { doc.setFillColor(240, 243, 243); doc.rect(M, y - 4, W - 2 * M, 6, 'F'); }
-    doc.text(a, c1 + 2, y); doc.text(b, c2, y); doc.text(c, c3, y);
+    put(doc, a, c1 + 2, y); put(doc, b, c2, y); put(doc, c, c3, y);
     y += 6;
   });
 
   // hydrograph and notes on page 2
   doc.setFontSize(7.5); doc.setTextColor(110, 116, 118);
-  doc.text('TerraGrade field grading planner. Planning estimate, not an engineering design.', M, 272);
-  doc.text('Page 1 of 2', W - M, 272, { align: 'right' });
+  put(doc, tr('TerraGrade field grading planner. Planning estimate, not an engineering design.'), M, 272);
+  put(doc, tr('Page 1 of 2'), W - M, 272, { align: 'right' });
   doc.setTextColor(20, 22, 26); doc.setFontSize(10);
   doc.addPage();
   doc.setFillColor(...TEAL); doc.rect(0, 0, W, 12, 'F');
   doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
-  doc.text('Drainage: before and after (continued)', M, 8);
+  put(doc, tr('Drainage: before and after (continued)'), M, 8);
   doc.setTextColor(20, 22, 26); doc.setFontSize(10);
   y = 24;
-  doc.setFont('helvetica', 'bold'); doc.text('Water leaving the field', M, y); doc.setFont('helvetica', 'normal');
+  doc.setFont('helvetica', 'bold'); put(doc, tr('Water leaving the field'), M, y); doc.setFont('helvetica', 'normal');
   y += 3;
   const gx = M + 10, gw = W - 2 * M - 14, gh = 70;
   const tMax = Math.max(...rB.hydro.map((p) => p.t), ...rA.hydro.map((p) => p.t), 1);
@@ -178,22 +179,22 @@ export async function drainageReportPdf(inp: DrainReportInput): Promise<Blob> {
   };
   line(rB, [150, 150, 150]); line(rA, [31, 111, 209]);
   doc.setLineWidth(0.2); doc.setFontSize(7.5);
-  doc.text('0', gx - 3, y + gh); doc.text(`${Math.round(tMax / 60)} min`, gx + gw, y + gh + 4, { align: 'right' });
-  doc.text(U.sys === 'us' ? `${(qMax * 35.3147).toFixed(1)} cfs` : `${qMax.toFixed(2)} m³/s`, gx + 1, y + 3);
-  doc.setTextColor(150, 150, 150); doc.text('existing', gx + gw - 30, y + 4);
-  doc.setTextColor(31, 111, 209); doc.text('design', gx + gw - 14, y + 4);
+  put(doc, '0', gx - 3, y + gh); put(doc, tr('{0} min', Math.round(tMax / 60)), gx + gw, y + gh + 4, { align: 'right' });
+  put(doc, U.sys === 'us' ? tr('{0} cfs', (qMax * 35.3147).toFixed(1)) : `${qMax.toFixed(2)} m³/s`, gx + 1, y + 3);
+  doc.setTextColor(150, 150, 150); put(doc, tr('existing'), gx + gw - 2, y + 4, { align: 'right' });
+  doc.setTextColor(31, 111, 209); put(doc, tr('design'), gx + gw - 2, y + 8, { align: 'right' });
   doc.setTextColor(20, 22, 26);
   y += gh + 9;
 
   doc.setFontSize(8);
   const notes = [
-    'How this was worked out: rain falls evenly, soaks in at the soil rate, and runs downhill by a 2D shallow-water model (local inertial, Bates et al. 2010; Manning n 0.035).',
-    `Water leaves freely wherever it reaches the field edge. The storm runs on ${g.cell * f} m cells; hollows are traced on the full ${g.cell} m grid.`,
-    'Planning estimate from public elevation data, not an engineering design. Check outlets, culverts and neighbours before you grade.',
+    tr('How this was worked out: rain falls evenly, soaks in at the soil rate, and runs downhill by a 2D shallow-water model (local inertial, Bates et al. 2010; Manning n 0.035).'),
+    tr('Water leaves freely wherever it reaches the field edge. The storm runs on {0} m cells; hollows are traced on the full {1} m grid.', g.cell * f, g.cell),
+    tr('Planning estimate from public elevation data, not an engineering design. Check outlets, culverts and neighbours before you grade.'),
   ];
-  for (const n of notes) { doc.text(doc.splitTextToSize(n, W - 2 * M), M, y); y += 8; }
+  for (const n of notes) y += put(doc, n, M, y, { maxW: W - 2 * M }) + 1.8;
   doc.setFontSize(7.5); doc.setTextColor(110, 116, 118);
-  doc.text('TerraGrade field grading planner. Planning estimate, not an engineering design.', M, 272);
-  doc.text('Page 2 of 2', W - M, 272, { align: 'right' });
+  put(doc, tr('TerraGrade field grading planner. Planning estimate, not an engineering design.'), M, 272);
+  put(doc, tr('Page 2 of 2'), W - M, 272, { align: 'right' });
   return doc.output('blob');
 }

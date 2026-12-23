@@ -1,3 +1,5 @@
+import { tr } from './i18n';
+
 /** Lidar collection dates and quality from the USGS 3DEP Elevation Index, plus an age warning. */
 export interface LidarInfo {
   project: string;
@@ -34,7 +36,7 @@ export async function fetchLidarInfo(lon: number, lat: number): Promise<LidarInf
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15_000);
   try {
     const r = await fetch(`${INDEX_URL}?${q}`, { signal: ctl.signal });
-    if (!r.ok) throw new Error(`Elevation index HTTP ${r.status}`);
+    if (!r.ok) throw new Error(tr('Elevation index HTTP {0}', r.status));
     return parseIndex(await r.json());
   } finally { clearTimeout(t); }
 }
@@ -47,11 +49,11 @@ export interface AgeWarning {
 
 /** Fields change: tillage, past levelling and settling move the surface. Flag data older than 3 or 7 years. */
 export function ageWarning(info: LidarInfo | null, today: Date = new Date()): AgeWarning {
-  if (!info || !info.collectEnd) return { years: NaN, level: 'old', message: 'Lidar flight date unknown. Check the field before trusting volumes.' };
+  if (!info || !info.collectEnd) return { years: NaN, level: 'old', message: tr('Lidar flight date unknown. Check the field before trusting volumes.') };
   const end = new Date(info.collectEnd + 'T00:00:00');
   const years = (today.getTime() - end.getTime()) / (365.25 * 864e5);
   const y = years.toFixed(1);
-  if (years > 7) return { years, level: 'very-old', message: `Lidar is ${y} years old (flown ${info.collectEnd}). The field has probably changed; survey before you grade.` };
-  if (years > 3) return { years, level: 'old', message: `Lidar is ${y} years old (flown ${info.collectEnd}). Spot-check with a survey if the field was worked since.` };
-  return { years, level: 'ok', message: `Lidar flown ${info.collectEnd} (${y} years ago), ${info.quality}.` };
+  if (years > 7) return { years, level: 'very-old', message: tr('Lidar is {0} years old (flown {1}). The field has probably changed; survey before you grade.', y, info.collectEnd) };
+  if (years > 3) return { years, level: 'old', message: tr('Lidar is {0} years old (flown {1}). Spot-check with a survey if the field was worked since.', y, info.collectEnd) };
+  return { years, level: 'ok', message: tr('Lidar flown {0} ({1} years ago), {2}.', info.collectEnd, y, info.quality) };
 }

@@ -8,6 +8,7 @@ import type { Grid } from './grid';
 import { fetchWithTimeout } from './threedep';
 import { utmToLonLat } from './utm';
 import { openTiff, PROXY_URL, viaProxy } from './proxy';
+import { tr } from './i18n';
 
 export interface EuService {
   id: string;
@@ -85,7 +86,7 @@ export const gsiSampler = (layer: string, z: number) => async (x0: number, y0: n
   const n = 2 ** z, size = (2 * MERC_HALF) / n, px = size / 256;
   const tx0 = Math.floor((x0 + MERC_HALF) / size), tx1 = Math.floor((x1 + MERC_HALF) / size);
   const ty0 = Math.floor((MERC_HALF - y1) / size), ty1 = Math.floor((MERC_HALF - y0) / size);
-  if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) > 64) throw new Error('field too large for GSI tiles');
+  if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) > 64) throw new Error(tr('field too large for GSI tiles'));
   const W = (tx1 - tx0 + 1) * 256, H = (ty1 - ty0 + 1) * 256;
   const z2 = new Float32Array(W * H).fill(NaN);
   let got = 0;
@@ -106,7 +107,7 @@ export const gsiSampler = (layer: string, z: number) => async (x0: number, y0: n
         got++;
       })());
   await Promise.all(jobs);
-  if (!got) throw new Error('no GSI tiles here');
+  if (!got) throw new Error(tr('no GSI tiles here'));
   const ox = tx0 * size - MERC_HALF, oy = MERC_HALF - ty0 * size;
   return (X, Y) => sampleBilinear(z2, W, H, ox, oy, px, px, X, Y);
 };
@@ -119,7 +120,7 @@ export async function swissTiles(x0: number, y0: number, x1: number, y1: number,
   const ll = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map((p) => inv.forward(p) as [number, number]);
   const bbox = [Math.min(...ll.map((p) => p[0])), Math.min(...ll.map((p) => p[1])), Math.max(...ll.map((p) => p[0])), Math.max(...ll.map((p) => p[1]))].map((v) => v.toFixed(6)).join(',');
   const r = await fetchWithTimeout(`${SWISS_STAC}?bbox=${bbox}&limit=100`, 20_000);
-  if (!r.ok) throw new Error(`catalogue HTTP ${r.status}`);
+  if (!r.ok) throw new Error(tr('catalogue HTTP {0}', r.status));
   const items = (await r.json()).features as { id: string; assets: Record<string, { href: string; 'eo:gsd'?: number; type?: string }> }[];
   const best = new Map<string, { year: number; href: string }>();
   for (const it of items ?? []) {
@@ -243,8 +244,8 @@ export function requestBox(s: EuService, x0: number, y0: number, x1: number, y1:
 
 async function tiledSampler(s: EuService, bx0: number, by0: number, bx1: number, by1: number, res: number): Promise<Sampler> {
   const refs = await s.tiles!(bx0, by0, bx1, by1, res);
-  if (!refs.length) throw new Error('no tiles here');
-  if (refs.length > 16) throw new Error('field too large for tiled lidar');
+  if (!refs.length) throw new Error(tr('no tiles here'));
+  if (refs.length > 16) throw new Error(tr('field too large for tiled lidar'));
   const parts = await Promise.all(refs.map(async (t0) => {
     let t = t0;
     return (async () => {
@@ -261,7 +262,7 @@ async function tiledSampler(s: EuService, bx0: number, by0: number, bx1: number,
     return { t, ras, w: c1 - c0, h: r1 - r0, ox: t.x0 + c0 * rx, oy: t.y1 - r0 * ry, rx, ry };
   })(); }));
   const ok = parts.filter((p): p is NonNullable<typeof p> => p !== null);
-  if (!ok.length) throw new Error('no tiles here');
+  if (!ok.length) throw new Error(tr('no tiles here'));
   return (X, Y) => {
     for (const p of ok) if (X >= p.t.x0 && X < p.t.x1 && Y > p.t.y0 && Y <= p.t.y1) {
       const v = sampleBilinear(p.ras, p.w, p.h, p.ox, p.oy, p.rx, p.ry, X, Y);
@@ -287,7 +288,7 @@ async function wholeSampler(s: EuService, bx0: number, by0: number, bx1: number,
   const r = await fetchWithTimeout(s.url!(bx0, by0, bx1, by1, w, h), 45_000);
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const type = r.headers.get('content-type') ?? '';
-  if (/xml|html|json|text/i.test(type)) throw new Error('the service sent an error page, not terrain');
+  if (/xml|html|json|text/i.test(type)) throw new Error(tr('the service sent an error page, not terrain'));
   const tif = await fromArrayBuffer(await r.arrayBuffer());
   const img = await tif.getImage(0);
   const W = img.getWidth(), H = img.getHeight();

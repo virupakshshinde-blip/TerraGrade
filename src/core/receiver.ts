@@ -11,6 +11,7 @@
  * ordinary phone GPS with a small accuracy figure.
  */
 import { GnssFix, NmeaReader } from './nmea';
+import { tr } from './i18n';
 
 export type Transport = 'serial' | 'ble';
 
@@ -66,17 +67,17 @@ export async function connectReceiver(
   const end = (r: string) => { if (!ended) { ended = true; onEnd(r); } };
 
   if (transport === 'serial') {
-    if (!n.serial) throw new Error('This browser cannot open serial or Bluetooth Classic ports. Use Chrome or Edge.');
+    if (!n.serial) throw new Error(tr('This browser cannot open serial or Bluetooth Classic ports. Use Chrome or Edge.'));
     const port = await n.serial.requestPort({ allowedBluetoothServiceClassIds: [SPP] });
     await port.open({ baudRate });
     const info = port.getInfo?.() ?? {};
-    const name = info.bluetoothServiceClassId ? 'Bluetooth receiver' : info.usbVendorId != null ? `${USB_VENDORS[info.usbVendorId] ?? 'USB'} receiver` : 'Serial receiver';
+    const name = info.bluetoothServiceClassId ? tr('Bluetooth receiver') : info.usbVendorId != null ? tr('{0} receiver', USB_VENDORS[info.usbVendorId] ?? 'USB') : tr('Serial receiver');
     let rd: ReadableStreamDefaultReader<Uint8Array> | null = null;
     let closing = false;
     (async () => {
       // A non-fatal error (buffer overrun, framing, break) gives the port a fresh `readable`; retry a few times.
       // A finished stream or a fatal error ends the link.
-      let why = 'The receiver stopped sending.';
+      let why = tr('The receiver stopped sending.');
       for (let tries = 0; port.readable && !closing && tries < 5; tries++) {
         rd = port.readable.getReader();
         try {
@@ -86,7 +87,7 @@ export async function connectReceiver(
             if (value) { reader.push(dec.decode(value, { stream: true })); tries = 0; }
           }
         } catch (e) {
-          why = `Receiver link lost: ${(e as Error).message || e}`;
+          why = tr('Receiver link lost: {0}', (e as Error).message || e);
         } finally { rd.releaseLock(); rd = null; }
       }
       end(closing ? '' : why);
@@ -102,22 +103,22 @@ export async function connectReceiver(
     };
   }
 
-  if (!n.bluetooth) throw new Error('This browser has no Bluetooth LE access. Use Chrome on Android or desktop.');
+  if (!n.bluetooth) throw new Error(tr('This browser has no Bluetooth LE access. Use Chrome on Android or desktop.'));
   const dev = await n.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: [NUS, HM10] });
   const server = await dev.gatt!.connect();
   let ch: CharLike;
   try { ch = await (await server.getPrimaryService(NUS)).getCharacteristic(NUS_TX); }
   catch {
     try { ch = await (await server.getPrimaryService(HM10)).getCharacteristic(HM10_CH); }
-    catch { dev.gatt!.disconnect(); throw new Error(`${dev.name || 'This device'} has no Bluetooth LE serial service. If it is an Emlid Reach, connect it with "Bluetooth / USB" instead.`); }
+    catch { dev.gatt!.disconnect(); throw new Error(tr('{0} has no Bluetooth LE serial service. If it is an Emlid Reach, connect it with "Bluetooth / USB" instead.', dev.name || tr('This device'))); }
   }
   const onData = () => { const v = ch.value; if (v) reader.push(dec.decode(new Uint8Array(v.buffer, v.byteOffset, v.byteLength), { stream: true })); };
   ch.addEventListener('characteristicvaluechanged', onData);
   await ch.startNotifications();
   let closing = false;
-  dev.addEventListener('gattserverdisconnected', () => end(closing ? '' : 'The receiver disconnected.'));
+  dev.addEventListener('gattserverdisconnected', () => end(closing ? '' : tr('The receiver disconnected.')));
   return {
-    name: dev.name || 'BLE receiver', transport,
+    name: dev.name || tr('BLE receiver'), transport,
     async close() {
       closing = true;
       ch.removeEventListener('characteristicvaluechanged', onData);

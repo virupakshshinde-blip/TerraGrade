@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import type { Units } from '../core/units';
 import { FarmRow, FarmSort, farmTotals, sortFarm } from '../core/farm';
+import { tr } from '../core/i18n';
+import { trx } from './trx';
 
 /** Outline colour on the map for a field's cut per hectare (m³/ha): light work green, heavy red, no results grey. */
 export function farmColour(cutPerHa: number): string {
@@ -54,49 +56,49 @@ export function FarmView(p: Props) {
   const saveName = (name || p.defaultName).trim();
 
   return (
-    <section className="farm" aria-label="Farm view">
+    <section className="farm" aria-label={tr('Farm view')}>
       <header className="farm-head">
         <div>
-          <b>Farm</b>
-          <span className="muted small"> {t.fields} field{t.fields === 1 ? '' : 's'} · {U.area(t.area)} {U.areaUnit}</span>
+          <b>{tr('Farm')}</b>
+          <span className="muted small"> {tr('{0} field{1} · {2} {3}', t.fields, t.fields === 1 ? '' : 's', U.area(t.area), U.areaUnit)}</span>
         </div>
         <div className="row">
-          <button disabled={!t.fields} onClick={p.onFitAll} title="Fit the map to every saved field">Show all</button>
-          <button disabled={!t.fields} onClick={p.onCsv} title="Download this table as a spreadsheet (CSV)">CSV</button>
-          <button className="icon" aria-label="Close farm view" onClick={p.onClose}>×</button>
+          <button disabled={!t.fields} onClick={p.onFitAll} title={tr('Fit the map to every saved field')}>{tr('Show all')}</button>
+          <button disabled={!t.fields} onClick={p.onCsv} title={tr('Download this table as a spreadsheet (CSV)')}>CSV</button>
+          <button className="icon" aria-label={tr('Close farm view')} onClick={p.onClose}>×</button>
         </div>
       </header>
 
       {p.onSave && (
         <div className="farm-save row">
-          <input aria-label="Field name" maxLength={100} placeholder={p.defaultName || 'Field name'} value={name} onChange={(e) => setName(e.target.value)} />
-          <button className="primary" disabled={!saveName} onClick={() => { p.onSave!(saveName); setName(''); }}>Save this field</button>
+          <input aria-label={tr('Field name')} maxLength={100} placeholder={p.defaultName || tr('Field name')} value={name} onChange={(e) => setName(e.target.value)} />
+          <button className="primary" disabled={!saveName} onClick={() => { p.onSave!(saveName); setName(''); }}>{tr('Save this field')}</button>
         </div>
       )}
 
       {t.fields > 0 && (
         <div className="farm-tot">
-          <div><span>Fields</span><b className="mono">{t.fields}</b></div>
-          <div><span>Area</span><b className="mono">{U.area(t.area)}</b><em>{U.areaUnit}</em></div>
-          <div><span>Cut</span><b className="mono cut">{t.withResults ? U.vol(t.cut) : '—'}</b><em>{U.volUnit}</em></div>
-          <div><span>Fill</span><b className="mono fill">{t.withResults ? U.vol(t.fill) : '—'}</b><em>{U.volUnit}</em></div>
+          <div><span>{tr('Fields')}</span><b className="mono">{t.fields}</b></div>
+          <div><span>{tr('Area')}</span><b className="mono">{U.area(t.area)}</b><em>{U.areaUnit}</em></div>
+          <div><span>{tr('Cut')}</span><b className="mono cut">{t.withResults ? U.vol(t.cut) : '—'}</b><em>{U.volUnit}</em></div>
+          <div><span>{tr('Fill')}</span><b className="mono fill">{t.withResults ? U.vol(t.fill) : '—'}</b><em>{U.volUnit}</em></div>
         </div>
       )}
       {missing > 0 && t.fields > 0 && (
-        <p className="small muted farm-note">{missing === t.fields ? 'No field' : `${missing} field${missing === 1 ? '' : 's'}`} {missing === 1 && missing !== t.fields ? 'has' : 'have'} no saved results yet: open {missing === 1 ? 'it' : 'each one'} and save again to fill in cut, fill and water.{t.withResults ? ' Totals count only the fields with results.' : ''}</p>
+        <p className="small muted farm-note">{missing === t.fields ? tr('No field has saved results yet: open each one and save again to fill in cut, fill and water.') : tr('Fields with no saved results yet: {0}. Open each one and save again to fill in cut, fill and water.', missing)}{t.withResults ? tr(' Totals count only the fields with results.') : ''}</p>
       )}
 
       {t.fields === 0 ? (
-        <p className="small muted farm-empty">No saved fields yet. Draw or import a field, let the elevation load, then save it here. Every field you save shows up on the map and in this table.</p>
+        <p className="small muted farm-empty">{tr('No saved fields yet. Draw or import a field, let the elevation load, then save it here. Every field you save shows up on the map and in this table.')}</p>
       ) : (
         <div className="farm-scroll">
           <table className="farm-table">
             <thead>
               <tr>{COLS.map(([c, label, tip]) => (
                 <th key={c} aria-sort={by === c ? (desc ? 'descending' : 'ascending') : 'none'}>
-                  <button title={tip || undefined} onClick={() => sortBy(c)}>{label}{by === c ? (desc ? ' ▾' : ' ▴') : ''}</button>
+                  <button title={tip ? tr(tip) : undefined} onClick={() => sortBy(c)}>{tr(label)}{by === c ? (desc ? ' ▾' : ' ▴') : ''}</button>
                 </th>
-              ))}<th><span className="sr">Actions</span></th></tr>
+              ))}<th><span className="sr">{tr('Actions')}</span></th></tr>
               <tr className="units">
                 <th /><th>{U.areaUnit}</th><th>{U.volUnit}</th><th>{U.volUnit}</th><th>{us ? 'yd³/ac' : 'm³/ha'}</th><th>{U.depthUnit}</th><th>{U.depthUnit}</th><th>%</th><th /><th />
               </tr>
@@ -109,8 +111,8 @@ export function FarmView(p: Props) {
                     onMouseEnter={() => p.onHover(r.name)} onMouseLeave={() => p.onHover('')}>
                     <td className="nm"><span>
                       <i className="dot" style={{ background: farmColour(r.cutPerHa) }} />
-                      <button className="link plain" title="Zoom the map to this field" onClick={() => p.onZoom(r.name)}>{r.name}</button>
-                      {p.current === r.name && <span className="tag">open</span>}
+                      <button className="link plain" title={tr('Zoom the map to this field')} onClick={() => p.onZoom(r.name)}>{r.name}</button>
+                      {p.current === r.name && <span className="tag">{tr('open')}</span>}
                     </span></td>
                     <td className="mono">{U.area(r.area)}</td>
                     <td className="mono cut">{s ? U.vol(s.cut) : '—'}</td>
@@ -125,8 +127,8 @@ export function FarmView(p: Props) {
                     <td className="mono">{Number.isFinite(r.wetShare) ? `${(r.wetShare * 100).toFixed(1)}` : '—'}</td>
                     <td className="muted small">{r.savedAt ? new Date(r.savedAt).toLocaleDateString() : ''}</td>
                     <td className="act"><span>
-                      <button className="primary sm" disabled={p.current === r.name} onClick={() => p.onOpen(r.name)}>Open</button>
-                      <button className="icon" title={`Delete ${r.name}`} aria-label={`Delete ${r.name}`} onClick={() => { if (window.confirm(`Delete the saved field "${r.name}"? This can't be undone.`)) p.onDelete(r.name); }}>🗑</button>
+                      <button className="primary sm" disabled={p.current === r.name} onClick={() => p.onOpen(r.name)}>{tr('Open')}</button>
+                      <button className="icon" title={tr('Delete {0}', r.name)} aria-label={tr('Delete {0}', r.name)} onClick={() => { if (window.confirm(tr('Delete the saved field "{0}"? This can\'t be undone.', r.name))) p.onDelete(r.name); }}>🗑</button>
                     </span></td>
                   </tr>
                 );
@@ -137,7 +139,7 @@ export function FarmView(p: Props) {
       )}
       {t.fields > 0 && (
         <p className="small muted farm-legend">
-          Map outline: <i className="dot" style={{ background: farmColour(0) }} /> light work <i className="dot" style={{ background: farmColour(200) }} /> medium <i className="dot" style={{ background: farmColour(1000) }} /> heavy cut per {U.areaUnit === 'ac' ? 'acre' : 'hectare'} <i className="dot" style={{ background: farmColour(NaN) }} /> no results
+          {trx('Map outline: {0} light work {1} medium {2} heavy cut per {3} {4} no results', <i className="dot" style={{ background: farmColour(0) }} />, <i className="dot" style={{ background: farmColour(200) }} />, <i className="dot" style={{ background: farmColour(1000) }} />, U.areaUnit === 'ac' ? tr('acre') : tr('hectare'), <i className="dot" style={{ background: farmColour(NaN) }} />)}
         </p>
       )}
     </section>

@@ -3,6 +3,7 @@ import type { PointCloudFile } from '../core/pointCloud';
 import { readLasHeader } from '../core/pointCloud';
 import PointCloudWorker from './pointCloudWorker?worker&inline';
 import lazWasmUrl from 'laz-perf/lib/worker/laz-perf.wasm?url';
+import { currentDict, tr } from '../core/i18n';
 
 export async function runPointCloud(buf: ArrayBuffer, onProgress: (p: number) => void): Promise<PointCloudFile> {
   const compressed = readLasHeader(buf).compressed;
@@ -14,7 +15,7 @@ export async function runPointCloud(buf: ArrayBuffer, onProgress: (p: number) =>
       else if (e.data.error) { reject(new Error(e.data.error)); wk.terminate(); }
       else if (e.data.progress != null) onProgress(e.data.progress);
     };
-    wk.onerror = (e) => { reject(new Error(e.message || 'the reader stopped')); wk.terminate(); };
-    wk.postMessage({ buf, wasm }, wasm ? [buf, wasm] : [buf]);
+    wk.onerror = (e) => { reject(new Error(e.message || tr('the reader stopped'))); wk.terminate(); };
+    wk.postMessage({ buf, wasm, texts: currentDict() }, wasm ? [buf, wasm] : [buf]);
   });
 }

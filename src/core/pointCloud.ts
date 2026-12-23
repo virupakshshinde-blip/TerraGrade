@@ -3,6 +3,7 @@ import proj4 from 'proj4';
 import type { Grid } from './grid';
 import type { DemFile } from './demFile';
 import { lonLatToUtm, utmZoneFor } from './utm';
+import { tr } from './i18n';
 
 /** The parts of the laz-perf WebAssembly module this reader uses. */
 export interface LazModule {
@@ -45,9 +46,9 @@ export interface LasHeader {
 const ascii = (b: Uint8Array) => { let s = ''; for (const c of b) { if (c === 0) break; s += String.fromCharCode(c); } return s.trim(); };
 
 export function readLasHeader(buf: ArrayBuffer): LasHeader {
-  if (buf.byteLength < 227) throw new Error('it is too small to be a LAS file');
+  if (buf.byteLength < 227) throw new Error(tr('it is too small to be a LAS file'));
   const dv = new DataView(buf), u8 = new Uint8Array(buf);
-  if (ascii(u8.subarray(0, 4)) !== 'LASF') throw new Error('it is not a LAS or LAZ file');
+  if (ascii(u8.subarray(0, 4)) !== 'LASF') throw new Error(tr('it is not a LAS or LAZ file'));
   const major = dv.getUint8(24), minor = dv.getUint8(25);
   const hsize = dv.getUint16(94, true), dataOffset = dv.getUint32(96, true), nvlr = dv.getUint32(100, true);
   const fbyte = dv.getUint8(104), format = fbyte & 0x3f, recLen = dv.getUint16(105, true);
@@ -56,9 +57,9 @@ export function readLasHeader(buf: ArrayBuffer): LasHeader {
   const f = (o: number) => dv.getFloat64(o, true);
   const scale: [number, number, number] = [f(131), f(139), f(147)], offset: [number, number, number] = [f(155), f(163), f(171)];
   const max: [number, number, number] = [f(179), f(195), f(211)], min: [number, number, number] = [f(187), f(203), f(219)];
-  if (format > 10) throw new Error(`point format ${format} is not a LAS point format`);
-  if (!scale.every((s) => Number.isFinite(s) && s !== 0)) throw new Error('its coordinate scale is not valid');
-  if (!(recLen >= 20 && dataOffset >= hsize && dataOffset <= buf.byteLength)) throw new Error('its header is damaged');
+  if (format > 10) throw new Error(tr('point format {0} is not a LAS point format', format));
+  if (!scale.every((s) => Number.isFinite(s) && s !== 0)) throw new Error(tr('its coordinate scale is not valid'));
+  if (!(recLen >= 20 && dataOffset >= hsize && dataOffset <= buf.byteLength)) throw new Error(tr('its header is damaged'));
   const vlrs: LasHeader['vlrs'] = [];
   let o = hsize;
   for (let k = 0; k < nvlr && o + 54 <= dataOffset; k++) {
@@ -138,14 +139,14 @@ function utmTransform(h: LasHeader, crs: LasCrs): { zone: number; north: boolean
   if (def) {
     let fwd: (p: [number, number]) => number[];
     try { const t = proj4(def, 'WGS84'); fwd = (p) => t.forward(p); fwd([(h.min[0] + h.max[0]) / 2, (h.min[1] + h.max[1]) / 2]); }
-    catch { throw new Error(`its coordinate system${e ? ` (EPSG ${e})` : ''} could not be read; export it in WGS84 UTM`); }
+    catch { throw new Error(tr('its coordinate system{0} could not be read; export it in WGS84 UTM', e ? tr(' (EPSG {0})', e) : '')); }
     const c = fwd([(h.min[0] + h.max[0]) / 2, (h.min[1] + h.max[1]) / 2]);
-    if (!c.every(Number.isFinite) || Math.abs(c[1]) > 90) throw new Error('its coordinate system puts it off the map; export it in WGS84 UTM');
+    if (!c.every(Number.isFinite) || Math.abs(c[1]) > 90) throw new Error(tr('its coordinate system puts it off the map; export it in WGS84 UTM'));
     const { zone, north } = zoneOf(c[0], c[1]);
-    return { zone, north, toUtm: (x, y) => { const p = fwd([x, y]); return lonLatToUtm(p[0], p[1], zone, north); }, label: e ? `EPSG ${e}` : 'its own coordinate system' };
+    return { zone, north, toUtm: (x, y) => { const p = fwd([x, y]); return lonLatToUtm(p[0], p[1], zone, north); }, label: e ? `EPSG ${e}` : tr('its own coordinate system') };
   }
-  if (!e) throw new Error('it has no coordinate system; export it from your drone software in WGS84 UTM (e.g. EPSG 32643 for most of India, 32615 for Arkansas)');
-  throw new Error(`it uses EPSG ${e} with no description TerraGrade can read; export it in WGS84 UTM`);
+  if (!e) throw new Error(tr('it has no coordinate system; export it from your drone software in WGS84 UTM (e.g. EPSG 32643 for most of India, 32615 for Arkansas)'));
+  throw new Error(tr('it uses EPSG {0} with no description TerraGrade can read; export it in WGS84 UTM', e));
 }
 
 /**
@@ -181,20 +182,20 @@ async function eachPoint(buf: ArrayBuffer, h: LasHeader, opt: PointCloudOptions,
   const step = Math.max(1, Math.floor(h.count / 50));
   if (!h.compressed) {
     const n = Math.min(h.count, Math.floor((buf.byteLength - h.dataOffset) / h.recLen));
-    if (n < h.count * 0.99) throw new Error(`the file is cut short (${n.toLocaleString()} of ${h.count.toLocaleString()} points)`);
+    if (n < h.count * 0.99) throw new Error(tr('the file is cut short ({0} of {1} points)', n.toLocaleString(), h.count.toLocaleString()));
     const dv = new DataView(buf);
     for (let k = 0; k < n; k++) { each(dv, h.dataOffset + k * h.recLen); if (k % step === 0) opt.onProgress?.(k / n); }
     return;
   }
-  if (!opt.laz) throw new Error('compressed LAZ files are not supported here');
-  if (buf.byteLength > MAX_LAZ_BYTES) throw new Error(`LAZ files over ${MAX_LAZ_BYTES / 1048576} MB are not read; clip it to the field`);
+  if (!opt.laz) throw new Error(tr('compressed LAZ files are not supported here'));
+  if (buf.byteLength > MAX_LAZ_BYTES) throw new Error(tr('LAZ files over {0} MB are not read; clip it to the field', MAX_LAZ_BYTES / 1048576));
   const m = await opt.laz();
   const src = m._malloc(buf.byteLength);
   let dst = 0;
   const z = new m.LASZip();
   try {
     m.HEAPU8.set(new Uint8Array(buf), src);
-    try { z.open(src, buf.byteLength); } catch { throw new Error('the LAZ data could not be opened (damaged file?)'); }
+    try { z.open(src, buf.byteLength); } catch { throw new Error(tr('the LAZ data could not be opened (damaged file?)')); }
     const n = z.getCount(), len = z.getPointLength();
     dst = m._malloc(len);
     for (let k = 0; k < n; k++) {
@@ -215,9 +216,9 @@ async function eachPoint(buf: ArrayBuffer, h: LasHeader, opt: PointCloudOptions,
  * in each cell, with lone low spikes pulled up to their neighbours. Noise (classes 7, 18) and withheld points are dropped.
  */
 export async function readPointCloud(buf: ArrayBuffer, opt: PointCloudOptions = {}): Promise<PointCloudFile> {
-  if (buf.byteLength > MAX_LAS_BYTES) throw new Error(`the file is over ${MAX_LAS_BYTES / 1073741824} GB; clip it to the field first`);
+  if (buf.byteLength > MAX_LAS_BYTES) throw new Error(tr('the file is over {0} GB; clip it to the field first', MAX_LAS_BYTES / 1073741824));
   const h = readLasHeader(buf);
-  if (h.count < 3) throw new Error('it has no points');
+  if (h.count < 3) throw new Error(tr('it has no points'));
   const crs = lasCrs(h);
   const t = utmTransform(h, crs);
   const toUtm = t.exact ? t.toUtm : latticeTransform(h, t.toUtm);
@@ -231,8 +232,8 @@ export async function readPointCloud(buf: ArrayBuffer, opt: PointCloudOptions = 
     const [x, y] = t.toUtm(h.min[0] + ((h.max[0] - h.min[0]) * a) / 8, h.min[1] + ((h.max[1] - h.min[1]) * b) / 8);
     x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
   }
-  if (![x0, x1, y0, y1].every(Number.isFinite) || x1 - x0 <= 0 || y1 - y0 <= 0) throw new Error('its bounding box is not valid');
-  if ((x1 - x0) * (y1 - y0) > 400e6) throw new Error('it covers more than 400 km²; clip it to the field first');
+  if (![x0, x1, y0, y1].every(Number.isFinite) || x1 - x0 <= 0 || y1 - y0 <= 0) throw new Error(tr('its bounding box is not valid'));
+  if ((x1 - x0) * (y1 - y0) > 400e6) throw new Error(tr('it covers more than 400 km²; clip it to the field first'));
   const pad = 1;
   x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
 
@@ -256,7 +257,7 @@ export async function readPointCloud(buf: ArrayBuffer, opt: PointCloudOptions = 
     if (cls === GROUND) { gSum[k] += zm; gN[k]++; nGround++; }
   });
   opt.onProgress?.(1);
-  if (used < 3) throw new Error('none of its points are usable (all noise or withheld?)');
+  if (used < 3) throw new Error(tr('none of its points are usable (all noise or withheld?)'));
   const ground = nGround >= Math.max(100, used * 0.005);
 
   let g: Grid = { w: W, h: H, cell, x0, yTop: y1, z: new Float32Array(W * H) };
@@ -268,7 +269,7 @@ export async function readPointCloud(buf: ArrayBuffer, opt: PointCloudOptions = 
   // coarsen until most covered cells have a height (ground points are often sparse under crops)
   for (let pass = 0; pass < 6 && filled(g, cover) < 0.7 && g.w > 4 && g.h > 4; pass++) ({ g, cover } = coarsen(g, cover));
   fillHoles(g, cover, 6);
-  const note = `${used.toLocaleString()} points${ground ? `, ${nGround.toLocaleString()} ground` : ', no ground class (lowest point per cell)'}, ${g.w}×${g.h} at ${g.cell.toFixed(2)} m, ${t.label}`;
+  const note = tr('{0} points{1}, {2}×{3} at {4} m, {5}', used.toLocaleString(), ground ? tr(', {0} ground', nGround.toLocaleString()) : tr(', no ground class (lowest point per cell)'), g.w, g.h, g.cell.toFixed(2), t.label);
   return { g, zone: t.zone, epsg: (t.north ? 32600 : 32700) + t.zone, note, points: h.count, used, ground };
 }
 

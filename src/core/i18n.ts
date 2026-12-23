@@ -4,10 +4,6 @@ export type Dict = Record<string, string>;
 export const LANGS: { id: Lang; name: string }[] = [
   { id: 'en', name: 'English' }, { id: 'hi', name: 'हिन्दी' }, { id: 'pa', name: 'ਪੰਜਾਬੀ' }, { id: 'mr', name: 'मराठी' },
 ];
-const KEY = 'tg.lang';
-const LOADERS: Record<Exclude<Lang, 'en'>, () => Promise<{ default: Dict }>> = {
-  hi: () => import('../lang/hi'), pa: () => import('../lang/pa'), mr: () => import('../lang/mr'),
-};
 
 let lang: Lang = 'en';
 let dict: Dict = {};
@@ -24,19 +20,10 @@ export function dateText(d: Date, o: Intl.DateTimeFormatOptions, english = 'en-G
   return d.toLocaleString(lang === 'en' ? english : `${lang}-IN-u-nu-latn`, o);
 }
 
-/** Switch now, with a dictionary already at hand (used by the loader and the tests). */
+/** Switch now, with a dictionary already at hand (used by the loader, the workers and the tests). */
 export function setDict(l: Lang, d: Dict) { lang = l; dict = d; }
-
-export async function loadLang(l: Lang): Promise<void> {
-  setDict(l, l === 'en' ? {} : (await LOADERS[l]()).default);
-  if (typeof document !== 'undefined') document.documentElement.lang = l;
-  try { localStorage.setItem(KEY, l); } catch { /* private window: the choice lasts until the page closes */ }
-}
-
-/** The language picked before on this device. English until the person picks another. */
-export function savedLang(): Lang {
-  try { const v = localStorage.getItem(KEY); return LANGS.some((q) => q.id === v) ? (v as Lang) : 'en'; } catch { return 'en'; }
-}
+/** What a worker needs to answer in the chosen language: it has its own copy of this file. */
+export const currentDict = (): [Lang, Dict] => [lang, dict];
 
 /** The dictionary leaves out spaces and joining dots at the ends: ' · averaged' is looked up as 'averaged'. */
 export const bare = (s: string) => s.replace(/^[\s·]+|\s+$/g, '');

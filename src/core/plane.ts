@@ -1,4 +1,5 @@
 import { Grid, cellCenter } from './grid';
+import { tr } from './i18n';
 
 /** Design plane: z = a + sx*(x - xc) + sy*(y - yc). Slopes are m/m (east, north). */
 export interface Plane {
@@ -23,7 +24,7 @@ export function fitPlane(g: Grid, mask: Uint8Array): Plane {
       const [x, y] = cellCenter(g, i, j);
       xs += x; ys += y; n++;
     }
-  if (n < 3) throw new Error('Need at least 3 cells inside the boundary');
+  if (n < 3) throw new Error(tr('Need at least 3 cells inside the boundary'));
   const xc = xs / n, yc = ys / n;
   let sxx = 0, syy = 0, sxy = 0, sxz = 0, syz = 0, sz = 0;
   for (let j = 0; j < g.h; j++)

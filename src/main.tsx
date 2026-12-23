@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
-import { loadLang, savedLang } from './core/i18n';
+import { loadLang, savedLang } from './core/lang';
 import './styles.css';
 
 // the chosen language is read first, so the page never flashes in English; if it cannot load, English it is

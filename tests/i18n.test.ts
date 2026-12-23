@@ -4,6 +4,14 @@ import { bare, dateText, type Dict, setDict, tr } from '../src/core/i18n';
 import { newClaim, PHOTO_KINDS, steps } from '../src/core/claim';
 import { WARN_TEXT } from '../src/core/floodForecast';
 import { FIX_LABEL } from '../src/core/nmea';
+import { CROPS, METHODS } from '../src/core/irrigation';
+import { PAY_PRESETS } from '../src/core/payback';
+import { SOURCE_LABEL } from '../src/core/sources';
+import { TEXTURE_CLASSES } from '../src/core/soil';
+import { SOIL_GROUPS } from '../src/core/flow';
+import { SHARE_STEPS } from '../src/core/district';
+import { STATUS_TEXT } from '../src/core/progress';
+import { RENDERINGS } from '../src/ui/render';
 import hi from '../src/lang/hi';
 import pa from '../src/lang/pa';
 import mr from '../src/lang/mr';
@@ -18,15 +26,24 @@ export function usedKeys(): string[] {
     const src = readFileSync(new URL(f, root), 'utf8');
     for (const m of src.matchAll(new RegExp(String.raw`\btrx?\(${text}`, 'g'))) add(m[1]);
     for (const m of src.matchAll(new RegExp(String.raw`\btr\(inp\.\w+ \? ${text} : ${text}`, 'g'))) { add(m[1]); add(m[2]); }
+    // tables of names kept beside the screen that shows them, plain strings given to tr() when drawn
+    if (f === 'ui/FarmView.tsx' || f === 'ui/MapView.tsx') for (const m of src.matchAll(/^  \['\w+', '([^']*)', '([^']*)'\],$/gm)) { add(m[1]); if (m[2]) add(m[2]); }
+    for (const m of src.matchAll(/const SOURCE_NAME.*/g)) for (const n of m[0].matchAll(/: '([^']*)'/g)) add(n[1]);
     for (const m of src.matchAll(/const TAB_NAME.*|\[\['cutfill', '◩'.*?\]\]/g)) for (const n of m[0].matchAll(/'([A-Z][^']*)'/g)) add(n[1]);
   }
   const c = { ...newClaim('x', [], 'x', new Date(0)), cause: 'manmade' as const };
   for (const s of [...PHOTO_KINDS.flatMap((k) => [k.name, k.hint]), ...steps(c).map((s) => s.text), ...Object.values(WARN_TEXT), ...Object.values(FIX_LABEL),
-    'N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW', 'heavy', 'very heavy', 'extremely heavy']) add(s);
+    'N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW', 'heavy', 'very heavy', 'extremely heavy',
+    ...Object.values(CROPS).map((q) => q.name), ...Object.values(METHODS).map((m) => m.name),
+    ...Object.values(PAY_PRESETS).flatMap((p) => [p.label, ...p.gain.map((q) => q[0])]), 'quintal',
+    ...Object.values(SOURCE_LABEL), ...TEXTURE_CLASSES, ...Object.values(SOIL_GROUPS).flatMap((g) => [g.label]),
+    ...SHARE_STEPS.map((q) => q.label).filter((l) => /[a-z]/.test(l)), ...Object.values(STATUS_TEXT), ...RENDERINGS.map((q) => q[1]),
+    'Slow', 'Normal', 'Fast', 'Good', 'Fair', 'Poor', 'tight · costly', 'wide · slow', 'good',
+    'Tap a pipe tool, then the map. The layout updates as you go.']) add(s);
   return [...keys].sort();
 }
 // the English plural 's' is a value of its own; these languages leave it out
-const PLURAL = /(?<=\b(?:spot|date|saved field))\{1\}|(?<=\bflood)\{0\}/g;
+const PLURAL = /(?<=\b(?:spot|date|(?:saved |field |untouched )?(?:field|point)|picture|outlet|change|split line))\{1\}|(?<=\bpoint)\{2\}|(?<=\bflood)\{0\}/g;
 const holes = (s: string) => [...new Set(s.match(/\{\d+\}/g) ?? [])].sort().join('');
 const SCRIPT = { hi: /[\u0900-\u097f]/, pa: /[\u0a00-\u0a7f]/, mr: /[\u0900-\u097f]/ };
 

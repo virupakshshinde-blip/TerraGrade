@@ -7,6 +7,7 @@ import {
   addUp, bySubdistrict, DGrid, districtGrid, DistrictRun, esriState, HIDDEN_COLOUR, HIT_SHARE, INDIA_STATES, loadState, mapDistrict, paddyWeeks, SHARE_STEPS, shareColour,
   sortVillages, TOO_MANY, Village, VILLAGE_STATES, VillageBook, villageCells, VillageFlood, villagesFromFile, VillageSort, villageStats,
 } from '../core/district';
+import { dateText, tr } from '../core/i18n';
 
 type Kind = 'flood' | 'dry';
 export interface DistrictResult { run: DistrictRun; g: DGrid; rows: VillageFlood[]; ranges: Record<Kind, [string, string]>; useDry: boolean; stateName: string; outlines: string }
@@ -24,7 +25,7 @@ export function classCanvas(g: DGrid, cls: Uint8Array): HTMLCanvasElement {
 
 const OWN = 'own', OLD = 'old:'; // OLD marks the backup outlines
 const stateName = (s: string) => (s === OWN ? '' : s.startsWith(OLD) ? VILLAGE_STATES.find((q) => OLD + q.code === s)?.name ?? '' : s);
-const outlineCredit = (s: string) => (s === OWN ? 'own file' : s.startsWith(OLD) ? 'DataMeet Indian Village Boundaries (ODbL), census 2001' : 'Esri India, Indo ArcGIS Living Atlas (2024)');
+const outlineCredit = (s: string) => (s === OWN ? tr('own file') : s.startsWith(OLD) ? tr('DataMeet Indian Village Boundaries (ODbL), census 2001') : tr('Esri India, Indo ArcGIS Living Atlas (2024)'));
 const bookCache = new Map<string, VillageBook>();
 
 export function useDistrict() {
@@ -54,34 +55,34 @@ export function useDistrict() {
     if (had) { useBook(had); return; }
     const ac = new AbortController(); job.current = ac;
     const st = stateName(code), old = code.startsWith(OLD);
-    setBusy(old ? `Loading the villages of ${st}…` : `Loading the districts of ${st}…`);
+    setBusy(old ? tr('Loading the villages of {0}…', st) : tr('Loading the districts of {0}…', st));
     try {
-      const b = old ? await loadState(code.slice(OLD.length), (mb) => { if (!ac.signal.aborted) setBusy(`Loading the villages of ${st}… ${mb.toFixed(0)} MB unpacked`); }, ac.signal) : await esriState(code, ac.signal);
+      const b = old ? await loadState(code.slice(OLD.length), (mb) => { if (!ac.signal.aborted) setBusy(tr('Loading the villages of {0}… {1} MB unpacked', st, mb.toFixed(0))); }, ac.signal) : await esriState(code, ac.signal);
       if (ac.signal.aborted) return;
       bookCache.clear(); bookCache.set(code, b); // one state at a time: a big one takes about 100 MB of memory
       useBook(b);
-    } catch (e) { if (!ac.signal.aborted) { setBusy(''); setNote(`Could not load the villages (${(e as Error).message}).${old ? '' : ' If this keeps happening, use the backup outlines at the end of the state list, or your own file.'}`); } }
+    } catch (e) { if (!ac.signal.aborted) { setBusy(''); setNote(tr('Could not load the villages ({0}).{1}', (e as Error).message, old ? '' : tr(' If this keeps happening, use the backup outlines at the end of the state list, or your own file.'))); } }
   }
   async function chooseFile(f: File) {
     reset(); setState(OWN); setBook(null); setName(''); setVillages([]);
     const ac = new AbortController(); job.current = ac;
-    setBusy('Reading the file…');
+    setBusy(tr('Reading the file…'));
     try { const b = await villagesFromFile(f); if (ac.signal.aborted) return; useBook(b); }
-    catch (e) { if (!ac.signal.aborted) { setBusy(''); setNote(`Could not read the villages (${(e as Error).message}).`); } }
+    catch (e) { if (!ac.signal.aborted) { setBusy(''); setNote(tr('Could not read the villages ({0}).', (e as Error).message)); } }
   }
   async function choose(b: VillageBook, d: string) {
     reset(); setName(d); setVillages([]);
     if (!d) return;
     const ac = new AbortController(); job.current = ac;
-    setBusy(`Loading the villages of ${d}…`);
+    setBusy(tr('Loading the villages of {0}…', d));
     try { const v = await b.get(d, ac.signal); if (!ac.signal.aborted) { setVillages(v); setBusy(''); } }
-    catch (e) { if (!ac.signal.aborted) { setBusy(''); setName(''); setNote(`Could not load the villages (${(e as Error).message}).`); } }
+    catch (e) { if (!ac.signal.aborted) { setBusy(''); setName(''); setNote(tr('Could not load the villages ({0}).', (e as Error).message)); } }
   }
   async function run() {
     if (!villages.length) return;
     job.current?.abort();
     const ac = new AbortController(); job.current = ac;
-    setNote(''); setRes(null); setPicked(-1); setBusy('Starting…');
+    setNote(''); setRes(null); setPicked(-1); setBusy(tr('Starting…'));
     // let the browser draw the message before the heavy part
     await new Promise((r) => setTimeout(r, 20));
     try {
@@ -90,7 +91,7 @@ export function useDistrict() {
       if (ac.signal.aborted) return;
       setRes({ run: r, g, rows: villageStats(g, cells, r.cls, villages), ranges, useDry, stateName: stateName(state), outlines: outlineCredit(state) });
       setBusy('');
-    } catch (e) { if (!ac.signal.aborted) { setBusy(''); setNote(`Could not map the district (${(e as Error).message}).`); } }
+    } catch (e) { if (!ac.signal.aborted) { setBusy(''); setNote(tr('Could not map the district ({0}).', (e as Error).message)); } }
   }
   const stop = () => { job.current?.abort(); job.current = null; setBusy(''); };
   return { state, chooseState, chooseFile, book, name, choose: (d: string) => { if (book) void choose(book, d); }, villages, ranges, setRanges, useDry, setUseDry, busy, note, res, show, setShow, picked, setPicked, run, stop };
@@ -99,7 +100,7 @@ export type DistrictState = ReturnType<typeof useDistrict>;
 
 const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const pct = (v: number) => (!Number.isFinite(v) ? '—' : v > 0 && v < 0.01 ? '<1%' : `${Math.round(v * 100)}%`);
-const fmtDate = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const fmtDate = (d: string) => dateText(new Date(`${d}T00:00:00Z`), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 export const dateList = (l: { date: string }[]) => [...new Set(l.map((s) => s.date))].sort().map(fmtDate).join(', ');
 /** Districts run to thousands of hectares, where the field's two decimals are noise. */
 export const bigArea = (m2: number, U: Units) => { const v = U.sys === 'us' ? m2 / 4046.8564224 : m2 / 1e4; return v > 0 && v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString('en-US'); };
@@ -137,7 +138,7 @@ export function useDistrictLayer(d: DistrictState, on: boolean, mapRef: RefObjec
         color: '#ffffff', weight: 0.6, opacity: 0.55, fillColor: r ? shareColour(r) : '#ffffff', fillOpacity: r && !water ? 0.8 : 0, interactive: clickable, bubblingMouseEvents: false,
       });
       if (clickable) {
-        p.bindTooltip(() => `<b>${esc(v.name)}</b>${v.sub ? `, ${esc(v.sub)}` : ''}${r ? `<br>${bigArea(r.flood, U)} ${U.areaUnit} flooded (${pct(r.share)})${r.seenShare < 0.5 ? '<br>mostly under cloud' : ''}` : ''}`, { sticky: true });
+        p.bindTooltip(() => `<b>${esc(v.name)}</b>${v.sub ? `, ${esc(v.sub)}` : ''}${r ? `<br>${tr('{0} {1} flooded ({2})', bigArea(r.flood, U), U.areaUnit, pct(r.share))}${r.seenShare < 0.5 ? `<br>${tr('mostly under cloud')}` : ''}` : ''}`, { sticky: true });
         p.on('click', () => latest.current.setPicked(id));
       }
       return p.addTo(group);
@@ -181,87 +182,87 @@ export function DistrictPanel({ d, U, online, busyPdf, onPdf, onCsv, onGeoJson }
   }, [d.picked, rows, more]);
   const range = (kind: Kind) => (
     <div className="row-sb small flood-dates">
-      <input type="date" aria-label={`District ${kind} from`} value={d.ranges[kind][0]} onChange={(e) => d.setRanges((r) => ({ ...r, [kind]: [e.target.value, r[kind][1]] }))} />
-      <span>to</span>
-      <input type="date" aria-label={`District ${kind} to`} value={d.ranges[kind][1]} onChange={(e) => d.setRanges((r) => ({ ...r, [kind]: [r[kind][0], e.target.value] }))} />
+      <input type="date" aria-label={kind === 'flood' ? tr('Flood dates, from') : tr('Dry dates, from')} value={d.ranges[kind][0]} onChange={(e) => d.setRanges((r) => ({ ...r, [kind]: [e.target.value, r[kind][1]] }))} />
+      <span>{tr('to')}</span>
+      <input type="date" aria-label={kind === 'flood' ? tr('Flood dates, to') : tr('Dry dates, to')} value={d.ranges[kind][1]} onChange={(e) => d.setRanges((r) => ({ ...r, [kind]: [r[kind][0], e.target.value] }))} />
     </div>
   );
   return (
     <div className="tabbody flood district">
-      <p className="small muted">Flooded area of every village in a district, from free Sentinel-2 satellite pictures.</p>
-      <div className="flood-step"><b>1. District</b><button className="info" title="Village outlines come from Esri India's 2024 layer for the whole country. If it is down, the end of the state list has older 2001 outlines for six states. You can also load your own: GeoJSON or a zipped shapefile.">i</button></div>
-      <select className="full" aria-label="State" value={d.state} disabled={!online && !d.book} onChange={(e) => d.chooseState(e.target.value)}>
-        <option value="">Pick a state…</option>
+      <p className="small muted">{tr('Flooded area of every village in a district, from free Sentinel-2 satellite pictures.')}</p>
+      <div className="flood-step"><b>{tr('1. District')}</b><button className="info" title={tr('Village outlines come from Esri India\'s 2024 layer for the whole country. If it is down, the end of the state list has older 2001 outlines for six states. You can also load your own: GeoJSON or a zipped shapefile.')}>i</button></div>
+      <select className="full" aria-label={tr('State')} value={d.state} disabled={!online && !d.book} onChange={(e) => d.chooseState(e.target.value)}>
+        <option value="">{tr('Pick a state…')}</option>
         {INDIA_STATES.map((s) => <option key={s} value={s}>{s.replace(/ And /g, ' and ')}</option>)}
-        <optgroup label="Backup: 2001 outlines">{VILLAGE_STATES.map((s) => <option key={s.code} value={OLD + s.code}>{s.name}, 2001 ({s.mb < 1 ? 'under 1' : s.mb} MB)</option>)}</optgroup>
-        {d.state === OWN && <option value={OWN}>My own file</option>}
+        <optgroup label={tr('Backup: 2001 outlines')}>{VILLAGE_STATES.map((s) => <option key={s.code} value={OLD + s.code}>{tr('{0}, 2001 ({1} MB)', s.name, s.mb < 1 ? tr('under 1') : s.mb)}</option>)}</optgroup>
+        {d.state === OWN && <option value={OWN}>{tr('My own file')}</option>}
       </select>
       {d.book && d.book.districts.length > 1 && (
-        <select className="full" aria-label="District" value={d.name} onChange={(e) => d.choose(e.target.value)}>
-          <option value="">Pick a district…</option>
-          {d.book.districts.map((q) => <option key={q.name} value={q.name}>{q.name} ({q.count.toLocaleString('en-US')} villages)</option>)}
+        <select className="full" aria-label={tr('District')} value={d.name} onChange={(e) => d.choose(e.target.value)}>
+          <option value="">{tr('Pick a district…')}</option>
+          {d.book.districts.map((q) => <option key={q.name} value={q.name}>{tr('{0} ({1} villages)', q.name, q.count.toLocaleString('en-US'))}</option>)}
         </select>
       )}
-      <label className="tool-file small">Or load your own village outlines<input type="file" accept=".geojson,.json,.zip" aria-label="Load village outlines" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) d.chooseFile(f); }} /></label>
+      <label className="tool-file small">{tr('Or load your own village outlines')}<input type="file" accept=".geojson,.json,.zip" aria-label={tr('Load village outlines')} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) d.chooseFile(f); }} /></label>
 
-      <div className="flood-step"><b>2. Flood dates</b><button className="info" title="A place counts as flooded if any of the pictures used shows water there. The clearest pictures in your dates are used, up to about four looks at each place. For one flood, pick the two to four weeks after it peaked.">i</button></div>
+      <div className="flood-step"><b>{tr('2. Flood dates')}</b><button className="info" title={tr('A place counts as flooded if any of the pictures used shows water there. The clearest pictures in your dates are used, up to about four looks at each place. For one flood, pick the two to four weeks after it peaked.')}>i</button></div>
       {range('flood')}
-      {paddyWeeks(d.ranges.flood) && <p className="small warn-text">These dates include paddy planting (June to late July). Planted fields stand in water and will count as flood. Start from about 28 July if you can.</p>}
-      <div className="flood-step"><b>3. Dry dates</b>
-        <label className="small"><input type="checkbox" checked={d.useDry} onChange={(e) => d.setUseDry(e.target.checked)} /> compare</label>
-        <button className="info" title="Places that are also water in the dry months are rivers and ponds, not flood.">i</button></div>
+      {paddyWeeks(d.ranges.flood) && <p className="small warn-text">{tr('These dates include paddy planting (June to late July). Planted fields stand in water and will count as flood. Start from about 28 July if you can.')}</p>}
+      <div className="flood-step"><b>{tr('3. Dry dates')}</b>
+        <label className="small"><input type="checkbox" checked={d.useDry} onChange={(e) => d.setUseDry(e.target.checked)} />{tr(' compare')}</label>
+        <button className="info" title={tr('Places that are also water in the dry months are rivers and ponds, not flood.')}>i</button></div>
       {d.useDry && range('dry')}
 
-      {d.busy ? <><div className="progress"><i /></div><div className="row-sb small"><span role="status">{d.busy}</span><button onClick={d.stop}>Stop</button></div></>
-        : <button className="blue big" disabled={!d.villages.length || !online} onClick={d.run}>≈ Map the {d.name && d.state !== OWN ? `${d.name} ` : ''}flood</button>}
-      {!res && !d.busy && d.villages.length > 0 && <p className="small muted">Downloads about 100 MB of satellite pictures and takes a minute or more.</p>}
-      {!online && <p className="small warn-text">No signal. The district view needs internet.</p>}
+      {d.busy ? <><div className="progress"><i /></div><div className="row-sb small"><span role="status">{d.busy}</span><button onClick={d.stop}>{tr('Stop')}</button></div></>
+        : <button className="blue big" disabled={!d.villages.length || !online} onClick={d.run}>{d.name && d.state !== OWN ? tr('≈ Map the {0} flood', d.name) : tr('≈ Map the flood')}</button>}
+      {!res && !d.busy && d.villages.length > 0 && <p className="small muted">{tr('Downloads about 100 MB of satellite pictures and takes a minute or more.')}</p>}
+      {!online && <p className="small warn-text">{tr('No signal. The district view needs internet.')}</p>}
       {d.note && <p className="small warn-text" role="alert">{d.note}</p>}
 
       {res && total && (
         <div className="flood-stats">
-          {total.hit > TOO_MANY * total.villages && <p className="small warn-text" role="alert">Water in most villages is usually paddy planting, not flood. Try dates after planting: from about 28 July in Punjab and Haryana, later in eastern states.</p>}
-          <div className="row-sb"><span>Flooded</span><b className="mono">{bigArea(total.flood, U)} {U.areaUnit} · {pct(total.share)}</b></div>
-          <div className="row-sb small"><span>Villages {Math.round(HIT_SHARE * 100)}% or more flooded</span><span className="mono">{total.hit.toLocaleString('en-US')} of {total.villages.toLocaleString('en-US')}</span></div>
-          {res.useDry && <div className="row-sb small"><span>River / pond (wet in both)</span><span className="mono">{bigArea(total.perm, U)} {U.areaUnit}</span></div>}
-          <div className="row-sb small"><span>Never seen (cloud)</span><span className="mono">{pct(1 - total.seenShare)}</span></div>
-          <p className="small muted">Flood pictures: {dateList(res.run.flood)}.{res.run.failed > 0 ? ` ${res.run.failed} more could not be read.` : ''} {res.g.res} m pixels.</p>
+          {total.hit > TOO_MANY * total.villages && <p className="small warn-text" role="alert">{tr('Water in most villages is usually paddy planting, not flood. Try dates after planting: from about 28 July in Punjab and Haryana, later in eastern states.')}</p>}
+          <div className="row-sb"><span>{tr('Flooded')}</span><b className="mono">{bigArea(total.flood, U)} {U.areaUnit} · {pct(total.share)}</b></div>
+          <div className="row-sb small"><span>{tr('Villages {0}% or more flooded', Math.round(HIT_SHARE * 100))}</span><span className="mono">{tr('{0} of {1}', total.hit.toLocaleString('en-US'), total.villages.toLocaleString('en-US'))}</span></div>
+          {res.useDry && <div className="row-sb small"><span>{tr('River / pond (wet in both)')}</span><span className="mono">{bigArea(total.perm, U)} {U.areaUnit}</span></div>}
+          <div className="row-sb small"><span>{tr('Never seen (cloud)')}</span><span className="mono">{pct(1 - total.seenShare)}</span></div>
+          <p className="small muted">{tr('Flood pictures: {0}.{1} {2} m pixels.', dateList(res.run.flood), res.run.failed > 0 ? tr(' {0} more could not be read.', res.run.failed) : '', res.g.res)}</p>
 
-          <div className="seg dv-seg" role="group" aria-label="Show on the map">
-            <button className={d.show === 'water' ? 'on' : ''} aria-pressed={d.show === 'water'} onClick={() => d.setShow('water')}>Water</button>
-            <button className={d.show === 'villages' ? 'on' : ''} aria-pressed={d.show === 'villages'} onClick={() => d.setShow('villages')}>Share by village</button>
+          <div className="seg dv-seg" role="group" aria-label={tr('Show on the map')}>
+            <button className={d.show === 'water' ? 'on' : ''} aria-pressed={d.show === 'water'} onClick={() => d.setShow('water')}>{tr('Water')}</button>
+            <button className={d.show === 'villages' ? 'on' : ''} aria-pressed={d.show === 'villages'} onClick={() => d.setShow('villages')}>{tr('Share by village')}</button>
           </div>
           {d.show === 'water'
-            ? <div className="small lg-keys"><i className="fsq" style={{ background: 'rgb(40,120,235)' }} /> flood{res.useDry && <> <i className="fsq" style={{ background: 'rgb(16,44,120)' }} /> river/pond</>} <i className="fsq" style={{ background: 'rgb(214,216,220)' }} /> cloud</div>
-            : <div className="small lg-keys">{[...SHARE_STEPS].reverse().map((s) => <span key={s.label}><i className="fsq" style={{ background: s.colour }} />{s.label}</span>)}<span><i className="fsq" style={{ background: HIDDEN_COLOUR }} />mostly cloud</span></div>}
+            ? <div className="small lg-keys"><i className="fsq" style={{ background: 'rgb(40,120,235)' }} />{tr(' flood')}{res.useDry && <> <i className="fsq" style={{ background: 'rgb(16,44,120)' }} />{tr(' river/pond')}</>} <i className="fsq" style={{ background: 'rgb(214,216,220)' }} />{tr(' cloud')}</div>
+            : <div className="small lg-keys">{[...SHARE_STEPS].reverse().map((s) => <span key={s.label}><i className="fsq" style={{ background: s.colour }} />{tr(s.label)}</span>)}<span><i className="fsq" style={{ background: HIDDEN_COLOUR }} />{tr('mostly cloud')}</span></div>}
 
           <div className="dv-filter">
-            <input aria-label="Find a village" placeholder="Find a village" maxLength={60} value={find} onChange={(e) => { setFind(e.target.value); setMore(PAGE); }} />
-            <select aria-label="Sort villages" value={by} onChange={(e) => setBy(e.target.value as VillageSort)}><option value="flood">Most area</option><option value="share">Highest share</option><option value="name">Name</option></select>
+            <input aria-label={tr('Find a village')} placeholder={tr('Find a village')} maxLength={60} value={find} onChange={(e) => { setFind(e.target.value); setMore(PAGE); }} />
+            <select aria-label={tr('Sort villages')} value={by} onChange={(e) => setBy(e.target.value as VillageSort)}><option value="flood">{tr('Most area')}</option><option value="share">{tr('Highest share')}</option><option value="name">{tr('Name')}</option></select>
           </div>
-          {subs.length > 1 && <select className="full" aria-label="Sub-district" value={sub} onChange={(e) => { setSub(e.target.value); setMore(PAGE); }}>
-            <option value="">All sub-districts</option>
+          {subs.length > 1 && <select className="full" aria-label={tr('Sub-district')} value={sub} onChange={(e) => { setSub(e.target.value); setMore(PAGE); }}>
+            <option value="">{tr('All sub-districts')}</option>
             {subs.map((s) => <option key={s.name} value={s.name}>{s.name}: {bigArea(s.flood, U)} {U.areaUnit}, {pct(s.share)}</option>)}
           </select>}
-          <div ref={list} className="flood-list dv-list" role="listbox" aria-label="Villages">
+          <div ref={list} className="flood-list dv-list" role="listbox" aria-label={tr('Villages')}>
             {rows.slice(0, more).map((r) => (
               <button key={r.id} role="option" aria-selected={d.picked === r.id} className={`flood-row dv-row ${d.picked === r.id ? 'on' : ''}`} onClick={() => d.setPicked(r.id)}
-                title={`${r.name}, ${r.sub}: ${bigArea(r.area, U)} ${U.areaUnit} in all, ${pct(r.seenShare)} seen`}>
+                title={tr('{0}, {1}: {2} {3} in all, {4} seen', r.name, r.sub, bigArea(r.area, U), U.areaUnit, pct(r.seenShare))}>
                 <span className="nm">{r.name}<em>{r.sub}</em></span>
-                <span className="mono">{r.seen > 0 ? `${bigArea(r.flood, U)} ${U.areaUnit}` : 'cloud'}</span>
+                <span className="mono">{r.seen > 0 ? `${bigArea(r.flood, U)} ${U.areaUnit}` : tr('cloud')}</span>
                 <span className="mono">{pct(r.share)}{r.seen > 0 && r.seenShare < 0.5 ? '*' : ''}</span>
               </button>
             ))}
-            {!rows.length && <p className="small muted">No village by that name.</p>}
-            {rows.length > more && <button onClick={() => setMore(more + 200)}>Show more ({(rows.length - more).toLocaleString('en-US')} left)</button>}
+            {!rows.length && <p className="small muted">{tr('No village by that name.')}</p>}
+            {rows.length > more && <button onClick={() => setMore(more + 200)}>{tr('Show more ({0} left)', (rows.length - more).toLocaleString('en-US'))}</button>}
           </div>
-          <p className="small muted">% is of the ground the satellite saw.{rows.some((r) => r.seen > 0 && r.seenShare < 0.5) ? ' * more than half was under cloud.' : ''}</p>
+          <p className="small muted">{tr('% is of the ground the satellite saw.')}{rows.some((r) => r.seen > 0 && r.seenShare < 0.5) ? tr(' * more than half was under cloud.') : ''}</p>
           <div className="row2">
-            <button className="green" disabled={busyPdf} onClick={onPdf}>{busyPdf ? 'Working…' : '⇩ District report (PDF)'}</button>
-            <button onClick={onCsv}>Village table (CSV)</button>
+            <button className="green" disabled={busyPdf} onClick={onPdf}>{busyPdf ? tr('Working…') : tr('⇩ District report (PDF)')}</button>
+            <button onClick={onCsv}>{tr('Village table (CSV)')}</button>
           </div>
-          <button onClick={onGeoJson}>Export village map (GeoJSON)</button>
-          <p className="small muted">Standing water in paddy fields, and ponds that dry out by spring, count as flood. Water under crops or trees can read as dry. A guide, not an official damage survey.</p>
+          <button onClick={onGeoJson}>{tr('Export village map (GeoJSON)')}</button>
+          <p className="small muted">{tr('Standing water in paddy fields, and ponds that dry out by spring, count as flood. Water under crops or trees can read as dry. A guide, not an official damage survey.')}</p>
         </div>
       )}
     </div>

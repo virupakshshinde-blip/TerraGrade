@@ -7,6 +7,7 @@ import type { Units } from '../core/units';
 import { elevColor, cutFillColor } from './render';
 import { runFlow } from './runFlow';
 import { utmToLonLat } from '../core/utm';
+import { tr } from '../core/i18n';
 
 const IMAGERY = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile';
 
@@ -22,7 +23,7 @@ async function imageryFor(lon0: number, lat0: number, lon1: number, lat1: number
   const cx = cv.getContext('2d')!;
   const jobs: Promise<void>[] = [];
   for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++)
-    jobs.push(new Promise((ok, bad) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { cx.drawImage(im, (tx - tx0) * 256, (ty - ty0) * 256); ok(); }; im.onerror = () => bad(new Error('imagery tile')); im.src = `${IMAGERY}/${z}/${ty}/${tx}`; }));
+    jobs.push(new Promise((ok, bad) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { cx.drawImage(im, (tx - tx0) * 256, (ty - ty0) * 256); ok(); }; im.onerror = () => bad(new Error(tr('imagery tile'))); im.src = `${IMAGERY}/${z}/${ty}/${tx}`; }));
   await Promise.all(jobs);
   return { cv, toUv: (lon: number, lat: number): [number, number] => [(px(lon, z) - tx0 * 256) / cv.width, 1 - (py(lat, z) - ty0 * 256) / cv.height] };
 }
@@ -91,7 +92,7 @@ export function View3D({ g, zone, fileBase, mask, design, cutfill, units: U, onB
   });
 
   async function run(s: Surface) {
-    setBusy(`Raining on the ${s === 'design' ? 'graded' : 'existing'} field…`); setProgress(0); setCompare(null);
+    setBusy(s === 'design' ? tr('Raining on the graded field…') : tr('Raining on the existing field…')); setProgress(0); setCompare(null);
     try {
       const r = await runFlow(input(s), setProgress);
       setSurface(s); setResult({ surface: s, r }); setFrameIx(0); setPlaying(true);
@@ -102,9 +103,9 @@ export function View3D({ g, zone, fileBase, mask, design, cutfill, units: U, onB
     if (!sim.design) return;
     setCompare(null); setProgress(0);
     try {
-      setBusy('Raining on the existing field (1 of 2)…');
+      setBusy(tr('Raining on the existing field (1 of 2)…'));
       const before = await runFlow(input('existing'), (p) => setProgress(p / 2));
-      setBusy('Raining on the graded field (2 of 2)…');
+      setBusy(tr('Raining on the graded field (2 of 2)…'));
       const after = await runFlow(input('design'), (p) => setProgress(0.5 + p / 2));
       setCompare({ before, after });
       setSurface('design'); setResult({ surface: 'design', r: after }); setFrameIx(after.frames.length - 1);
@@ -118,7 +119,7 @@ export function View3D({ g, zone, fileBase, mask, design, cutfill, units: U, onB
     const c2 = [[g.x0, g.yTop], [g.x0 + g.w * g.cell, g.yTop - g.h * g.cell]].map(([x, y]) => utmToLonLat(x, y, zone));
     const lons = [...ll, ...c2].map((p) => p[0]), lats = [...ll, ...c2].map((p) => p[1]);
     setTexErr('');
-    imageryFor(Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)).then(setTex).catch(() => { setTexErr('Imagery could not be loaded here.'); setPaint('elevation'); });
+    imageryFor(Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)).then(setTex).catch(() => { setTexErr(tr('Imagery could not be loaded here.')); setPaint('elevation'); });
   }, [paint, tex, zone, g]);
 
   // scene: rebuilt when the terrain or exaggeration changes
@@ -251,7 +252,7 @@ export function View3D({ g, zone, fileBase, mask, design, cutfill, units: U, onB
   }
 
   const r = result?.r;
-  const flowTxt = (q: number) => (U.sys === 'us' ? `${(q * CFS).toFixed(1)} cfs` : `${q.toFixed(2)} m³/s`);
+  const flowTxt = (q: number) => (U.sys === 'us' ? tr('{0} cfs', (q * CFS).toFixed(1)) : `${q.toFixed(2)} m³/s`);
   const depthTxt = (rr: FlowResult) => { let m = 0; for (const v of rr.maxDepth) if (v > m) m = v; return U.depth(m); };
   const fr = frames ? frames[Math.min(frameIx, frames.length - 1)] : null;
 
@@ -266,61 +267,61 @@ export function View3D({ g, zone, fileBase, mask, design, cutfill, units: U, onB
   return (
     <div className="three-full">
       <div ref={host} className="three-host" />
-      {onBack && <button className="back-map" onClick={onBack}>‹ Map</button>}
+      {onBack && <button className="back-map" onClick={onBack}>{tr('‹ Map')}</button>}
       <div className="rain-stats">
-        <div>{busy ? busy : fr ? (fr.t <= stormMin * 60 ? 'Raining' : 'Rain stopped') : 'Ready'} {fr ? hrs(Math.round(fr.t / 60)) : '0:00'} · {inch(fell)} fell</div>
-        <div>Over {U.sys === 'us' ? '1 in' : '25 mm'}: {U.area(wetOver * sim.cell * sim.cell)} {U.areaUnit} · deepest {inch(deep * 1000)}</div>
-        <div>Ran off: {r ? inch((r.runoff / Math.max(1e-9, r.rained)) * rainIn * 25.4 * stormMin / 60) : inch(0)} · on field {r ? inch((r.stored / Math.max(1e-9, r.rained)) * rainIn * 25.4 * stormMin / 60) : inch(0)}</div>
+        <div>{tr('{0} {1} · {2} fell', busy ? busy : fr ? (fr.t <= stormMin * 60 ? tr('Raining') : tr('Rain stopped')) : tr('Ready'), fr ? hrs(Math.round(fr.t / 60)) : '0:00', inch(fell))}</div>
+        <div>{tr('Over {0}: {1} {2} · deepest {3}', U.sys === 'us' ? '1 in' : '25 mm', U.area(wetOver * sim.cell * sim.cell), U.areaUnit, inch(deep * 1000))}</div>
+        <div>{tr('Ran off: {0} · on field {1}', r ? inch((r.runoff / Math.max(1e-9, r.rained)) * rainIn * 25.4 * stormMin / 60) : inch(0), r ? inch((r.stored / Math.max(1e-9, r.rained)) * rainIn * 25.4 * stormMin / 60) : inch(0))}</div>
       </div>
       <div className="rain-panel">
         <div className="row">
-          <button className="blue" disabled={!!busy} onClick={() => run(surface)}>▶ Rain</button>
-          <button className="icon" title="Reset" onClick={() => { setResult(null); setCompare(null); setFrameIx(0); setPlaying(false); }}>↺</button>
-          <button className="icon" title={playing ? 'Pause' : 'Play'} disabled={!frames} onClick={() => { if (frames && frameIx >= frames.length - 1) setFrameIx(0); setPlaying((p) => !p); }}>{playing ? '❚❚' : '►'}</button>
-          <button className={`icon rec ${rec ? 'on' : ''}`} title={rec ? 'Stop recording and save the video' : 'Record a video of the 3D view'} aria-pressed={!!rec} onClick={toggleRec}>●</button>
+          <button className="blue" disabled={!!busy} onClick={() => run(surface)}>{tr('▶ Rain')}</button>
+          <button className="icon" title={tr('Reset')} onClick={() => { setResult(null); setCompare(null); setFrameIx(0); setPlaying(false); }}>↺</button>
+          <button className="icon" title={playing ? tr('Pause') : tr('Play')} disabled={!frames} onClick={() => { if (frames && frameIx >= frames.length - 1) setFrameIx(0); setPlaying((p) => !p); }}>{playing ? '❚❚' : '►'}</button>
+          <button className={`icon rec ${rec ? 'on' : ''}`} title={rec ? tr('Stop recording and save the video') : tr('Record a video of the 3D view')} aria-pressed={!!rec} onClick={toggleRec}>●</button>
           {busy && <span className="small muted">{Math.round(progress * 100)}%</span>}
         </div>
         <div className="seg2">
-          <button className={paint === 'elevation' ? 'on' : ''} onClick={() => setPaint('elevation')}>Elevation</button>
-          <button className={paint === 'imagery' ? 'on' : ''} disabled={!zone} onClick={() => setPaint('imagery')}>Imagery</button>
+          <button className={paint === 'elevation' ? 'on' : ''} onClick={() => setPaint('elevation')}>{tr('Elevation')}</button>
+          <button className={paint === 'imagery' ? 'on' : ''} disabled={!zone} onClick={() => setPaint('imagery')}>{tr('Imagery')}</button>
         </div>
         {texErr && <p className="small muted">{texErr}</p>}
         <div className="seg2">
-          <button className={surface === 'existing' ? 'on' : ''} onClick={() => setSurface('existing')}>Existing</button>
-          <button className={surface === 'design' ? 'on' : ''} disabled={!design} onClick={() => setSurface('design')}>Design</button>
+          <button className={surface === 'existing' ? 'on' : ''} onClick={() => setSurface('existing')}>{tr('Existing')}</button>
+          <button className={surface === 'design' ? 'on' : ''} disabled={!design} onClick={() => setSurface('design')}>{tr('Design')}</button>
         </div>
-        <div className="sl"><span>Rain</span><em>{U.sys === 'us' ? `${rainIn.toFixed(2)} in/hr` : `${(rainIn * 25.4).toFixed(0)} mm/hr`}</em></div>
+        <div className="sl"><span>{tr('Rain')}</span><em>{U.sys === 'us' ? `${rainIn.toFixed(2)} in/hr` : `${(rainIn * 25.4).toFixed(0)} mm/hr`}</em></div>
         <input type="range" min={0.1} max={6} step={0.05} value={rainIn} onChange={(e) => setRainIn(+e.target.value)} />
-        <div className="sl"><span>Storm length</span><em>{hrs(stormMin)} ({inch(rainIn * 25.4 * stormMin / 60)} total)</em></div>
+        <div className="sl"><span>{tr('Storm length')}</span><em>{tr('{0} ({1} total)', hrs(stormMin), inch(rainIn * 25.4 * stormMin / 60))}</em></div>
         <input type="range" min={10} max={720} step={10} value={stormMin} onChange={(e) => setStormMin(+e.target.value)} />
-        <div className="sl"><span>Soaks in</span><em>{inch(SOIL_GROUPS[soilGroup].mmH)}/hr · {SOIL_GROUPS[soilGroup].label.replace(/\s*\(.*\)$/, '')}</em></div>
+        <div className="sl"><span>{tr('Soaks in')}</span><em>{tr('{0}/hr · {1}', inch(SOIL_GROUPS[soilGroup].mmH), tr(SOIL_GROUPS[soilGroup].label).replace(/\s*\(.*\)$/, ''))}</em></div>
         <input type="range" min={0} max={groupKeys.length - 1} step={1} value={gi} onChange={(e) => setSoilGroup(groupKeys[+e.target.value])} />
-        <div className="sl"><span>Height stretch</span><em>{exag}×</em></div>
-        <input type="range" min={1} max={40} step={1} value={exag} onChange={(e) => setExag(+e.target.value)} aria-label="Height stretch" />
+        <div className="sl"><span>{tr('Height stretch')}</span><em>{exag}×</em></div>
+        <input type="range" min={1} max={40} step={1} value={exag} onChange={(e) => setExag(+e.target.value)} aria-label={tr('Height stretch')} />
         <div className="seg2">
-          {(['slow', 'normal', 'fast'] as const).map((v) => <button key={v} className={speed === v ? 'on' : ''} onClick={() => setSpeed(v)}>{v[0].toUpperCase() + v.slice(1)}</button>)}
+          {(['slow', 'normal', 'fast'] as const).map((v) => <button key={v} className={speed === v ? 'on' : ''} onClick={() => setSpeed(v)}>{tr(v[0].toUpperCase() + v.slice(1))}</button>)}
         </div>
-        {frames && <input aria-label="Time" type="range" min={0} max={frames.length - 1} value={frameIx} onChange={(e) => { setPlaying(false); setFrameIx(+e.target.value); }} />}
-        <button className="more" onClick={() => setMore(!more)}>{more ? '▾' : '▸'} More</button>
+        {frames && <input aria-label={tr('Time')} type="range" min={0} max={frames.length - 1} value={frameIx} onChange={(e) => { setPlaying(false); setFrameIx(+e.target.value); }} />}
+        <button className="more" onClick={() => setMore(!more)}>{more ? '▾' : '▸'}{tr(' More')}</button>
         {more && (
           <div className="stack-v">
-            <label>Then watch <input type="number" min={0} max={1440} value={afterMin} onChange={(e) => setAfterMin(+e.target.value)} /> min</label>
-            <label>Detail <select value={detail} onChange={(e) => setDetail(e.target.value as 'normal' | 'fine')}><option value="normal">Normal</option><option value="fine">Fine (slower)</option></select></label>
-            <button disabled={!!busy || !design} onClick={runCompare}>Compare before and after grading</button>
+            <label>{tr('Then watch ')}<input type="number" min={0} max={1440} value={afterMin} onChange={(e) => setAfterMin(+e.target.value)} />{tr(' min')}</label>
+            <label>{tr('Detail ')}<select value={detail} onChange={(e) => setDetail(e.target.value as 'normal' | 'fine')}><option value="normal">{tr('Normal')}</option><option value="fine">{tr('Fine (slower)')}</option></select></label>
+            <button disabled={!!busy || !design} onClick={runCompare}>{tr('Compare before and after grading')}</button>
             {r && <Hydrograph r={r} stormSec={stormMin * 60} flowTxt={flowTxt} />}
             {r && <table className="mini"><tbody>
-              <tr><th>Rain on the field</th><td>{U.vol(r.rained)} {U.volUnit}</td></tr>
-              <tr><th>Ran off</th><td>{U.vol(r.runoff)} {U.volUnit} ({((r.runoff / Math.max(r.rained, 1e-9)) * 100).toFixed(0)}%)</td></tr>
-              <tr><th>Soaked in</th><td>{U.vol(r.soaked)} {U.volUnit}</td></tr>
-              <tr><th>Peak outflow</th><td>{flowTxt(r.peakQ)} at {Math.round(r.peakT / 60)} min</td></tr>
-              <tr><th>Deepest water</th><td>{depthTxt(r)}</td></tr>
+              <tr><th>{tr('Rain on the field')}</th><td>{U.vol(r.rained)} {U.volUnit}</td></tr>
+              <tr><th>{tr('Ran off')}</th><td>{U.vol(r.runoff)} {U.volUnit} ({((r.runoff / Math.max(r.rained, 1e-9)) * 100).toFixed(0)}%)</td></tr>
+              <tr><th>{tr('Soaked in')}</th><td>{U.vol(r.soaked)} {U.volUnit}</td></tr>
+              <tr><th>{tr('Peak outflow')}</th><td>{tr('{0} at {1} min', flowTxt(r.peakQ), Math.round(r.peakT / 60))}</td></tr>
+              <tr><th>{tr('Deepest water')}</th><td>{depthTxt(r)}</td></tr>
             </tbody></table>}
-            {compare && <table className="mini"><thead><tr><th /><th>Existing</th><th>Graded</th></tr></thead><tbody>
-              <tr><th>Peak outflow</th><td>{flowTxt(compare.before.peakQ)}</td><td>{flowTxt(compare.after.peakQ)}</td></tr>
-              <tr><th>Ran off</th><td>{U.vol(compare.before.runoff)}</td><td>{U.vol(compare.after.runoff)}</td></tr>
-              <tr><th>Standing at end</th><td>{U.area(compare.before.endWetArea)}</td><td>{U.area(compare.after.endWetArea)}</td></tr>
+            {compare && <table className="mini"><thead><tr><th /><th>{tr('Existing')}</th><th>{tr('Graded')}</th></tr></thead><tbody>
+              <tr><th>{tr('Peak outflow')}</th><td>{flowTxt(compare.before.peakQ)}</td><td>{flowTxt(compare.after.peakQ)}</td></tr>
+              <tr><th>{tr('Ran off')}</th><td>{U.vol(compare.before.runoff)}</td><td>{U.vol(compare.after.runoff)}</td></tr>
+              <tr><th>{tr('Standing at end')}</th><td>{U.area(compare.before.endWetArea)}</td><td>{U.area(compare.after.endWetArea)}</td></tr>
             </tbody></table>}
-            <p className="muted small">Shallow-water model (local inertial, Bates et al. 2010), Manning's n 0.035, {U.dist(sim.cell)} grid. Drag to orbit, scroll to zoom.</p>
+            <p className="muted small">{tr('Shallow-water model (local inertial, Bates et al. 2010), Manning\'s n 0.035, {0} grid. Drag to orbit, scroll to zoom.', U.dist(sim.cell))}</p>
           </div>
         )}
       </div>
@@ -335,13 +336,13 @@ function Hydrograph({ r, stormSec, flowTxt }: { r: FlowResult; stormSec: number;
   const x = (t: number) => P + ((W - P - 6) * t) / tMax, y = (q: number) => H - 18 - ((H - 26) * q) / qMax;
   const d = r.hydro.map((p, k) => `${k ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.q).toFixed(1)}`).join('');
   return (
-    <svg className="hydro" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Outflow over time, peak ${flowTxt(r.peakQ)}`}>
+    <svg className="hydro" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={tr('Outflow over time, peak {0}', flowTxt(r.peakQ))}>
       <rect x={P} y={8} width={Math.max(0, x(Math.min(stormSec, tMax)) - P)} height={H - 26} fill="currentColor" opacity={0.06} />
       <line x1={P} x2={W - 6} y1={H - 18} y2={H - 18} stroke="currentColor" opacity={0.3} />
       <path d={d} fill="none" stroke="#1f6fd1" strokeWidth={2} />
       <text x={P} y={H - 4} fontSize={10} fill="currentColor" opacity={0.7}>0</text>
-      <text x={W - 6} y={H - 4} fontSize={10} textAnchor="end" fill="currentColor" opacity={0.7}>{Math.round(tMax / 60)} min</text>
-      <text x={P + 4} y={16} fontSize={10} fill="currentColor" opacity={0.7}>Outflow, peak {flowTxt(r.peakQ)} · shaded = raining</text>
+      <text x={W - 6} y={H - 4} fontSize={10} textAnchor="end" fill="currentColor" opacity={0.7}>{tr('{0} min', Math.round(tMax / 60))}</text>
+      <text x={P + 4} y={16} fontSize={10} fill="currentColor" opacity={0.7}>{tr('Outflow, peak {0} · shaded = raining', flowTxt(r.peakQ))}</text>
     </svg>
   );
 }

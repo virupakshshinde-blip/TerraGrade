@@ -3,6 +3,7 @@
 // tab works as before with the simple water test.
 import { CLOUD, DRY, NODATA, WATER, type SceneWindow } from './flood';
 import { parseServerUrl } from './serverUrl';
+import { tr } from './i18n';
 
 export const FLOOD_AI_URL = parseServerUrl(import.meta.env?.VITE_FLOOD_AI);
 
@@ -11,7 +12,7 @@ export interface AiWater { w: number; h: number; x0: number; yTop: number; cell:
 /** Picture classes from the model's % chance of water (255 = no data). */
 export function aiWindow(r: AiWater, threshold = 50): SceneWindow {
   const raw = atob(r.water), n = r.w * r.h;
-  if (raw.length !== n) throw new Error('the AI server sent an incomplete map');
+  if (raw.length !== n) throw new Error(tr('the AI server sent an incomplete map'));
   const cls = new Uint8Array(n);
   for (let k = 0; k < n; k++) { const p = raw.charCodeAt(k); cls[k] = p > 100 ? NODATA : p >= threshold ? WATER : DRY; }
   return { w: r.w, h: r.h, x0: r.x0, yTop: r.yTop, cell: r.cell, cls, mndwi: new Float32Array(0) };
@@ -44,10 +45,10 @@ export async function readAiWater(scene: string, box: [number, number, number, n
   for (let tries = 0; ; tries++) {
     let r: Response;
     try { r = await fetch(url, { signal }); }
-    catch (e) { if (signal?.aborted) throw e; throw new Error('the AI server did not answer'); }
+    catch (e) { if (signal?.aborted) throw e; throw new Error(tr('the AI server did not answer')); }
     if (r.ok) return aiWindow((await r.json()) as AiWater);
     if (r.status === 503 && tries < 30) { await wait(retryMs, signal); continue; }
     const why = await r.json().then((j) => (typeof j.detail === 'string' ? j.detail : ''), () => '');
-    throw new Error(why || `the AI server answered ${r.status}`);
+    throw new Error(why || tr('the AI server answered {0}', r.status));
   }
 }

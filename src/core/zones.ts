@@ -1,5 +1,6 @@
 import { Grid, cellCenter } from './grid';
 import { Plane, Earthwork, fitPlane, fixedSlopePlane, planeAt } from './plane';
+import { tr } from './i18n';
 
 /** Direction of the strips a field is split into: 'ns' = stacked north to south, 'ew' = side by side west to east. */
 export type SplitAxis = 'ns' | 'ew';
@@ -69,7 +70,7 @@ export function designZones(
     const zm = new Uint8Array(mask.length);
     let c = 0;
     for (let k = 0; k < zm.length; k++) if (zone[k] === z) { zm[k] = 1; c++; }
-    if (c < 3) throw new Error(`Zone ${z + 1} has fewer than 3 cells. Use fewer zones.`);
+    if (c < 3) throw new Error(tr('Zone {0} has fewer than 3 cells. Use fewer zones.', z + 1));
     planes.push(fixed ? fixedSlopePlane(g, zm, fixed.sx, fixed.sy) : fitPlane(g, zm));
   }
   const raw = new Float32Array(g.w * g.h).fill(NaN);

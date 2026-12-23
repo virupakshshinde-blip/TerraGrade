@@ -3,6 +3,7 @@
 // Ag displays and office software (John Deere Operations Center, Ag Leader SMS, Trimble Farmer,
 // QGIS, ArcGIS) read these. Written from the published ESRI Shapefile Technical Description (1998).
 import { Grid, Pt, cellCenter } from './grid';
+import { tr } from './i18n';
 
 // ---- zip (stored, no compression)
 const CRC = (() => {
@@ -132,7 +133,7 @@ export function designShapefiles(g: Grid, surf: Float32Array, mask: Uint8Array, 
       box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y);
       zr[0] = Math.min(zr[0], d); zr[1] = Math.max(zr[1], d);
     }
-  if (!recs.length) throw new Error('No design points inside the field');
+  if (!recs.length) throw new Error(tr('No design points inside the field'));
   const pts = shpFiles(11, recs, box, zr);
   const pDbf = dbf([{ name: 'ID', len: 9, dec: 0 }, { name: 'EASTING', len: 12, dec: 2 }, { name: 'NORTHING', len: 12, dec: 2 }, { name: 'EXIST_M', len: 10, dec: 3 }, { name: 'DESIGN_M', len: 10, dec: 3 }, { name: 'CUT_M', len: 10, dec: 3 }], rows);
 
