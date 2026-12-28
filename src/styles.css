@@ -273,7 +273,9 @@ button.big{min-height:40px}
 /* map chrome */
 .app.csx .mapview .readout{left:50%;right:auto;top:auto;bottom:10px;transform:translateX(-50%);pointer-events:none;background:#141817e6;border:1px solid var(--ln);border-radius:7px;font-size:12px;padding:4px 10px;white-space:nowrap;color:#d7e0dd}
 .app.csx .draw-hint{top:10px;background:#141817f0;border-color:var(--ln);max-width:calc(100% - 700px);min-width:max-content}
-.app.csx .draw-hint.check{border-color:#e0a030}
+/* a long note: keep clear of the side panel on the left and the zoom buttons on the right, wrapping if it must */
+.app.csx .draw-hint.check{border-color:#e0a030;left:auto;right:64px;transform:none;min-width:0;max-width:calc(100% - 460px)}
+.app.csx .draw-hint.check button{flex:none}
 .app.csx .draw-hint button{min-height:26px;padding:1px 10px;font-size:12px}
 .app.csx .draw-hint button.primary{background:var(--g);border-color:var(--g);color:var(--g-ink)}
 .legend-card{position:absolute;right:56px;top:10px;z-index:700;min-width:230px;max-width:290px;background:#141817f0;border:1px solid var(--ln);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;box-shadow:0 8px 24px #0008}
