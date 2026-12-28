@@ -64,7 +64,7 @@ export interface Claim {
 }
 
 export const newClaim = (field: string, boundary: Pt[], id: string, now: Date): Claim => ({
-  v: 1, id, field, boundary, since: '', until: '', cause: 'natural', farmer: '', village: '', survey: '', policy: '', crop: 'Paddy', sown: '', notes: '',
+  v: 1, id, field, boundary, since: '', until: '', cause: 'natural', farmer: '', village: '', survey: '', policy: '', crop: tr('Paddy'), sown: '', notes: '',
   reported: false, docket: '', photos: [], updatedAt: now.toISOString(),
 });
 

@@ -58,10 +58,10 @@ const hi: Dict = {
   '1/2 in/day': '1/2 इंच/दिन',
   '1/4 in/day': '1/4 इंच/दिन',
   '2 in/h for an hour on {0} vs today\'s ground.': 'एक घंटे तक 2 इंच/घंटा बारिश: {0} और आज की जमीन की तुलना।',
-  '2. Dry date': '2. सूखी तारीख',
+  '2. Dry date': '2. सूखे दिन की तारीख',
   '2. Flood dates': '2. बाढ़ की तारीखें',
   '3. Depth from your elevation': '3. जमीन की ऊंचाई से गहराई',
-  '3. Dry dates': '3. सूखी तारीखें',
+  '3. Dry dates': '3. सूखे दिनों की तारीखें',
   '3/4 in/day': '3/4 इंच/दिन',
   '3/8 in/day': '3/8 इंच/दिन',
   '4. Coming days': '4. आने वाले दिन',
@@ -69,28 +69,28 @@ const hi: Dict = {
   '6. Daily alerts': '6. रोज की चेतावनी',
   '90% range from {0} of height error.': 'ऊंचाई में {0} की गलती से निकला 90% दायरा।',
   'A drone DEM with ground control is usually about ±5 cm; a satellite DEM is metres.':
-    'जमीनी नियंत्रण बिंदुओं वाले ड्रोन की ऊंचाई आम तौर पर लगभग ±5 सेमी सही होती है; उपग्रह वाली कई मीटर तक गलत हो सकती है।',
+    'जमीनी नियंत्रण बिंदुओं वाले ड्रोन की ऊंचाई आम तौर पर लगभग ±5 सेमी सही होती है; सैटेलाइट वाली कई मीटर तक गलत हो सकती है।',
   'A drone or lidar point cloud (LAS or LAZ: ground-classified points are used when present), or a GeoTIFF DEM from a drone, survey or Bhuvan CartoDEM in WGS84 lat/lon or UTM.':
     'ड्रोन या लिडार का पॉइंट क्लाउड (LAS या LAZ: जमीन वाले बिंदु हों तो वही लिए जाते हैं), या ड्रोन, सर्वे या Bhuvan CartoDEM की GeoTIFF ऊंचाई फाइल, WGS84 अक्षांश/देशांतर या UTM में।',
   'A guide, not financial advice. The extra yield is your estimate and is the same every year. Deep cuts can lower yields for the first seasons. Tax is left out. If the field needs levelling again, spread that cost into upkeep.':
-    'यह सिर्फ अंदाज के लिए है, पैसों की सलाह नहीं। अतिरिक्त पैदावार आपका अपना अनुमान है और हर साल एक जैसी मानी गई है। गहरी खुदाई से शुरू के कुछ मौसम पैदावार घट सकती है। टैक्स नहीं जोड़ा गया। अगर खेत को दोबारा समतल करना पड़े तो वह खर्च रखरखाव में बांटकर जोड़ें।',
+    'यह सिर्फ अंदाज के लिए है, पैसों की सलाह नहीं। अतिरिक्त पैदावार आपका अपना अनुमान है और हर साल एक जैसी मानी गई है। गहरी खुदाई से शुरू के कुछ सीजन पैदावार घट सकती है। टैक्स नहीं जोड़ा गया। अगर खेत को दोबारा समतल करना पड़े तो वह खर्च रखरखाव में बांटकर जोड़ें।',
   'A link that opens this design in field mode on the operator\'s phone':
     'ऐसा लिंक जो ऑपरेटर के फोन पर यह डिजाइन फील्ड मोड में खोलता है',
-  'A stick or tape standing in the water.': 'पानी में खड़ी लाठी या नापने का फीता।',
+  'A stick or tape standing in the water.': 'पानी में खड़ा डंडा या नापने का फीता।',
   'a survey': 'सर्वे',
   'A tube well, road, tree or marker stone that shows where this is.':
     'ट्यूबवेल, सड़क, पेड़ या निशानी का पत्थर, जिससे जगह पहचानी जाए।',
   'A usual flood lasts {0}. The longest was {1}, from {2}.': 'आम तौर पर बाढ़ {0} रहती है। सबसे लंबी {1} रही, {2} से।',
-  'A: sand, loamy sand (0.30 in/h)': 'A: रेत, दोमट रेत (0.30 इंच/घंटा)',
+  'A: sand, loamy sand (0.30 in/h)': 'A: रेत, दोमट बलुई (0.30 इंच/घंटा)',
   'AI (Prithvi)': 'AI (पृथ्वी मॉडल)',
   'AI water did not work: {0}. The map shows the simple water test. {1}':
     'AI पानी नहीं पहचान पाया: {0}। नक्शे में साधारण जांच दिख रही है। {1}',
   'About the field': 'खेत के बारे में',
   'about the same as the rest ({0} against {1})': 'बाकी खेत जैसी ही ({1} के मुकाबले {0})',
   'About waterings': 'सिंचाई दर्ज करने के बारे में',
-  'Above the 2-year flood': '2 साल वाली बाढ़ से ऊपर',
-  'Above the 20-year flood': '20 साल वाली बाढ़ से ऊपर',
-  'Above the 5-year flood': '5 साल वाली बाढ़ से ऊपर',
+  'Above the 2-year flood': '2 साल में एक बार आने वाली बाढ़ से ऊपर',
+  'Above the 20-year flood': '20 साल में एक बार आने वाली बाढ़ से ऊपर',
+  'Above the 5-year flood': '5 साल में एक बार आने वाली बाढ़ से ऊपर',
   'Accuracy class': 'सटीकता का दर्जा',
   'acre': 'एकड़',
   'Actions': 'काम',
@@ -123,7 +123,7 @@ const hi: Dict = {
   'Area of all villages': 'सभी गांवों का क्षेत्रफल',
   'Area too large for GLO-30': 'GLO-30 के लिए क्षेत्र बहुत बड़ा है',
   'Area too large for the worldwide terrain': 'दुनिया भर वाली ऊंचाई के लिए क्षेत्र बहुत बड़ा है',
-  'Area too large: draw a smaller field': 'क्षेत्र बहुत बड़ा है: छोटा खेत बनाएं',
+  'Area too large: draw a smaller field': 'क्षेत्र बहुत बड़ा है: छोटा घेरा बनाएं',
   'Area, elevation range and relief of the field you drew': 'आपके बनाए खेत का क्षेत्रफल, ऊंचाई और उतार-चढ़ाव',
   'As-built': 'काम के बाद',
   'As-built points': 'काम के बाद नापे बिंदु',
@@ -142,9 +142,9 @@ const hi: Dict = {
   'Balance each section': 'हर हिस्से की मिट्टी अलग बराबर करें',
   'Balance whole field': 'पूरे खेत की मिट्टी साथ बराबर करें',
   'Before': 'पहले',
-  'Before you report': 'रिपोर्ट करने से पहले',
+  'Before you report': 'सूचना देने से पहले',
   'Before-work ground': 'काम से पहले की जमीन',
-  'Below the 2-year flood': '2 साल वाली बाढ़ से नीचे',
+  'Below the 2-year flood': '2 साल में एक बार आने वाली बाढ़ से नीचे',
   'benchmark': 'बेंचमार्क',
   'Benchmark check: {0} {1} {2}{3}.{4}': 'बेंचमार्क की जांच: {0} {1} {2}{3}।{4}',
   'Benchmark height, {0}': 'बेंचमार्क की ऊंचाई, {0}',
@@ -152,7 +152,7 @@ const hi: Dict = {
   'Big fields load.': 'बड़े खेत भी खुलते हैं।',
   'BLE receiver': 'BLE रिसीवर',
   'Blend into imagery': 'तस्वीर में मिलाएं',
-  'Blue: water seen by the satellite.': 'नीला: उपग्रह को दिखा पानी।',
+  'Blue: water seen by the satellite.': 'नीला: सैटेलाइट को दिखा पानी।',
   'Bluetooth / USB': 'ब्लूटूथ / USB',
   'Bluetooth LE': 'ब्लूटूथ LE',
   'Bluetooth receiver': 'ब्लूटूथ रिसीवर',
@@ -173,9 +173,9 @@ const hi: Dict = {
   'Cause': 'कारण',
   'Cell CSV': 'हर खाने की CSV',
   'Cells this coarse mean a satellite DEM, good to about ±2 m: fine for a first look, not for pricing dirt.':
-    'इतने बड़े खाने मतलब उपग्रह वाली ऊंचाई है, लगभग ±2 मीटर तक सही: पहली नजर के लिए ठीक, मिट्टी का खर्च निकालने के लिए नहीं।',
+    'इतने बड़े खाने मतलब सैटेलाइट वाली ऊंचाई है, लगभग ±2 मीटर तक सही: पहली नजर के लिए ठीक, मिट्टी का खर्च निकालने के लिए नहीं।',
   'Chance of passing the 2-year flood: {0} · 5-year: {1} · 20-year: {2} {3}':
-    '2 साल वाली बाढ़ पार होने की संभावना: {0} · 5 साल वाली: {1} · 20 साल वाली: {2} {3}',
+    '2 साल में एक बार आने वाली बाढ़ पार होने की संभावना: {0} · 5 साल वाली: {1} · 20 साल वाली: {2} {3}',
   'Check benchmark': 'बेंचमार्क जांचें',
   'Check the CanElevation index for the flight year.': 'उड़ान का साल CanElevation सूची में देखें।',
   'Check the national mapping portal for the flight year.': 'उड़ान का साल देश के नक्शा पोर्टल पर देखें।',
@@ -184,7 +184,7 @@ const hi: Dict = {
   'Chickpea (gram)': 'चना',
   'Choose an example…': 'उदाहरण चुनें…',
   'Choose…': 'चुनें…',
-  'Claim pack: {0}': 'दावे की फाइल: {0}',
+  'Claim pack: {0}': 'क्लेम की फाइल: {0}',
   'Clay': 'चिकनी मिट्टी',
   'Clay loam': 'चिकनी दोमट',
   'Clear': 'मिटाएं',
@@ -193,20 +193,20 @@ const hi: Dict = {
   'Clear lines': 'रेखाएं मिटाएं',
   'Clear reservoir': 'जलाशय मिटाएं',
   'Clear, with no or little open water: {0}. Water under a standing crop can be missed.':
-    'साफ तस्वीर, खुला पानी नहीं या बहुत कम: {0}। खड़ी फसल के नीचे का पानी छूट सकता है।',
+    'इन तारीखों की तस्वीर साफ है, पर खुला पानी नहीं दिखा या बहुत कम दिखा: {0}। खड़ी फसल के नीचे का पानी तस्वीर में छूट सकता है।',
   'Close': 'बंद करें',
-  'Close district flood': 'जिले की बाढ़ बंद करें',
+  'Close district flood': 'जिले की बाढ़ का नक्शा बंद करें',
   'Close farm view': 'सारे खेतों का दृश्य बंद करें',
   'Close level survey': 'लेवल सर्वे बंद करें',
   'Close up, showing plants under water or lying flat. The procedure asks for this one.':
-    'पास से, जिसमें पौधे पानी में डूबे या गिरे दिखें। सरकारी प्रक्रिया में यही फोटो मांगी जाती है।',
+    'पास से लें, जिसमें पौधे पानी में डूबे या गिरे हुए दिखें। बीमा के नियमों में यही फोटो मांगी जाती है।',
   'Controls': 'नियंत्रण',
   'Coordinates: EPSG:{0} (UTM metres). Grades in percent; + means rising to the east / north.':
     'निर्देशांक: EPSG:{0} (UTM मीटर)। ढाल प्रतिशत में; + मतलब पूर्व / उत्तर की ओर चढ़ाई।',
   'Copy field list ({0})': 'खेतों की सूची कॉपी करें ({0})',
   'Copy link': 'लिंक कॉपी करें',
   'Corn': 'मक्का',
-  'Could not delete the claim.': 'दावा हटाया नहीं जा सका।',
+  'Could not delete the claim.': 'फाइल हटाई नहीं जा सकी।',
   'Could not get the pictures ({0}).': 'तस्वीरें नहीं मिल सकीं ({0})।',
   'Could not get the weather: {0}. {1}': 'मौसम की जानकारी नहीं मिली: {0}। {1}',
   'Could not get: {0}.': 'नहीं मिल सका: {0}।',
@@ -216,7 +216,7 @@ const hi: Dict = {
     'SoilGrids से जानकारी नहीं मिली ({0})। मिट्टी की किस्म खुद चुनें।',
   'Could not load the villages ({0}).': 'गांवों की जानकारी नहीं मिली ({0})।',
   'Could not load the villages ({0}).{1}': 'गांवों की जानकारी नहीं मिली ({0})।{1}',
-  'Could not make the claim pack ({0}).': 'दावे की फाइल नहीं बन सकी ({0})।',
+  'Could not make the claim pack ({0}).': 'क्लेम की फाइल नहीं बन सकी ({0})।',
   'Could not make the district report ({0}).': 'जिले की रिपोर्ट नहीं बन सकी ({0})।',
   'Could not make the drainage report ({0}).': 'जल निकासी की रिपोर्ट नहीं बन सकी ({0})।',
   'Could not make the flood report ({0}).': 'बाढ़ की रिपोर्ट नहीं बन सकी ({0})।',
@@ -254,14 +254,14 @@ const hi: Dict = {
   'Irrigation': 'सिंचाई',
   'it covers more than 400 km²; clip it to the field first': 'यह 400 km² से ज्यादा का है; पहले इसे खेत जितना काट लें',
   'it has no coordinate system; export it from your drone software in WGS84 UTM (e.g. EPSG 32643 for most of India, 32615 for Arkansas)':
-    'इसमें निर्देशांक का प्रकार नहीं है; ड्रोन सॉफ्टवेयर से WGS84 UTM में निकालें (जैसे भारत के ज्यादातर हिस्से के लिए EPSG 32643, अर्कांसस के लिए 32615)',
+    'इसमें निर्देशांक का प्रकार नहीं है; ड्रोन सॉफ्टवेयर से WGS84 UTM में एक्सपोर्ट करें (जैसे भारत के ज्यादातर हिस्से के लिए EPSG 32643, अर्कांसस के लिए 32615)',
   'it has no map position (not georeferenced)': 'इसमें नक्शे की जगह नहीं है (georeferenced नहीं)',
   'it has no points': 'इसमें कोई बिंदु नहीं है',
   'it is {0}×{1} pixels, more than a browser tab can hold; clip it to the field or save it at a coarser cell size':
     'यह {0}×{1} पिक्सेल की है, जो ब्राउजर में नहीं समाती; इसे खेत जितना काटें या बड़े खानों में सेव करें',
   'it is not a GeoTIFF': 'यह GeoTIFF नहीं है',
   'it is not a LAS or LAZ file': 'यह LAS या LAZ फाइल नहीं है',
-  'Crop flood record': 'फसल बाढ़ रिकॉर्ड',
+  'Crop flood record': 'बाढ़ से फसल के नुकसान का रिकॉर्ड',
   'crop from': 'फसल कब से',
   'crop goes thirsty': 'यहां से फसल प्यासी',
   'Crop health': 'फसल की सेहत',
@@ -308,13 +308,13 @@ const hi: Dict = {
   'Dig depth': 'खुदाई की गहराई',
   'Dirt to cut for the saved design': 'सेव किए डिजाइन में खोदी जाने वाली मिट्टी',
   'Dirt to fill for the saved design': 'सेव किए डिजाइन में भरी जाने वाली मिट्टी',
-  'Dam release, broken bund or blocked drain': 'बांध से छोड़ा पानी, टूटी मेड़ या बंद नाला',
-  'Dam release, broken bund, blocked drain': 'बांध से छोड़ा पानी, टूटी मेड़, बंद नाला',
+  'Dam release, broken bund or blocked drain': 'बांध से छोड़ा गया पानी, टूटा तटबंध या जाम नाला',
+  'Dam release, broken bund, blocked drain': 'बांध से छोड़ा गया पानी, टूटा तटबंध, जाम नाला',
   'Data quality': 'डेटा कितना भरोसेमंद है',
   'DataMeet Indian Village Boundaries (ODbL), census 2001': 'DataMeet भारतीय गांव सीमाएं (ODbL), जनगणना 2001',
   'Date unknown': 'तारीख पता नहीं',
   'Dates, details and photos were entered by the user and are not verified.':
-    'तारीखें, विवरण और फोटो उपयोगकर्ता ने भरे हैं और इनकी जांच नहीं हुई है।',
+    'तारीखें, जानकारी और फोटो फाइल भरने वाले ने खुद डाली हैं; इनकी जांच नहीं हुई है।',
   'Days to harvest': 'कटाई तक के दिन',
   'Dead reckoning': 'अनुमानित स्थिति',
   'Deepest cut': 'सबसे गहरी खुदाई',
@@ -356,10 +356,10 @@ const hi: Dict = {
   'Does not pay back': 'लागत वापस नहीं आती',
   'Downloading lidar…': 'लिडार डाउनलोड हो रहा है…',
   'Downloads about 100 MB of satellite pictures and takes a minute or more.':
-    'उपग्रह की लगभग 100 MB तस्वीरें डाउनलोड होती हैं; एक मिनट या ज्यादा लगता है।',
+    'सैटेलाइट की लगभग 100 MB तस्वीरें डाउनलोड होती हैं; एक मिनट या ज्यादा लगता है।',
   'Drag to move the toolbar (double-click to put it back)':
     'टूलबार खिसकाने के लिए खींचें (वापस रखने के लिए दो बार दबाएं)',
-  'Drain': 'पानी का मुहाना',
+  'Drain': 'निकास',
   'Drainage': 'जल निकासी',
   'drainage {0} standing water {1} outlet': 'जल निकासी {0} खड़ा पानी {1} निकास',
   'Drainage coefficient': 'निकासी दर (रोज कितना पानी निकले)',
@@ -367,7 +367,7 @@ const hi: Dict = {
   'Drainage: before and after (continued)': 'जल निकासी: पहले और बाद में (जारी)',
   'Drainage.': 'जल निकासी।',
   'Drains to': 'पानी कहां निकले',
-  'Draw a field first.': 'पहले खेत बनाएं।',
+  'Draw a field first.': 'पहले नक्शे पर खेत का घेरा बनाएं।',
   'Draw a lateral: tap points along it, double-click the last one':
     'सहायक पाइप बनाएं: उसके साथ-साथ बिंदु दबाएं, आखिरी पर दो बार',
   'Draw a main: tap points along it, double-click the last one':
@@ -376,8 +376,8 @@ const hi: Dict = {
   'Draw field area': 'खेत का घेरा बनाएं',
   'Draw lines across the field to split it. Each section gets its own plane.':
     'खेत को बांटने के लिए आर-पार रेखाएं खींचें। हर हिस्से की अपनी ढाल होगी।',
-  'Draw or open a field first': 'पहले खेत बनाएं या खोलें',
-  'Draw or open a field first, then start a survey.': 'पहले खेत बनाएं या खोलें, फिर सर्वे शुरू करें।',
+  'Draw or open a field first': 'पहले खेत का घेरा बनाएं या सेव खेत खोलें',
+  'Draw or open a field first, then start a survey.': 'पहले खेत का घेरा बनाएं या सेव खेत खोलें, फिर सर्वे शुरू करें।',
   'Draw round an area to keep tile out of it, double-click to close':
     'जहां पाइप नहीं डालनी उसका घेरा बनाएं, बंद करने के लिए दो बार दबाएं',
   'Draw the dam': 'बांध बनाएं',
@@ -386,10 +386,10 @@ const hi: Dict = {
   'Drone or lidar point cloud (LAS, LAZ) or a GeoTIFF DEM from a drone, survey or Bhuvan CartoDEM':
     'ड्रोन या लिडार का पॉइंट क्लाउड (LAS, LAZ), या ड्रोन, सर्वे या भुवन CartoDEM की GeoTIFF फाइल',
   'Drop between levees': 'मेड़ों के बीच ऊंचाई का अंतर',
-  'Dry date from': 'सूखी तारीख, कब से',
-  'Dry date to': 'सूखी तारीख, कब तक',
-  'Dry dates, from': 'सूखी तारीखें, कब से',
-  'Dry dates, to': 'सूखी तारीखें, कब तक',
+  'Dry date from': 'सूखे दिन की तारीख, कब से',
+  'Dry date to': 'सूखे दिन की तारीख, कब तक',
+  'Dry dates, from': 'सूखे दिनों की तारीखें, कब से',
+  'Dry dates, to': 'सूखे दिनों की तारीखें, कब तक',
   'Dry picture: {0}, {1} ({2}).': 'सूखे समय की तस्वीर: {0}, {1} ({2})।',
   'Dry pictures': 'सूखे समय की तस्वीरें',
   'Dry pictures: Sentinel-2, {0}.': 'सूखे समय की तस्वीरें: Sentinel-2, {0}।',
@@ -425,7 +425,7 @@ const hi: Dict = {
     'सिर्फ अनुमान। बांध और बड़े जलाशयों के लिए इंजीनियर चाहिए और अक्सर सरकारी मंजूरी भी।',
   'Every draw': 'हर नाला',
   'Every morning a job on GitHub reads this same river forecast for the fields you pick, and sends an email or WhatsApp message when a river is forecast to pass its 2-year flood.':
-    'हर सुबह GitHub पर एक काम आपके चुने खेतों के लिए नदी का यही पूर्वानुमान पढ़ता है, और नदी के 2 साल वाली बाढ़ पार करने का अनुमान हो तो ईमेल या WhatsApp संदेश भेजता है।',
+    'हर सुबह GitHub पर एक काम आपके चुने खेतों के लिए नदी का यही पूर्वानुमान पढ़ता है, और नदी के 2 साल में एक बार आने वाली बाढ़ पार करने का अनुमान हो तो ईमेल या WhatsApp संदेश भेजता है।',
   'Every picture in those dates is mostly cloud over the field. Try other dates.':
     'उन तारीखों की हर तस्वीर में खेत पर ज्यादातर बादल हैं। दूसरी तारीखें आजमाएं।',
   'Every picture in those dates is mostly cloud over the field. Try radar, or other dates.':
@@ -443,12 +443,12 @@ const hi: Dict = {
   'Existing ground': 'मौजूदा जमीन',
   'Existing ground (Field Level .txt)': 'मौजूदा जमीन (Field Level .txt)',
   'Expect flooding like {0}: the forecast peak is at or above the {1} m³/s the river carried then. The map above shows that flood.':
-    '{0} जैसी बाढ़ की आशंका: अनुमानित शिखर उस समय के {1} m³/s बहाव के बराबर या उससे ज्यादा है। ऊपर का नक्शा वही बाढ़ दिखाता है।',
-  'Export flood map': 'बाढ़ का नक्शा निकालें',
-  'Export levees': 'मेड़ें फाइल में निकालें',
-  'Export patches (CSV)': 'कमजोर हिस्से निकालें (CSV)',
-  'Export tile': 'पाइप का नक्शा निकालें',
-  'Export village map (GeoJSON)': 'गांवों का नक्शा निकालें (GeoJSON)',
+    '{0} जैसी बाढ़ की आशंका: नदी में उस समय के {1} m³/s जितना या उससे ज्यादा पानी आने का अनुमान है। ऊपर का नक्शा वही बाढ़ दिखाता है।',
+  'Export flood map': 'बाढ़ का नक्शा डाउनलोड करें',
+  'Export levees': 'मेड़ों का नक्शा डाउनलोड करें',
+  'Export patches (CSV)': 'कमजोर हिस्सों की सूची डाउनलोड करें (CSV)',
+  'Export tile': 'पाइप का नक्शा डाउनलोड करें',
+  'Export village map (GeoJSON)': 'गांवों का नक्शा डाउनलोड करें (GeoJSON)',
   'External GPS': 'बाहरी GPS',
   'Extra crop a year': 'साल की अतिरिक्त फसल',
   'Extra per m³ per 100 m': 'हर 100 मीटर पर प्रति m³ अतिरिक्त',
@@ -464,11 +464,11 @@ const hi: Dict = {
   'Field': 'खेत',
   'Field {0}': 'खेत {0}',
   'Field area': 'खेत का क्षेत्रफल',
-  'Field area (drawn outline)': 'खेत का क्षेत्रफल (बनाए घेरे से)',
+  'Field area (drawn outline)': 'खेत का क्षेत्रफल (नक्शे पर बनाए घेरे से)',
   'Field at {0}, {1}': '{0}, {1} का खेत',
   'field crosses an HRDEM tile edge': 'खेत HRDEM के दो टुकड़ों के बीच आता है',
   'Field flooded and insured under PMFBY? Collect the proof here, then report it in the official Crop Insurance App within 72 hours.':
-    'खेत डूबा है और PMFBY बीमा है? सबूत यहां जमा करें, फिर 72 घंटे के अंदर सरकारी Crop Insurance App में रिपोर्ट करें।',
+    'खेत में पानी भर गया है और PMFBY में बीमा है? सबूत यहां जमा करें, फिर 72 घंटे के अंदर सरकारी Crop Insurance App में नुकसान की सूचना दें।',
   'Field list for flood alerts': 'बाढ़ चेतावनी के खेतों की सूची',
   'Field map. Draw tools add points where you click.':
     'खेत का नक्शा। बनाने वाले औजार जहां क्लिक करें वहां बिंदु लगाते हैं।',
@@ -491,7 +491,7 @@ const hi: Dict = {
   'Find flood pictures and pick one to see the flood map.':
     'बाढ़ की तस्वीरें खोजें और एक चुनें, तब बाढ़ का नक्शा दिखेगा।',
   'Find flood pictures in step 1 above to add the satellite map and dates. This can wait: report first.':
-    'उपग्रह का नक्शा और तारीखें जोड़ने के लिए ऊपर चरण 1 में बाढ़ की तस्वीरें खोजें। यह बाद में भी हो सकता है: पहले रिपोर्ट करें।',
+    'सैटेलाइट का नक्शा और तारीखें जोड़ने के लिए ऊपर चरण 1 में बाढ़ की तस्वीरें खोजें। यह बाद में भी हो सकता है: पहले नुकसान की सूचना दें।',
   'Find pictures to see the crop map. Use dates while the crop is standing.':
     'फसल का नक्शा देखने के लिए तस्वीरें खोजें। वे तारीखें लें जब फसल खड़ी हो।',
   'Flood': 'बाढ़',
@@ -514,7 +514,7 @@ const hi: Dict = {
   'Flooded ({0})': 'डूबा ({0})',
   'flooded {0}, rest {1}': 'डूबी {0}, बाकी {1}',
   'Flooded area of every village in a district, from free Sentinel-2 satellite pictures.':
-    'उपग्रह Sentinel-2 की मुफ्त तस्वीरों से जिले के हर गांव का डूबा क्षेत्र।',
+    'सैटेलाइट Sentinel-2 की मुफ्त तस्वीरों से जिले के हर गांव का डूबा क्षेत्र।',
   'flooded ground {0} rest of the field': 'डूबी जमीन {0} बाकी खेत',
   'Flooded ground in low spots (Drainage tab)': 'नीची जगहों की डूबी जमीन (जल निकासी टैब)',
   'Flooded ground is as green as the rest again: caught up by {0}, {1} days after the flood.':
@@ -522,7 +522,7 @@ const hi: Dict = {
   'Flooded ground is still behind {0} days later: {1} as green as the rest.':
     '{0} दिन बाद भी डूबी जमीन पीछे है: बाकी खेत के मुकाबले {1} हरी।',
   'Flooding of paddy is covered only where your state has notified it. Ask your bank, agriculture office or {0}. This pack supports your claim; it does not file it.':
-    'धान में जलभराव का बीमा वहीं मिलता है जहां राज्य ने इसे अधिसूचित किया हो। अपने बैंक, कृषि कार्यालय या {0} पर पूछें। यह फाइल दावे में मदद करती है; दावा दर्ज नहीं करती।',
+    'धान के खेत में पानी भरने का बीमा वहीं मिलता है जहां राज्य सरकार ने इसे योजना में शामिल (अधिसूचित) किया हो। अपने बैंक, कृषि कार्यालय या {0} पर पूछें। यह फाइल क्लेम में मदद के लिए है; इससे क्लेम दर्ज नहीं होता।',
   'Floods, newest first': 'बाढ़ें, नई पहले',
   'Floor / bank top': 'तला / मेड़ का सिरा',
   'Flow': 'बहाव',
@@ -530,7 +530,7 @@ const hi: Dict = {
   'Follows the ground': 'जमीन के साथ चले',
   'For grading machines': 'समतल करने वाली मशीनों के लिए',
   'For PMFBY crop insurance. Counts down the 72 hours, collects photos with place and time, and makes one PDF. You still report the loss in the official Crop Insurance App.':
-    'PMFBY फसल बीमा के लिए। 72 घंटे गिनता है, जगह और समय वाली फोटो जमा करता है और एक PDF बनाता है। नुकसान की रिपोर्ट आपको सरकारी Crop Insurance App में ही करनी है।',
+    'PMFBY फसल बीमा के लिए। बताता है कि 72 घंटे में से कितना समय बचा है, जगह और समय वाली फोटो जमा करता है और एक PDF बनाता है। नुकसान की सूचना आपको सरकारी Crop Insurance App में ही देनी है।',
   'For the grader': 'मशीन के लिए',
   'For Trimble Field Level': 'Trimble Field Level के लिए',
   'Forecasts: GloFAS (Copernicus Emergency Management Service) and weather models via Open-Meteo, free for non-commercial use. A guide, not an official warning: follow CWC and IMD alerts.':
@@ -538,7 +538,8 @@ const hi: Dict = {
   'Freeboard': 'फ्रीबोर्ड (पानी से ऊपर बची ऊंचाई)',
   'From gallery{0}': 'गैलरी से{0}',
   'from loaded map tiles (zoom in for finer detail)': 'नक्शे के खुले टुकड़ों से (ज्यादा बारीकी के लिए पास जाएं)',
-  'From the bund, with as much of the flooded field as you can.': 'मेड़ से, जिसमें डूबा खेत ज्यादा से ज्यादा दिखे।',
+  'From the bund, with as much of the flooded field as you can.':
+    'मेड़ पर खड़े होकर लें, जिसमें पानी भरा खेत ज्यादा से ज्यादा दिखे।',
   'from the field\'s elevation ({0} m)': 'खेत की ऊंचाई से ({0} मीटर)',
   'GPS': 'GPS',
   'GPS heights are only good to about ±{0}; use an RTK receiver or a survey to judge grade.':
@@ -574,7 +575,7 @@ const hi: Dict = {
   'Greenness (middle)': 'हरियाली (बीच की)',
   'Greenness (NDVI)': 'हरियाली (NDVI)',
   'Greenness (NDVI) on every date the satellite saw at least half the field. Bare soil is about 0.1 to 0.2, a dense crop 0.8 and up. It falls again as the crop ripens. Tap a date to put it on the map.':
-    'जिन तारीखों पर उपग्रह ने कम से कम आधा खेत देखा, उनकी हरियाली (NDVI)। खाली जमीन लगभग 0.1 से 0.2, घनी फसल 0.8 या ज्यादा। फसल पकने पर यह फिर घटती है। नक्शे पर देखने के लिए तारीख दबाएं।',
+    'जिन तारीखों पर सैटेलाइट ने कम से कम आधा खेत देखा, उनकी हरियाली (NDVI)। खाली जमीन लगभग 0.1 से 0.2, घनी फसल 0.8 या ज्यादा। फसल पकने पर यह फिर घटती है। नक्शे पर देखने के लिए तारीख दबाएं।',
   'Greenness cannot tell a crop that recovered from one that was sown again, or from weeds.':
     'हरियाली से यह पता नहीं चलता कि फसल संभल गई, दोबारा बोई गई, या वह खरपतवार है।',
   'Grid': 'ग्रिड',
@@ -611,7 +612,7 @@ const hi: Dict = {
   'How finely flow lines are traced: Fine shows small channels too':
     'बहाव की रेखाएं कितनी बारीकी से दिखें: "बारीक" में छोटी नालियां भी दिखती हैं',
   'How green the crop is, from the free Sentinel-2 satellite, every 5 days or so at 10 m. Shows where to walk, not what is wrong.':
-    'फसल कितनी हरी है, मुफ्त Sentinel-2 उपग्रह से, लगभग हर 5 दिन में, 10 मीटर की बारीकी पर। यह बताता है कि कहां जाकर देखना है, यह नहीं कि खराबी क्या है।',
+    'फसल कितनी हरी है, मुफ्त Sentinel-2 सैटेलाइट से, लगभग हर 5 दिन में, 10 मीटर की बारीकी पर। यह बताता है कि कहां जाकर देखना है, यह नहीं कि खराबी क्या है।',
   'How it works: each {0} m pixel is water when it reflects more green light than short-wave infrared (MNDWI above 0) and is dark in near infrared (below 0.2, which rules out fog and thin cloud); cloud and cloud shadow are left out. Water in any flood picture counts as flood, unless the same place is water in at least half of the dry pictures.':
     'यह कैसे काम करता है: {0} मीटर का हर पिक्सेल तब पानी माना जाता है जब वह शॉर्ट-वेव इन्फ्रारेड से ज्यादा हरी रोशनी लौटाए (MNDWI 0 से ऊपर) और नियर इन्फ्रारेड में गहरा हो (0.2 से कम, जिससे कोहरा और पतले बादल हट जाते हैं); बादल और उनकी छाया छोड़ दी जाती है। बाढ़ की किसी भी तस्वीर का पानी बाढ़ गिना जाता है, बशर्ते वही जगह सूखे समय की कम से कम आधी तस्वीरों में भी पानी न हो।',
   'How it works: each 20 m pixel is water when it reflects more green light than short-wave infrared (MNDWI above 0). Cloud and cloud shadow are left out.':
@@ -631,7 +632,7 @@ const hi: Dict = {
   'If the water rose by': 'अगर पानी इतना और बढ़े',
   'If this keeps happening, use the backup outlines at the end of the state list, or your own file.':
     'अगर ऐसा बार-बार हो, तो राज्यों की सूची के अंत में दी गई बैकअप सीमाएं या अपनी फाइल इस्तेमाल करें।',
-  'Imagery': 'उपग्रह की तस्वीर',
+  'Imagery': 'सैटेलाइट की तस्वीर',
   'Imagery could not be loaded here.': 'यहां तस्वीर नहीं आ सकी।',
   'Imagery on the ground, soil sides, sensible height stretch and video recording.':
     'जमीन पर तस्वीर, मिट्टी की दीवारें, ठीक-ठाक ऊंचाई और वीडियो रिकॉर्डिंग।',
@@ -643,20 +644,20 @@ const hi: Dict = {
   'In the field': 'खेत में',
   'inches': 'इंच',
   'Install {0}': 'लगाने का खर्च {0}',
-  'Insurance claim pack (India)': 'बीमा दावे की फाइल (भारत)',
+  'Insurance claim pack (India)': 'बीमा क्लेम की फाइल (भारत)',
   'Interest rate': 'ब्याज दर',
   'It is outside the elevation loaded so far.': 'यह अब तक लाई गई ऊंचाई के बाहर है।',
   'it is too small to be a LAS file': 'LAS फाइल के लिए यह बहुत छोटी है',
   'It still breaks even over {0} years if you get only {1} of the extra yield you typed.':
     'आपकी लिखी अतिरिक्त पैदावार का सिर्फ {1} मिले, तब भी {0} साल में लागत निकल आती है।',
   'it uses EPSG {0} with no description TerraGrade can read; export it in WGS84 UTM':
-    'इसमें EPSG {0} है जिसका विवरण TerraGrade नहीं पढ़ सकता; इसे WGS84 UTM में निकालें',
+    'इसमें EPSG {0} है जिसका विवरण TerraGrade नहीं पढ़ सकता; इसे WGS84 UTM में एक्सपोर्ट करें',
   'its bounding box is not valid': 'इसकी सीमा का घेरा सही नहीं है',
   'its coordinate scale is not valid': 'इसके निर्देशांक का पैमाना सही नहीं है',
   'its coordinate system puts it off the map; export it in WGS84 UTM':
-    'इसके निर्देशांक इसे नक्शे से बाहर रखते हैं; इसे WGS84 UTM में निकालें',
+    'इसके निर्देशांक इसे नक्शे से बाहर रखते हैं; इसे WGS84 UTM में एक्सपोर्ट करें',
   'its coordinate system{0} could not be read; export it in WGS84 UTM':
-    'इसके निर्देशांक का प्रकार{0} पढ़ा नहीं जा सका; इसे WGS84 UTM में निकालें',
+    'इसके निर्देशांक का प्रकार{0} पढ़ा नहीं जा सका; इसे WGS84 UTM में एक्सपोर्ट करें',
   'its header is damaged': 'इसका शुरू का हिस्सा (header) खराब है',
   'its latitude/longitude extent is not valid': 'इसका अक्षांश/देशांतर का दायरा सही नहीं है',
   'its map position is not valid': 'नक्शे पर इसकी जगह सही नहीं है',
@@ -670,7 +671,7 @@ const hi: Dict = {
   'Keep water standing for the first 2 weeks. After that, water again 2 days after it has soaked in. Keep it under {0} deep.':
     'पहले 2 हफ्ते पानी खड़ा रखें। उसके बाद, पानी सूखने के 2 दिन बाद फिर पानी दें। गहराई {0} से कम रखें।',
   'Kept on this device only. TerraGrade does not ask for Aadhaar or bank numbers; give those only in the official app or at your bank.':
-    'केवल इसी फोन में रहता है। TerraGrade आधार या बैंक नंबर नहीं मांगता; वे केवल सरकारी ऐप या अपने बैंक में दें।',
+    'यह जानकारी सिर्फ इसी फोन या कंप्यूटर में रहती है। TerraGrade आधार या बैंक खाते का नंबर नहीं मांगता; वे नंबर सिर्फ सरकारी ऐप या अपने बैंक में दें।',
   'LandXML loads into Trimble, Topcon, Leica and most CAD tools (set the project to EPSG:{0}). Grids are positive for cut.':
     'LandXML फाइल Trimble, Topcon, Leica और ज्यादातर CAD में खुलती है (प्रोजेक्ट EPSG:{0} पर रखें)। ग्रिड में + मतलब खुदाई।',
   'LandXML point spacing (cells)': 'LandXML के बिंदुओं की दूरी (खाने)',
@@ -709,12 +710,12 @@ const hi: Dict = {
   'Lidar minus survey at {0} points: bias {1}, RMSE {2}. {3}':
     '{0} बिंदुओं पर लिडार और सर्वे का अंतर: एक तरफा {1}, RMSE {2}। {3}',
   'Limits: edges are rough and narrow channels are missed. Smooth dry soil and flooded rice paddies can read as flood; wind on the water, standing crops and trees can hide it. Depth is only as good as the elevation data; satellite DEMs count trees and buildings as ground.':
-    'सीमाएं: किनारे मोटे हैं और पतली नालियां छूट जाती हैं। चिकनी सूखी मिट्टी और पानी भरे धान के खेत बाढ़ जैसे दिख सकते हैं; हवा से हिलता पानी, खड़ी फसल और पेड़ बाढ़ छिपा सकते हैं। गहराई उतनी ही सही है जितना ऊंचाई का डेटा; उपग्रह की ऊंचाई पेड़ और मकान को भी जमीन गिनती है।',
+    'सीमाएं: किनारे मोटे हैं और पतली नालियां छूट जाती हैं। सूखी सपाट जमीन और पानी भरे धान के खेत बाढ़ जैसे दिख सकते हैं; हवा से हिलता पानी, खड़ी फसल और पेड़ बाढ़ छिपा सकते हैं। गहराई उतनी ही सही है जितना ऊंचाई का डेटा; सैटेलाइट की ऊंचाई पेड़ और मकान को भी जमीन गिनती है।',
   'Limits: standing water in paddy fields and ponds that dry out by spring count as flood. Water under crops or trees can read as dry. A guide, not an official damage survey.':
     'सीमाएं: धान के खेतों का खड़ा पानी और वसंत तक सूखने वाले तालाब भी बाढ़ गिने जाते हैं। फसल या पेड़ों के नीचे का पानी सूखा दिख सकता है। यह सिर्फ अंदाज के लिए है, सरकारी नुकसान सर्वे नहीं।',
   'lines': 'लाइनें',
   'Limits: {0} m pixels make edges rough and miss narrow channels. Water under crops or trees can read as dry. Depth is only as good as the elevation data; satellite DEMs count trees and buildings as ground.':
-    'सीमाएं: {0} मीटर के बिंदुओं से किनारे मोटे आते हैं और पतली नालियां छूट जाती हैं। फसल या पेड़ के नीचे का पानी सूखा दिख सकता है। गहराई उतनी ही सही है जितना ऊंचाई का डेटा; उपग्रह की ऊंचाई पेड़ और मकान को भी जमीन गिनती है।',
+    'सीमाएं: {0} मीटर के बिंदुओं से किनारे मोटे आते हैं और पतली नालियां छूट जाती हैं। फसल या पेड़ के नीचे का पानी सूखा दिख सकता है। गहराई उतनी ही सही है जितना ऊंचाई का डेटा; सैटेलाइट की ऊंचाई पेड़ और मकान को भी जमीन गिनती है।',
   'List copied.': 'सूची कॉपी हो गई।',
   'Listing pictures since 2017…': '2017 से तस्वीरों की सूची बन रही है…',
   'Listing pictures since 2017… {0}%': '2017 से तस्वीरों की सूची बन रही है… {0}%',
@@ -728,7 +729,7 @@ const hi: Dict = {
   'Loading the villages of {0}… {1} MB unpacked': '{0} के गांव आ रहे हैं… {1} MB खुल चुका',
   'Loading…': 'आ रहा है…',
   'Loam': 'दोमट',
-  'Loamy sand': 'दोमट रेत',
+  'Loamy sand': 'दोमट बलुई',
   'Location is blocked. Allow location for this site in your browser settings.':
     'लोकेशन बंद है। ब्राउजर की सेटिंग में इस साइट को लोकेशन की अनुमति दें।',
   'Longest blind spell: {0} days from {1}, so floods under monsoon cloud can be missed.':
@@ -771,7 +772,7 @@ const hi: Dict = {
     'ऑटो लेवल, डम्पी लेवल या घूमने वाले लेजर और स्टाफ से खेत नापें। हर रीडिंग यहां लिखें, TerraGrade ऊंचाई और खुदाई-भराई निकाल देगा। यह पेज एक बार खुलने के बाद बिना सिग्नल के भी चलता है।',
   'Measured points': 'नापे गए बिंदु',
   'Method and crop figures: FAO 56{0}. Weather: Open-Meteo, free for non-commercial use, updated for {1}{2}. Rain can differ field to field, and canal or groundwater seepage is not counted: dig a hand\'s depth and feel the soil before you water.':
-    'तरीका और फसल के आंकड़े: FAO 56{0}। मौसम: Open-Meteo, गैर-व्यावसायिक इस्तेमाल के लिए मुफ्त, {1}{2} के लिए ताजा किया गया। बारिश खेत-खेत में अलग हो सकती है, और नहर या जमीन के पानी का रिसाव नहीं गिना गया: सिंचाई से पहले हाथ भर खोदकर मिट्टी छूकर देखें।',
+    'तरीका और फसल के आंकड़े: FAO 56{0}। मौसम: Open-Meteo, गैर-व्यावसायिक इस्तेमाल के लिए मुफ्त, {1}{2} के लिए ताजा किया गया। बारिश खेत-खेत में अलग हो सकती है, और नहर या जमीन के पानी का रिसाव नहीं गिना गया: सिंचाई से पहले एक बित्ता खोदकर मिट्टी छूकर देखें।',
   'Metres': 'मीटर',
   'metric': 'मीट्रिक',
   'Metric': 'मीटर / हेक्टेयर',
@@ -797,14 +798,14 @@ const hi: Dict = {
   'Move toolbar': 'टूलबार खिसकाएं',
   'Mustard (rapeseed)': 'सरसों',
   'My field': 'मेरा खेत',
-  'My location': 'मेरी जगह',
+  'My location': 'मेरी लोकेशन',
   'My own file': 'मेरी अपनी फाइल',
   'N': 'उत्तर',
   'N-S grade': 'उ-द ढाल',
   'Name': 'नाम',
   'NE': 'उत्तर-पूर्व',
   'Nearly the whole field was under water on {0}, so there is no dry part to compare with. Follow the season line instead.':
-    '{0} को लगभग पूरा खेत पानी में था, इसलिए तुलना के लिए कोई सूखा हिस्सा नहीं है। इसकी जगह मौसम की रेखा देखें।',
+    '{0} को लगभग पूरा खेत पानी में था, इसलिए तुलना के लिए कोई सूखा हिस्सा नहीं है। इसकी जगह सीजन की रेखा देखें।',
   'Need at least 3 cells inside the boundary': 'सीमा के अंदर कम से कम 3 खाने चाहिए',
   'Need more of the field inside the elevation data': 'खेत का ज्यादा हिस्सा ऊंचाई के डेटा के अंदर होना चाहिए',
   'needs the terrain proxy': 'इसके लिए ऊंचाई का प्रॉक्सी सर्वर चाहिए',
@@ -814,16 +815,16 @@ const hi: Dict = {
   'Never seen, under cloud in every picture': 'कभी नहीं दिखा, हर तस्वीर में बादल के नीचे',
   'NW': 'उत्तर-पश्चिम',
   'of {0} planned here · {1} done': 'यहां की योजना {0} · {1} हो गया',
-  'Name, survey number and policy number': 'नाम, सर्वे नंबर और पॉलिसी नंबर',
+  'Name, survey number and policy number': 'नाम, सर्वे/खसरा नंबर और पॉलिसी नंबर',
   'national lidar': 'राष्ट्रीय लिडार',
   'National lidar': 'राष्ट्रीय लिडार',
-  'Natural (rain, river, cyclone or tide)': 'प्राकृतिक (बारिश, नदी, चक्रवात या ज्वार)',
+  'Natural (rain, river, cyclone or tide)': 'प्राकृतिक (बारिश, नदी, चक्रवाती तूफान या समुद्र का ज्वार)',
   'No Sentinel-2 pictures of this spot.': 'इस जगह की Sentinel-2 तस्वीर नहीं है।',
   'No clear picture of this field yet.': 'इस खेत की अब तक कोई साफ तस्वीर नहीं है।',
   'No clear picture shows water on the field during the flood.':
-    'बाढ़ के दौरान किसी साफ तस्वीर में खेत पर पानी नहीं दिखता।',
+    'बाढ़ के दिनों की किसी साफ तस्वीर में खेत में पानी नहीं दिखा।',
   'No clear satellite picture of this field during the flood has been read into this record.':
-    'बाढ़ के दौरान इस खेत की कोई साफ उपग्रह तस्वीर इस रिकॉर्ड में नहीं पढ़ी गई है।',
+    'इस रिकॉर्ड में बाढ़ के दिनों की इस खेत की कोई साफ सैटेलाइट तस्वीर शामिल नहीं है।',
   'no crop water demand for this place': 'इस जगह फसल को कितना पानी चाहिए, इसकी जानकारी नहीं है',
   'no data': 'डेटा नहीं',
   'No day reaches IMD heavy rain (64.5 mm).': 'किसी दिन IMD की भारी बारिश (64.5 मिमी) का अनुमान नहीं है।',
@@ -833,7 +834,7 @@ const hi: Dict = {
     'यहां किसी नाले में इतने खेत का पानी नहीं आता कि पाइप डाली जाए। "कितना ढकें" को दाईं ओर खिसकाएं।',
   'No dry picture: all water seen counts as flood.': 'सूखे समय की तस्वीर नहीं है: दिखा सारा पानी बाढ़ गिना गया है।',
   'no dry-season picture could be read; try other dry dates or turn the comparison off':
-    'सूखे मौसम की कोई तस्वीर नहीं पढ़ी जा सकी; दूसरी सूखी तारीखें आजमाएं या तुलना बंद करें',
+    'सूखे मौसम की कोई तस्वीर नहीं पढ़ी जा सकी; सूखे दिनों की दूसरी तारीखें आजमाएं या तुलना बंद करें',
   'No elevation for this field yet.': 'इस खेत की ऊंचाई अभी नहीं मिली है।',
   'no elevation here': 'यहां ऊंचाई नहीं है',
   'no ensemble': 'कई मॉडलों वाला पूर्वानुमान नहीं है',
@@ -850,7 +851,7 @@ const hi: Dict = {
   'No place found for that search. Try a town and state, or type lat, lon.':
     'इस खोज से कोई जगह नहीं मिली। शहर और राज्य लिखें, या अक्षांश, देशांतर।',
   'No place stored. Turn location on for the camera, or use Take photo here.':
-    'फोटो में जगह दर्ज नहीं है। कैमरे के लिए लोकेशन चालू करें, या यहां \'फोटो लें\' दबाएं।',
+    'फोटो में जगह की जानकारी नहीं है। कैमरे की लोकेशन चालू करें, या यहां "फोटो लें" दबाएं।',
   'No polygon found in that file.': 'उस फाइल में कोई घेरा नहीं मिला।',
   'No public lidar here. Heights are good to a few metres: fine to look at, not to price dirt. Load a drone or survey DEM (Survey points panel) for real numbers.':
     'यहां सार्वजनिक लिडार नहीं है। ऊंचाई कुछ मीटर तक ही सही है: देखने के लिए ठीक, मिट्टी का खर्च निकालने के लिए नहीं। असली आंकड़ों के लिए ड्रोन या सर्वे की ऊंचाई फाइल खोलें (सर्वे बिंदु पैनल)।',
@@ -868,7 +869,7 @@ const hi: Dict = {
   'no standing water': 'खड़ा पानी नहीं',
   'No tile': 'पाइप नहीं',
   'no tiles here': 'यहां टुकड़े नहीं हैं',
-  'No time stored.': 'समय दर्ज नहीं है।',
+  'No time stored.': 'फोटो में समय दर्ज नहीं है।',
   'No untouched ground to match against. Record a point or two just outside the field, on ground the machines did not move.':
     'मिलाने के लिए बिना छेड़ी जमीन नहीं है। खेत के ठीक बाहर, जहां मशीन नहीं चली, एक-दो बिंदु दर्ज करें।',
   'no usable Sentinel-2 pictures of the district in the flood dates':
@@ -910,7 +911,7 @@ const hi: Dict = {
   'On grade means': '"बराबर" का मतलब',
   'On grade within': 'इतने अंतर तक बराबर',
   'Official letter': 'सरकारी पत्र',
-  'Official letter confirming the cause': 'कारण की पुष्टि करने वाला सरकारी पत्र',
+  'Official letter confirming the cause': 'पानी आने का कारण बताने वाला सरकारी पत्र',
   'Offline in the field': 'खेत में बिना इंटरनेट',
   'offline storage failed': 'बिना इंटरनेट के लिए सेव नहीं हो सका',
   'Offline{0}': 'इंटरनेट नहीं{0}',
@@ -927,13 +928,13 @@ const hi: Dict = {
     'खेत का सिर्फ {0} हिस्सा किसी नापे बिंदु के पास है; मात्रा सिर्फ उसी हिस्से की है। पूरे खेत के लिए लगभग हर {1} पर बिंदु लेते हुए चलें।',
   'Only {0}% of the field is near a measured point.': 'खेत का सिर्फ {0}% हिस्सा किसी नापे बिंदु के पास है।',
   'On {0}: {1} under water, {2} of the field area seen, as marked by an AI model (Prithvi-EO-2.0). Picture {3}.':
-    '{0} को: {1} पानी में, यानी दिखे खेत का {2}, AI मॉडल (Prithvi-EO-2.0) की पहचान से। तस्वीर {3}।',
+    '{0} को: {1} पानी में, यानी जितना खेत दिखा उसका {2}। पानी की पहचान AI मॉडल (Prithvi-EO-2.0) ने की। तस्वीर {3}।',
   'On {0}: {1} under water, {2} of the field area seen. Picture {3}.':
-    '{0} को: {1} पानी में, यानी दिखे खेत का {2}। तस्वीर {3}।',
+    '{0} को: {1} पानी में, यानी जितना खेत दिखा उसका {2}। तस्वीर {3}।',
   'on grade': 'बराबर है',
   'On grade': 'बराबर है',
   'Only if a dam release, broken bund or blocked drain caused it: the notice from the local, district or state office.':
-    'केवल तब, जब बांध का पानी, टूटी मेड़ या बंद नाला कारण हो: स्थानीय, जिला या राज्य कार्यालय की सूचना।',
+    'सिर्फ तब, जब पानी बांध से छोड़े जाने, तटबंध टूटने या नाला जाम होने से आया हो: स्थानीय, जिला या राज्य कार्यालय का पत्र।',
   'open': 'खुला है',
   'Open': 'खोलें',
   'open the Tile tab to price a layout': 'खर्च देखने के लिए पाइप निकासी टैब खोलें',
@@ -979,6 +980,7 @@ const hi: Dict = {
   'Put the staff on a firm spot both positions can see. Call it {0} and read it before you move the level.':
     'स्टाफ ऐसी पक्की जगह रखें जो दोनों जगहों से दिखे। उसे {0} नाम दें और लेवल हटाने से पहले पढ़ लें।',
   'Page {0} of {1}': 'पेज {0} / {1}',
+  'Paddy': 'धान',
   'Page 1 of 2': '2 में से पेज 1',
   'Page 2 of 2': '2 में से पेज 2',
   'Parallel': 'समानांतर',
@@ -989,7 +991,7 @@ const hi: Dict = {
   'Patches to walk': 'जाकर देखने वाले हिस्से',
   'Pause': 'रोकें',
   'Payback': 'लागत की वापसी',
-  'Peak outflow': 'सबसे तेज बहाव बाहर',
+  'Peak outflow': 'बाहर जाता सबसे तेज बहाव',
   'per section': 'हर हिस्से में',
   'Phone and many GPS receivers give heights above the WGS84 ellipsoid, which can be 30 m off lidar heights. \'Match lidar\' shifts all points so ground outside the field (or ground the plan does not touch) agrees with the before-work lidar. A survey on the same datum as the lidar needs no shift.':
     'फोन और कई GPS रिसीवर WGS84 एलिप्सॉइड से ऊंचाई देते हैं, जो लिडार की ऊंचाई से 30 मीटर तक अलग हो सकती है। "लिडार से मिलाएं" सारे बिंदुओं को ऐसे खिसकाता है कि खेत के बाहर की जमीन (या जिसे योजना नहीं छूती) काम से पहले के लिडार से मेल खाए। लिडार वाले ही आधार पर किया सर्वे हो तो खिसकाने की जरूरत नहीं।',
@@ -1002,7 +1004,7 @@ const hi: Dict = {
   'Photos': 'फोटो',
   'Photos from gallery': 'गैलरी की फोटो',
   'Photos stay on this phone. Take the same photos inside the official app too: it needs its own.':
-    'फोटो इसी फोन में रहती हैं। यही फोटो सरकारी ऐप के अंदर भी लें: उसे अपनी फोटो चाहिए।',
+    'फोटो इसी फोन में रहती हैं। यही फोटो सरकारी ऐप के अंदर भी खींचें: वहां उसी ऐप से खींची फोटो लगती हैं।',
   'pick 12 months or fewer': '12 महीने या कम चुनें',
   'Pick a district…': 'जिला चुनें…',
   'Pick a flood picture above to compare the forecast with a flood this field has had.':
@@ -1054,12 +1056,12 @@ const hi: Dict = {
   'RTK receiver ▸': 'RTK रिसीवर ▸',
   'Radar (sees through cloud)': 'रडार (बादल के पार देखता है)',
   'Radar is smoothed over about 50 m, so edges are rough and thin channels are missed. Smooth dry soil, wet roads and flooded rice paddies can read as flood; wind-roughened water, standing crops and trees can hide it.':
-    'रडार लगभग 50 मीटर पर औसत है, इसलिए किनारे मोटे हैं और पतली नालियां छूट जाती हैं। चिकनी सूखी मिट्टी, गीली सड़क और पानी भरे धान के खेत बाढ़ जैसे दिख सकते हैं; हवा से हिलता पानी, खड़ी फसल और पेड़ बाढ़ छिपा सकते हैं।',
+    'रडार लगभग 50 मीटर पर औसत है, इसलिए किनारे मोटे हैं और पतली नालियां छूट जाती हैं। सूखी सपाट जमीन, गीली सड़क और पानी भरे धान के खेत बाढ़ जैसे दिख सकते हैं; हवा से हिलता पानी, खड़ी फसल और पेड़ बाढ़ छिपा सकते हैं।',
   'Rain': 'बारिश',
   'Rain on the field, next 16 days: {0}{1}.': 'खेत पर अगले 16 दिन की बारिश: {0}{1}।',
   'Rain stopped': 'बारिश रुकी',
   'Rain that fell': 'कुल बारिश',
-  'Rain, river, cyclone, tide': 'बारिश, नदी, चक्रवात, ज्वार',
+  'Rain, river, cyclone, tide': 'बारिश, नदी, चक्रवाती तूफान, समुद्र का ज्वार',
   'Raining': 'बारिश चालू',
   'Raining on the design (2 of 2)…': 'डिजाइन पर बारिश (2 में से 2)…',
   'Raining on the existing field (1 of 2)…': 'मौजूदा खेत पर बारिश (2 में से 1)…',
@@ -1111,13 +1113,13 @@ const hi: Dict = {
   'Remove this crop': 'यह फसल हटाएं',
   'Remove watering on {0}': '{0} की सिंचाई हटाएं',
   'Rendering': 'रंग शैली',
-  'Report by (72 hours)': 'रिपोर्ट का आखिरी समय (72 घंटे)',
+  'Report by (72 hours)': 'सूचना देने का आखिरी समय (72 घंटे)',
   'Report losses in the Crop Insurance App; helpline {0}.':
-    'नुकसान की रिपोर्ट Crop Insurance App में करें; हेल्पलाइन {0}।',
-  'Reported': 'रिपोर्ट की गई',
-  'Reported in the Crop Insurance App (help: {0})': 'Crop Insurance App में रिपोर्ट की (मदद: {0})',
+    'नुकसान की सूचना Crop Insurance App में दें; हेल्पलाइन {0}।',
+  'Reported': 'नुकसान की सूचना दी',
+  'Reported in the Crop Insurance App (help: {0})': 'Crop Insurance App में नुकसान की सूचना दी (मदद: {0})',
   'Reported. Keep the docket number and be there for the survey.':
-    'रिपोर्ट हो गई। डॉकेट नंबर संभालें और सर्वे के समय मौजूद रहें।',
+    'सूचना दे दी गई। डॉकेट नंबर संभालकर रखें और सर्वे के समय खेत पर मौजूद रहें।',
   'Reset': 'फिर से शुरू',
   'Rice': 'धान',
   'Rice (paddy)': 'धान',
@@ -1129,9 +1131,9 @@ const hi: Dict = {
   'River cell {0}, {1} (5 km grid, biggest river within about 5 km). Small streams and canals are not in the model.':
     'नदी का खाना {0}, {1} (5 किमी का ग्रिड, लगभग 5 किमी में सबसे बड़ी नदी)। छोटे नाले और नहरें मॉडल में नहीं हैं।',
   'River flow (GloFAS model, nearest large river, highest of the first day and the three before): {0} m³/s. This river\'s 2-year flood is about {1}, 5-year {2} and 20-year {3} m³/s.':
-    'नदी का बहाव (GloFAS मॉडल, पास की बड़ी नदी, पहले दिन और उससे पहले के तीन दिनों में सबसे ज्यादा): {0} m³/s। इस नदी की 2 साल वाली बाढ़ लगभग {1}, 5 साल वाली {2} और 20 साल वाली {3} m³/s है।',
+    'नदी का बहाव (GloFAS मॉडल, पास की बड़ी नदी, पानी आने के दिन और उससे पहले के तीन दिनों में सबसे ज्यादा): {0} m³/s। इस नदी में 2 साल में एक बार आने वाली बाढ़ लगभग {1}, 5 साल में एक बार वाली {2} और 20 साल में एक बार वाली {3} m³/s होती है।',
   'River flow forecast from GloFAS (Copernicus), the global flood forecast, compared with this river\'s own 2-, 5- and 20-year floods worked out from its flow since 1984. Rain forecast from Open-Meteo. Both free.':
-    'नदी के बहाव का पूर्वानुमान GloFAS (Copernicus) से, जिसे इसी नदी की 2, 5 और 20 साल वाली बाढ़ से मिलाया गया है, जो 1984 से बहाव देखकर निकाली गई हैं। बारिश का पूर्वानुमान Open-Meteo से। दोनों मुफ्त।',
+    'नदी के बहाव का पूर्वानुमान GloFAS (Copernicus) से, जिसे इसी नदी की 2, 5 और 20 साल में एक बार आने वाली बाढ़ से मिलाया गया है, जो 1984 से बहाव देखकर निकाली गई हैं। बारिश का पूर्वानुमान Open-Meteo से। दोनों मुफ्त।',
   'River flow, m³/s. Shaded: forecast range of the runs.': 'नदी का बहाव, m³/s। हल्का रंग: अनुमानों का दायरा।',
   'River flow, past 30 days and forecast': 'नदी का बहाव, पिछले 30 दिन और पूर्वानुमान',
   'River or pond (water on both dates)': 'नदी या तालाब (दोनों तारीखों पर पानी)',
@@ -1149,17 +1151,17 @@ const hi: Dict = {
   'SE': 'दक्षिण-पूर्व',
   'Search failed ({0}). Type lat, lon instead.': 'खोज नहीं हो सकी ({0})। इसकी जगह अक्षांश, देशांतर लिखें।',
   'search HTTP {0}': 'खोज से HTTP {0} मिला',
-  'Season': 'मौसम (फसल का)',
+  'Season': 'सीजन',
   'SW': 'दक्षिण-पश्चिम',
-  'Satellite': 'उपग्रह',
-  'satellite DEM · about ±{0}': 'उपग्रह की ऊंचाई · लगभग ±{0}',
-  'Satellite imagery': 'उपग्रह की तस्वीर',
+  'Satellite': 'सैटेलाइट',
+  'satellite DEM · about ±{0}': 'सैटेलाइट की ऊंचाई · लगभग ±{0}',
+  'Satellite imagery': 'सैटेलाइट की तस्वीर',
   'Satellite water at {0} m, so edges are rough and thin channels are missed. Flooded crops or water under trees can read as dry.':
-    'उपग्रह का पानी {0} मीटर पर है, इसलिए किनारे मोटे हैं और पतली नालियां छूट जाती हैं। डूबी फसल या पेड़ के नीचे का पानी सूखा दिख सकता है।',
+    'सैटेलाइट का पानी {0} मीटर पर है, इसलिए किनारे मोटे हैं और पतली नालियां छूट जाती हैं। डूबी फसल या पेड़ के नीचे का पानी सूखा दिख सकता है।',
   'Satellite: Copernicus Sentinel-1 radar, 10 m; smooth dry soil can read as water, and it cannot tell flood water from water let in for planting.':
-    'उपग्रह: Copernicus Sentinel-1 रडार, 10 मी; चिकनी सूखी मिट्टी पानी जैसी दिख सकती है, और यह बाढ़ के पानी और रोपाई के पानी में फर्क नहीं कर सकता।',
+    'सैटेलाइट: Copernicus Sentinel-1 रडार, 10 मी; सूखी सपाट जमीन भी पानी जैसी दिख सकती है, और इससे यह पता नहीं चलता कि पानी बाढ़ का है या रोपाई के लिए भरा गया है।',
   'Satellite: Copernicus Sentinel-2, {0} m; it cannot tell flood water from water let in for planting.':
-    'उपग्रह: Copernicus Sentinel-2, {0} मी; यह बाढ़ के पानी और रोपाई के पानी में फर्क नहीं कर सकता।',
+    'सैटेलाइट: Copernicus Sentinel-2, {0} मी; इससे यह पता नहीं चलता कि पानी बाढ़ का है या रोपाई के लिए भरा गया है।',
   'Save': 'सेव करें',
   'Save the open field while you have signal and it works with none: elevation, design, stakes and field mode, with map imagery over the field. Add TerraGrade to the phone\'s home screen (browser menu) so it opens without the browser.':
     'सिग्नल रहते खुला खेत सेव कर लें, फिर वह बिना सिग्नल भी चलेगा: ऊंचाई, डिजाइन, खूंटियां और फील्ड मोड, खेत की तस्वीर के साथ। TerraGrade को फोन की होम स्क्रीन पर जोड़ें (ब्राउजर मेनू), तब यह सीधे खुलेगा।',
@@ -1186,9 +1188,9 @@ const hi: Dict = {
     'हिस्सों को साथ ऊपर-नीचे किया गया ताकि पूरे खेत की मिट्टी बराबर रहे।',
   'Seen': 'दिखा',
   'Seen by the radar': 'रडार को दिखा',
-  'Seen by the satellite (not cloud)': 'उपग्रह को दिखा (बादल नहीं)',
+  'Seen by the satellite (not cloud)': 'सैटेलाइट को दिखा (बादल नहीं)',
   'Seen, with no or little open water: {0}. Water under a standing crop can be missed.':
-    'दिखा, खुला पानी नहीं या बहुत कम: {0}। खड़ी फसल के नीचे का पानी छूट सकता है।',
+    'इन तारीखों पर खेत दिखा, पर खुला पानी नहीं दिखा या बहुत कम दिखा: {0}। खड़ी फसल के नीचे का पानी तस्वीर में छूट सकता है।',
   'Send…': 'भेजें…',
   'Sentinel-1 radar': 'Sentinel-1 रडार',
   'Sentinel-2 tiles stop at 80°S and 84°N': 'Sentinel-2 की तस्वीरें 80°S और 84°N पर खत्म हो जाती हैं',
@@ -1262,7 +1264,7 @@ const hi: Dict = {
   'Standing water, last month and forecast': 'खड़ा पानी, पिछला महीना और पूर्वानुमान',
   'start': 'शुरू',
   'Start': 'शुरू',
-  'Start a claim pack': 'दावे की फाइल शुरू करें',
+  'Start a claim pack': 'क्लेम की फाइल शुरू करें',
   'Start from': 'कहां से शुरू करें',
   'Start survey': 'सर्वे शुरू करें',
   'Starting…': 'शुरू हो रहा है…',
@@ -1270,12 +1272,13 @@ const hi: Dict = {
   'Status': 'स्थिति',
   'Steepest %': 'सबसे तेज ढाल %',
   'Still on the field at the end': 'अंत में खेत में बचा पानी',
-  'Still there on {0}': '{0} को भी पानी था',
+  'Still there on {0}': '{0} को भी पानी भरा था',
   'Stop': 'रोकें',
   'Stop drawing': 'बनाना बंद करें',
   'Stop flow': 'बहाव रोकें',
   'Stop recording and save the video': 'रिकॉर्डिंग रोककर वीडियो सेव करें',
-  'Supporting record for a PMFBY claim. Not a claim form.': 'PMFBY दावे के लिए सहायक रिकॉर्ड। यह दावा फॉर्म नहीं है।',
+  'Supporting record for a PMFBY claim. Not a claim form.':
+    'PMFBY बीमा क्लेम के साथ लगाने का रिकॉर्ड। यह क्लेम फॉर्म नहीं है।',
   'survey · ±{0}': 'सर्वे · ±{0}',
   'Survey / khasra no.': 'सर्वे / खसरा नंबर',
   'Survey points': 'सर्वे बिंदु',
@@ -1296,7 +1299,7 @@ const hi: Dict = {
   'Tap the map where the well is': 'नक्शे पर दबाएं जहां कुआं या ट्यूबवेल है',
   'Tap to place point {0} · double-click to finish': 'बिंदु {0} लगाने के लिए दबाएं · पूरा करने के लिए दो बार दबाएं',
   'Tap where the well is': 'जहां कुआं या ट्यूबवेल है वहां दबाएं',
-  'Tap where water leaves the field (a drain or inlet)': 'जहां से पानी खेत से बाहर जाता है वहां दबाएं (नाला या मुहाना)',
+  'Tap where water leaves the field (a drain or inlet)': 'जहां से पानी खेत से बाहर जाता है वहां दबाएं (नाला या निकास)',
   'Taken {0} from the field.': 'खेत से {0} दूर ली गई।',
   'TerraGrade field grading planner. Planning estimate from public lidar, not a survey or engineering document. Verify before grading.':
     'TerraGrade खेत समतलीकरण योजना। सार्वजनिक लिडार से योजना का अनुमान, सर्वे या इंजीनियरिंग दस्तावेज नहीं। काम से पहले जांच लें।',
@@ -1322,9 +1325,9 @@ const hi: Dict = {
   'That language could not be loaded. Check the signal and try again.':
     'वह भाषा नहीं खुल सकी। सिग्नल देखें और फिर कोशिश करें।',
   'That spacing gives fewer than 4 points: pick a closer one.': 'इतनी दूरी पर 4 से कम बिंदु बनते हैं: कम दूरी चुनें।',
-  'That time is in the future. Check the date.': 'यह समय आगे का है। तारीख देखें।',
+  'That time is in the future. Check the date.': 'यह समय अभी आया ही नहीं है। तारीख जांचें।',
   'The 72 hours ended {0}. Call {1} now and ask what you can still do.':
-    '72 घंटे {0} को खत्म हो गए। अभी {1} पर फोन करें और पूछें कि अब क्या हो सकता है।',
+    '72 घंटे {0} को पूरे हो गए। अभी {1} पर फोन करें और पूछें कि अब क्या हो सकता है।',
   'The AI is reading the pictures. This can take a few minutes if its server was asleep. Until then the map shows the simple water test.':
     'AI तस्वीरें पढ़ रहा है। सर्वर सोया हो तो कुछ मिनट लग सकते हैं। तब तक नक्शे में साधारण जांच दिखेगी।',
   'the AI server answered {0}': 'AI सर्वर से {0} मिला',
@@ -1353,10 +1356,10 @@ const hi: Dict = {
   'the file is cut short ({0} of {1} points)': 'फाइल अधूरी है ({1} में से {0} बिंदु)',
   'the file is over {0} GB; clip it to the field first': 'फाइल {0} GB से बड़ी है; पहले इसे खेत जितना काट लें',
   'The forecast peak is {0}% of the {1} m³/s the river carried on {2}, when the map above was taken.':
-    'अनुमानित शिखर उस {1} m³/s बहाव का {0}% है जो {2} को था, जब ऊपर का नक्शा लिया गया।',
+    '{2} को, जब ऊपर का नक्शा लिया गया, नदी में {1} m³/s पानी बह रहा था। अनुमान है कि इस बार सबसे ज्यादा बहाव उसका {0}% होगा।',
   'The growth stages for {0} are our estimate.': '{0} की बढ़त के दिन हमारा अपना अनुमान हैं।',
   'The help covers the whole cost, so there is nothing to pay back.':
-    'मदद से पूरा खर्च निकल जाता है, इसलिए लौटाने को कुछ नहीं है।',
+    'सब्सिडी से पूरा खर्च निकल जाता है, इसलिए वसूल करने को कुछ नहीं बचता।',
   'the image has no usable size': 'तस्वीर का आकार काम का नहीं है',
   'the job in this link is too big': 'इस लिंक का काम बहुत बड़ा है',
   'The job sits after the # in the link, which browsers do not send to any server. Anyone with the link can open the field, so send it only to your crew.':
@@ -1377,7 +1380,7 @@ const hi: Dict = {
     'बाहरी 10 मीटर छोड़ दिया गया है, क्योंकि किनारे के पिक्सेल में सड़क और पड़ोसी खेत मिल जाते हैं।',
   'the outlines are not in latitude/longitude (WGS 84)': 'सीमाएं अक्षांश/देशांतर (WGS 84) में नहीं हैं',
   'The paddy procedure looks for at least {0} days under water before a survey. Report within 72 hours anyway, and take a photo each day.':
-    'धान की प्रक्रिया में सर्वे से पहले कम से कम {0} दिन पानी भरा होना देखा जाता है। फिर भी 72 घंटे में रिपोर्ट करें और रोज एक फोटो लें।',
+    'धान के नियमों में सर्वे से पहले देखा जाता है कि खेत में कम से कम {0} दिन पानी भरा रहा हो। फिर भी 72 घंटे के अंदर सूचना दें और रोज एक फोटो लें।',
   'the picture could not be read': 'तस्वीर नहीं पढ़ी जा सकी',
   'the picture details could not be read': 'तस्वीर का विवरण नहीं पढ़ा जा सका',
   'the picture list answered {0}': 'तस्वीरों की सूची से {0} मिला',
@@ -1402,7 +1405,7 @@ const hi: Dict = {
     'शेपफाइल अक्षांश/देशांतर में नहीं है और उसमें .prj फाइल भी नहीं है; .prj को zip में जोड़ें',
   'the start date is after the end date': 'शुरू की तारीख अंत की तारीख के बाद है',
   'The USGS lidar server did not answer, so TerraGrade used rough terrain instead. Draw the field again later to get lidar.':
-    'USGS लिडार सर्वर ने जवाब नहीं दिया, इसलिए TerraGrade ने मोटी ऊंचाई ली। लिडार के लिए बाद में खेत फिर से बनाएं।',
+    'USGS लिडार सर्वर ने जवाब नहीं दिया, इसलिए TerraGrade ने मोटी ऊंचाई ली। लिडार के लिए बाद में खेत का घेरा फिर से बनाएं।',
   'the village file answered {0}': 'गांवों की फाइल से {0} मिला',
   'the village service answered {0}': 'गांवों की सेवा से {0} मिला',
   'the village service lists no districts there': 'गांवों की सेवा में वहां कोई जिला नहीं है',
@@ -1433,7 +1436,7 @@ const hi: Dict = {
   'This browser cannot open serial or Bluetooth Classic ports. Use Chrome or Edge.':
     'यह ब्राउजर सीरियल या Bluetooth Classic पोर्ट नहीं खोल सकता। Chrome या Edge लें।',
   'This browser cannot store claims (private window?). Make the PDF before you close the page.':
-    'यह ब्राउजर दावे सेव नहीं कर सकता (प्राइवेट विंडो?)। पेज बंद करने से पहले PDF बना लें।',
+    'यह ब्राउजर क्लेम की फाइल सेव नहीं कर सकता (प्राइवेट विंडो?)। पेज बंद करने से पहले PDF बना लें।',
   'This browser has no Bluetooth LE access. Use Chrome on Android or desktop.':
     'इस ब्राउजर में Bluetooth LE नहीं चलता। Android या कंप्यूटर पर Chrome लें।',
   'This browser has no GPS access.': 'इस ब्राउजर में GPS नहीं है।',
@@ -1450,7 +1453,7 @@ const hi: Dict = {
   'This field falls {0}: that many levees is a lot of dirt work. Rice paddies suit flatter ground.':
     'इस खेत में {0} का उतार है: इतनी मेड़ों में मिट्टी का बहुत काम है। धान की क्यारियां ज्यादा समतल जमीन पर ठीक रहती हैं।',
   'This field\'s elevation is too big to keep offline ({0} cells, limit {1}). Draw a smaller field.':
-    'इस खेत की ऊंचाई का डेटा सेव करने के लिए बहुत बड़ा है ({0} खाने, सीमा {1})। छोटा खेत बनाएं।',
+    'इस खेत की ऊंचाई का डेटा सेव करने के लिए बहुत बड़ा है ({0} खाने, सीमा {1})। छोटा घेरा बनाएं।',
   'This field\'s outline is too detailed for a QR code ({0} characters). Send the link instead.':
     'इस खेत का घेरा QR कोड के लिए बहुत बारीक है ({0} अक्षर)। इसकी जगह लिंक भेजें।',
   'this file uses EPSG {0}; save it as WGS84 lat/lon or WGS84 UTM (e.g. EPSG 32643 for most of India)':
@@ -1475,7 +1478,7 @@ const hi: Dict = {
   'Time': 'समय',
   'Time for the water table to drop a foot below the surface. {0} gives up about {1}% of its volume as it drains; with no tile only evaporation and seepage take it (about 1/8 in a day), with tile the pipe also takes your drainage coefficient, out to half the spacing either side.':
     'भूजल को सतह से एक फुट नीचे उतरने में लगने वाला समय। {0} से निकलते समय अपने आयतन का लगभग {1}% पानी निकलता है; बिना पाइप के सिर्फ भाप और रिसाव से पानी जाता है (एक दिन में लगभग 1/8), पाइप हो तो दोनों तरफ आधी दूरी तक आपकी निकासी दर भी जुड़ती है।',
-  'Time under water': 'कितनी देर पानी में',
+  'Time under water': 'कितने समय पानी भरा रहा',
   'Time: not known': 'समय: पता नहीं',
   'Time: {0} ({1})': 'समय: {0} ({1})',
   'Timeline of {0} clear pictures, one row per year; floods are listed below':
@@ -1556,15 +1559,15 @@ const hi: Dict = {
   'Water now': 'अभी सिंचाई करें',
   'Water on both dates is a river, canal or pond. Water only on the flood date is the flood.':
     'दोनों तारीखों पर पानी हो तो वह नदी, नहर या तालाब है। केवल बाढ़ की तारीख पर हो तो बाढ़ है।',
-  'Water on the field on {0} clear date{1}: {2}{3}.': '{0} साफ तारीखों पर खेत में पानी: {2}{3}।',
-  'Water on the field: {0}.': 'खेत पर पानी: {0}।',
+  'Water on the field on {0} clear date{1}: {2}{3}.': 'साफ तस्वीर वाली {0} तारीखों पर खेत में पानी दिखा: {2}{3}।',
+  'Water on the field: {0}.': 'इन तारीखों पर खेत में पानी दिखा: {0}।',
   'Water rise': 'पानी की बढ़त',
   'Water seen by the free Sentinel-1 radar satellites, day or night and through monsoon cloud, at 10 m. Smooth water looks dark to radar.':
-    'मुफ्त Sentinel-1 रडार उपग्रहों से दिखा पानी, दिन-रात और मानसून के बादलों के पार, 10 मीटर पर। शांत पानी रडार को काला दिखता है।',
+    'मुफ्त Sentinel-1 रडार सैटेलाइटों से दिखा पानी, दिन-रात और मानसून के बादलों के पार, 10 मीटर पर। शांत पानी रडार को काला दिखता है।',
   'Water seen by the free Sentinel-2 satellite, every 5 days or so at 20 m. Clouds hide the ground, so monsoon dates are often grey. If they are, use radar.':
-    'मुफ्त Sentinel-2 उपग्रह से दिखा पानी, लगभग हर 5 दिन पर, 20 मीटर पर। बादल जमीन छिपा देते हैं, इसलिए मानसून की तारीखें अक्सर धूसर होती हैं। ऐसा हो तो रडार लें।',
+    'मुफ्त Sentinel-2 सैटेलाइट से दिखा पानी, लगभग हर 5 दिन पर, 20 मीटर पर। बादल जमीन छिपा देते हैं, इसलिए मानसून की तारीखें अक्सर धूसर होती हैं। ऐसा हो तो रडार लें।',
   'Water shows up here between {0} and {1} in {2} of {3} years. If you grow rice, that is likely planting water, which the satellite cannot tell from a flood.':
-    '{3} में से {2} साल यहां {0} और {1} के बीच पानी दिखता है। अगर आप धान लगाते हैं तो यह शायद रोपाई का पानी है, जिसे उपग्रह बाढ़ से अलग नहीं कर सकता।',
+    '{3} में से {2} साल यहां {0} और {1} के बीच पानी दिखता है। अगर आप धान लगाते हैं तो यह शायद रोपाई का पानी है, जिसे सैटेलाइट बाढ़ से अलग नहीं कर सकता।',
   'Water test': 'पानी की जांच',
   'Water tomorrow': 'कल सिंचाई करें',
   'Water, buildings or missing tiles. Volumes skip those cells.':
@@ -1572,7 +1575,7 @@ const hi: Dict = {
   'Water, upkeep and time': 'पानी, रखरखाव और समय',
   'Watering date': 'सिंचाई की तारीख',
   'Waterings': 'की गई सिंचाई',
-  'Watersheds': 'जल क्षेत्र',
+  'Watersheds': 'जलग्रहण क्षेत्र',
   'Weak': 'कमजोर',
   'Weak = under 80% as green as the field\'s own best quarter on that day, very weak = under 60%. \'Weak on 4 of 5\' counts the clear dates: a patch weak every time points to the ground, a new one to pests, disease or water.':
     'कमजोर = उस दिन खेत के अपने सबसे अच्छे चौथाई हिस्से से 80% से कम हरा, बहुत कमजोर = 60% से कम। "5 में से 4 पर कमजोर" साफ तारीखें गिनता है: जो हिस्सा हर बार कमजोर हो वहां जमीन में कमी है, नया हो तो कीट, रोग या पानी।',
@@ -1587,7 +1590,7 @@ const hi: Dict = {
   'What it costs': 'कितना खर्च',
   'What the field grows': 'खेत में क्या उगता है',
   'What the photo shows': 'फोटो में क्या है',
-  'What the satellite saw': 'उपग्रह ने क्या देखा',
+  'What the satellite saw': 'सैटेलाइट में क्या दिखा',
   'Wheat': 'गेहूं',
   'Wheat needs its first watering 3 to 4 weeks after sowing, when the crown roots form. Keep it light.':
     'गेहूं को पहली सिंचाई बुवाई के 3 से 4 हफ्ते बाद चाहिए, जब ऊपरी जड़ें (CRI) निकलती हैं। पानी हल्का रखें।',
@@ -1597,7 +1600,7 @@ const hi: Dict = {
   'where the plan moves no dirt': 'जहां योजना मिट्टी नहीं हटाती',
   'Where water may leave. One outlet makes the whole field run to its lowest edge point, which usually needs more fill.':
     'पानी कहां से निकल सकता है। एक निकास चुनने पर पूरा खेत अपने सबसे नीचे किनारे की ओर बहता है, जिसमें आम तौर पर ज्यादा भराई लगती है।',
-  'Which field': 'कौन सा खेत',
+  'Which field': 'खेत की पहचान',
   'White lines: section edges.': 'सफेद रेखाएं: हिस्सों की सीमा।',
   'Whole district': 'पूरा जिला',
   'Whole field': 'पूरा खेत',
@@ -1615,7 +1618,7 @@ const hi: Dict = {
   'Yardage error': 'मिट्टी की मात्रा की गलती',
   'year {0}': 'साल {0}',
   'Would flood if {0} higher': '{0} और ऊंचा हो तो डूबेगा',
-  'Yellow: field outline. Red numbers: where photos were taken.': 'पीला: खेत का घेरा। लाल नंबर: फोटो कहां ली गई।',
+  'Yellow: field outline. Red numbers: where photos were taken.': 'पीला: खेत का घेरा। लाल नंबर: फोटो यहां ली गई।',
   'Yes': 'हां',
   'Yes, docket no. {0}': 'हां, डॉकेट नंबर {0}',
   'Yield now': 'अभी की पैदावार',
@@ -1631,7 +1634,7 @@ const hi: Dict = {
   'Zoom the map to this field': 'नक्शा इस खेत पर ले जाएं',
   'a minute': 'एक मिनट',
   'A place counts as flooded if any of the pictures used shows water there. The clearest pictures in your dates are used, up to about four looks at each place. For one flood, pick the two to four weeks after it peaked.':
-    'इस्तेमाल की गई किसी भी तस्वीर में पानी दिखे तो वह जगह डूबी गिनी जाती है। आपकी तारीखों की सबसे साफ तस्वीरें ली जाती हैं, हर जगह की लगभग चार तक। किसी एक बाढ़ के लिए उसके चरम के बाद के दो से चार हफ्ते चुनें।',
+    'इस्तेमाल की गई किसी भी तस्वीर में पानी दिखे तो वह जगह डूबी गिनी जाती है। आपकी तारीखों की सबसे साफ तस्वीरें ली जाती हैं, हर जगह की लगभग चार तक। किसी एक बाढ़ के लिए, पानी सबसे ज्यादा चढ़ने के बाद के दो से चार हफ्ते चुनें।',
   'a polygon has more than {0} corners': 'एक घेरे में {0} से ज्यादा कोने हैं',
   'about {0} days': 'लगभग {0} दिन',
   'about {0} hours': 'लगभग {0} घंटे',
@@ -1705,7 +1708,7 @@ const hi: Dict = {
   'flood': 'बाढ़',
   'flood (darker = deeper)': 'बाढ़ (गहरा रंग = गहरा पानी)',
   'flood{0} seen': 'बाढ़ दिखीं',
-  'from the phone as the photo was added': 'फोटो जोड़ते समय फोन से',
+  'from the phone as the photo was added': 'फोटो जोड़ते समय फोन से ली गई जानकारी',
   'full': 'पूरी',
   'full ({0})': 'पूरी ({0})',
   'Gaps': 'खाली जगह',
@@ -1725,7 +1728,7 @@ const hi: Dict = {
   'Left: cut {0} · fill {1} {2}': 'बाकी: खुदाई {0} · भराई {1} {2}',
   'no RTK corrections': 'RTK सुधार नहीं मिल रहा',
   'No saved fields yet. Draw or import a field, let the elevation load, then save it here. Every field you save shows up on the map and in this table.':
-    'अभी कोई खेत सेव नहीं है। खेत बनाएं या फाइल से खोलें, ऊंचाई आने दें, फिर यहां सेव करें। सेव किया हर खेत नक्शे पर और इस तालिका में दिखेगा।',
+    'अभी कोई खेत सेव नहीं है। खेत का घेरा बनाएं या फाइल से खोलें, ऊंचाई आने दें, फिर यहां सेव करें। सेव किया हर खेत नक्शे पर और इस तालिका में दिखेगा।',
   'No Sentinel-2 pictures of this spot in those dates.': 'उन तारीखों में इस जगह की Sentinel-2 तस्वीर नहीं है।',
   'no data yet': 'अभी डेटा नहीं',
   'no date yet': 'तारीख नहीं दी',
@@ -1738,7 +1741,7 @@ const hi: Dict = {
   'No more water: harvest is near ({0})': 'अब पानी न दें: कटाई करीब है ({0})',
   'none': 'कोई नहीं',
   'none of its points are usable (all noise or withheld?)':
-    'इसका कोई बिंदु काम का नहीं है (क्या सब शोर या रोके हुए हैं?)',
+    'इसका कोई बिंदु काम का नहीं है (क्या सब गलत या हटाए हुए हैं?)',
   'none of the flood pictures could be read': 'बाढ़ की कोई तस्वीर नहीं पढ़ी जा सकी',
   'None of the survey points fall on this elevation grid. Check the coordinate system (UTM metres or lat/lon).':
     'सर्वे का कोई बिंदु इस ऊंचाई ग्रिड पर नहीं आता। निर्देशांक का प्रकार जांचें (UTM मीटर या अक्षांश/देशांतर)।',
@@ -1774,7 +1777,7 @@ const hi: Dict = {
   'river history': 'नदी का इतिहास',
   'river or pond': 'नदी या तालाब',
   'River or pond': 'नदी या तालाब',
-  'river or pond (also water in the dry dates)': 'नदी या तालाब (सूखी तारीखों में भी पानी)',
+  'river or pond (also water in the dry dates)': 'नदी या तालाब (सूखे दिनों की तारीखों में भी पानी)',
   'shared {0}': 'साझा किया {0}',
   'Shared out over the moves.': 'यह अंतर लेवल बदलने की जगहों में बांट दिया गया है।',
   'Shift by…': 'इतना खिसकाएं…',
@@ -1843,7 +1846,7 @@ const hi: Dict = {
   'would flood if {0} higher': '{0} और ऊंचा हो तो डूबेगा',
   'years flooded{0}': 'साल बाढ़ आई{0}',
   'Years to look at': 'कितने साल देखें',
-  '{0} (draw a field first)': '{0} (पहले खेत बनाएं)',
+  '{0} (draw a field first)': '{0} (पहले खेत का घेरा बनाएं)',
   '{0} (haul rates, Cut / Fill tab)': '{0} (ढुलाई के भाव, खुदाई / भराई टैब)',
   '{0} (last layout on the Tile tab)': '{0} (पाइप निकासी टैब का पिछला नक्शा)',
   '{0} {1} · {2} fell': '{0} {1} · {2} बरसा',
@@ -1862,7 +1865,7 @@ const hi: Dict = {
   '{0} acre-inches': '{0} एकड़-इंच',
   '{0} areas, each coloured by the outlet it drains to': '{0} हिस्से, हर एक का रंग उस निकास से जिधर वह बहता है',
   '{0} at {1} min': '{1} मिनट पर {0}',
-  '{0} ({1} of the ground seen)': '{0} (दिखी जमीन का {1})',
+  '{0} ({1} of the ground seen)': '{0} (जितनी जमीन दिखी उसका {1})',
   '{0} ({1} of what was seen)': '{0} (जो दिखा उसका {1})',
   '{0} ({1} total)': '{0} (कुल {1})',
   '{0} ({1} villages)': '{0} ({1} गांव)',
@@ -1878,7 +1881,7 @@ const hi: Dict = {
   '{0} field-mode point{1}': 'फील्ड मोड के {0} बिंदु',
   '{0} field{1} · {2} {3}': '{0} खेत · {2} {3}',
   '{0} Follow': '{0} साथ चलें',
-  '{0} I have reported it': '{0} मैंने रिपोर्ट कर दी है',
+  '{0} I have reported it': '{0} मैंने सूचना दे दी है',
   '{0} Import boundary{1}': '{0} खेत का घेरा फाइल से लाएं{1}',
   '{0} Leave those weeks out': '{0} वे हफ्ते छोड़ दें',
   '{0} left': '{0} बाकी',
@@ -1890,7 +1893,7 @@ const hi: Dict = {
   '{0} MB · {1}': '{0} MB · {1} को',
   '{0} measured, {1} in the field: {2} on grade, {3} with cut left, {4} with fill left{5}':
     '{0} नापे, खेत में {1}: {2} बराबर, {3} में खुदाई बाकी, {4} में भराई बाकी{5}',
-  '{0} This goes in the PDF.': '{0} यह PDF में जाएगा।',
+  '{0} This goes in the PDF.': '{0} यह जानकारी PDF में आएगी।',
   '{0} times': '{0} गुना',
   '{0} avg · {1} deepest': 'औसत {0} · सबसे गहरा {1}',
   '{0} clear pictures; {1} more were too cloudy.{2}{3}': '{0} साफ तस्वीरें; {1} और में बादल बहुत था।{2}{3}',
@@ -1911,7 +1914,7 @@ const hi: Dict = {
   '{0} imagery tiles did not download; save again with signal to fill them in.':
     'नक्शे की {0} तस्वीरें डाउनलोड नहीं हुईं; सिग्नल में फिर सेव करें।',
   '{0} is saved for offline use{1}.{2}{3}': '{0} बिना इंटरनेट के लिए सेव हो गया{1}।{2}{3}',
-  '{0} left to report. Do it by {1}.': 'रिपोर्ट के लिए {0} बचे हैं। {1} तक कर दें।',
+  '{0} left to report. Do it by {1}.': 'सूचना देने के लिए {0} बचे हैं। {1} तक सूचना दे दें।',
   '{0} levees at {1} drop, {2} in all': '{0} मेड़ें, {1} के अंतर पर, कुल {2}',
   '{0} linked. Waiting for its first position…': '{0} जुड़ गया। पहली स्थिति का इंतजार है…',
   '{0} low spots deeper than 3 cm, {1} {2} of storage before they spill':
@@ -1954,7 +1957,7 @@ const hi: Dict = {
   '{0} relief': '{0} उतार-चढ़ाव',
   '{0} runs add lidar-like error (mostly in patches, some random), refit and rebalance, and report the 5th to 95th percentile of cut. The default comes from the lidar quality level.':
     '{0} बार लिडार जैसी गलती जोड़ी जाती है (ज्यादातर धब्बों में, कुछ बेतरतीब), हर बार ढाल और मिट्टी फिर से बैठाई जाती है, और खुदाई का 5वें से 95वें प्रतिशत का दायरा बताया जाता है। शुरुआती गलती लिडार के दर्जे से ली जाती है।',
-  '{0} sats{1}': '{0} उपग्रह{1}',
+  '{0} sats{1}': '{0} सैटेलाइट{1}',
   '{0} saved': '{0} सेव हैं',
   '{0} saved field{1}': '{0} सेव खेत',
   '{0} sections': '{0} हिस्से',
@@ -1975,7 +1978,7 @@ const hi: Dict = {
     'देना {0}, साल में लगभग {1} वापस{2}। {3} साल में {4}% ब्याज पर शुद्ध फायदा, आज के पैसे में: {5}।{6}',
   '{0} villages with the most flooded ground': 'सबसे ज्यादा डूबे {0} गांव',
   '{0} water': '{0} पानी',
-  '{0} watersheds drain out of the field.': '{0} जल क्षेत्रों का पानी खेत से बाहर निकलता है।',
+  '{0} watersheds drain out of the field.': '{0} जलग्रहण क्षेत्रों का पानी खेत से बाहर निकलता है।',
   '{0} wet': '{0} गीला',
   '{0} years': '{0} साल',
   '{0} years old': '{0} साल पुराना',
@@ -1990,7 +1993,7 @@ const hi: Dict = {
   '{0}% toward {1}°': '{1}° की ओर {0}%',
   '{0}×{1} at {2} m (from lat/lon)': '{2} मीटर पर {0}×{1} (अक्षांश/देशांतर से)',
   '* more than half was under cloud.': '* आधे से ज्यादा हिस्सा बादल से ढका था।',
-  '% is of the ground the satellite saw.': '% उपग्रह को दिखी जमीन का है।',
+  '% is of the ground the satellite saw.': '% सैटेलाइट को दिखी जमीन का है।',
   '{0}: water on {1}{2}, {3} of field seen': '{0}: {1} पर पानी{2}, खेत का {3} दिखा',
   '{0}. Dots: waterings. Dashed: forecast.': '{0}। बिंदु: की गई सिंचाई। टूटी रेखा: पूर्वानुमान।',
   '{0}. Flight dates vary by area and are not read here; check the national portal for the survey year before trusting volumes.':
@@ -2002,7 +2005,7 @@ const hi: Dict = {
   '{0}% done': '{0}% हो गया',
   '{0}: {1} mm, {2} rain (IMD)': '{0}: {1} मिमी, {2} बारिश (IMD)',
   '{0}: {1}, used {2}{3}{4}': '{0}: {1}, खर्च {2}{3}{4}',
-  '±{0} · {1} sats{2}': '±{0} · {1} उपग्रह{2}',
+  '±{0} · {1} sats{2}': '±{0} · {1} सैटेलाइट{2}',
   '≈ Map the {0} flood': '≈ {0} की बाढ़ का नक्शा बनाएं',
   '≈ Map the flood': '≈ बाढ़ का नक्शा बनाएं',
   '↻ Check for new pictures': '↻ नई तस्वीरें देखें',
@@ -2010,7 +2013,7 @@ const hi: Dict = {
   '↻ Update forecast': '↻ पूर्वानुमान ताजा करें',
   '⇩ All dates (CSV)': '⇩ सारी तारीखें (CSV)',
   '⇩ Before / after report (PDF)': '⇩ पहले / बाद की रिपोर्ट (PDF)',
-  '⇩ Claim pack (PDF)': '⇩ दावे की फाइल (PDF)',
+  '⇩ Claim pack (PDF)': '⇩ क्लेम की फाइल (PDF)',
   '⇩ Flood report (PDF)': '⇩ बाढ़ रिपोर्ट (PDF)',
   '⇩ Progress report (PDF)': '⇩ काम की जांच रिपोर्ट (PDF)',
   '⇪ Import as-built CSV': '⇪ काम के बाद की CSV खोलें',
@@ -2042,8 +2045,8 @@ const hi: Dict = {
   '⇩ District report (PDF)': '⇩ जिले की रिपोर्ट (PDF)',
   'Cut sheet stakes': 'पर्चे की खूंटियां',
   'cut too deep': 'ज्यादा खुदाई हो गई',
-  'Export': 'फाइलें निकालें',
-  'Export drainage': 'जल निकासी निकालें',
+  'Export': 'फाइलें डाउनलोड करें',
+  'Export drainage': 'जल निकासी का नक्शा डाउनलोड करें',
   'would flood': 'डूब सकता है',
 };
 export default hi;
