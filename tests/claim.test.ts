@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { Claim, ClaimPhoto, clock, daysUnder, localStamp, metresOff, newClaim, photoProblem, readExif, steps, waterDates } from '../src/core/claim';
+import { describe, expect, it, vi } from 'vitest';
+import { bestPosition, Claim, ClaimPhoto, clock, daysUnder, lastWins, localStamp, metresOff, newClaim, photoProblem, readExif, steps, waterDates } from '../src/core/claim';
 import type { Pt } from '../src/core/grid';
 
 const ring: Pt[] = [[75.86, 29.8], [75.864, 29.8], [75.864, 29.803], [75.86, 29.803]];
@@ -75,6 +75,54 @@ describe('photo place and time', () => {
     expect(photoProblem(photo({ lat: 29.9 }), claim())).toMatch(/10\.7 km from the field/);
     expect(photoProblem(photo({ at: '2026-08-10T09:00' }), claim())).toMatch(/before the water/);
     expect(photoProblem(photo({ at: '' }), claim())).toMatch(/No time/);
+  });
+});
+
+describe("the phone's own place", () => {
+  /** A phone that answers with these accuracies, one a second; a negative number is an error code. */
+  const phone = (acc: number[]) => {
+    const cleared: number[] = [];
+    let on = true;
+    return { cleared, geo: {
+      watchPosition: (ok: PositionCallback, no?: PositionErrorCallback | null) => {
+        acc.forEach((a, k) => setTimeout(() => { if (on) a < 0 ? no?.({ code: -a } as GeolocationPositionError) : ok({ coords: { accuracy: a } } as GeolocationPosition); }, 1000 * (k + 1)));
+        return 7;
+      },
+      clearWatch: (id: number) => { on = false; cleared.push(id); },
+    } };
+  };
+  const run = async (acc: number[]) => {
+    vi.useFakeTimers();
+    try { const p = phone(acc), r = bestPosition(p.geo); await vi.advanceTimersByTimeAsync(25000); return { acc: (await r)?.coords.accuracy ?? null, cleared: p.cleared }; } finally { vi.useRealTimers(); }
+  };
+  it('waits past the first rough answer for a good one', async () => expect(await run([2500, 900, 40, 8, 5])).toEqual({ acc: 8, cleared: [7] }));
+  it('takes the best it got when time runs out', async () => expect(await run([2500, 60, 90])).toEqual({ acc: 60, cleared: [7] }));
+  it('gives up at once when refused, but not on a passing failure', async () => {
+    expect((await run([-1, 5])).acc).toBeNull();
+    expect((await run([-2, 5])).acc).toBe(5);
+    expect(await bestPosition(undefined)).toBeNull();
+  });
+  it('does not count a photo whose place is only a rough guess', () => {
+    expect(photoProblem(photo({ acc: 1800, placeFrom: 'phone' }), claim())).toMatch(/about 1800 m/);
+    expect(photoProblem(photo({ acc: 30, placeFrom: 'phone' }), claim())).toBe('');
+  });
+});
+
+describe('saving a claim', () => {
+  it('skips versions overtaken while busy and always ends on the newest', async () => {
+    const wrote: string[] = [], save = lastWins<{ id: string; t: string }>(async (v) => { await new Promise((r) => setTimeout(r, 5)); wrote.push(v.id + v.t); }, () => {});
+    for (const t of ['G', 'Gu', 'Gur', 'Gurp']) save.put({ id: 'a', t });
+    save.put({ id: 'b', t: '1' });
+    await vi.waitFor(() => expect(wrote).toEqual(['aG', 'aGurp', 'b1']));
+    save.put({ id: 'a', t: 'x' }); save.put({ id: 'a', t: 'y' }); save.drop('a'); // deleted: must not come back
+    await new Promise((r) => setTimeout(r, 30));
+    expect(wrote).toEqual(['aG', 'aGurp', 'b1', 'ax']);
+  });
+  it('says so when a write fails, and carries on', async () => {
+    let bad = 0; const ok: string[] = [];
+    const save = lastWins<{ id: string }>(async (v) => { if (v.id === 'x') throw new Error('full'); ok.push(v.id); }, () => bad++);
+    save.put({ id: 'x' }); save.put({ id: 'y' });
+    await vi.waitFor(() => expect([bad, ok]).toEqual([1, ['y']]));
   });
 });
 

@@ -2,10 +2,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ACRE, type Units } from '../core/units';
 import {
-  CROPS, dayAdd, dayGap, DayState, emptyPlan, fetchWeather, loadPlan, METHODS, outlook, Outlook, PADDY_FILL, savePlan, seasonDays, SOIL_MM, STOP_DAYS, WaterPlan, Weather,
+  CROPS, dayAdd, dayGap, DayState, emptyPlan, fetchWeather, loadPlan, METHODS, outlook, Outlook, PADDY_FILL, savePlan, seasonDays, SOIL_MM, STOP_DAYS, WaterPlan, Weather, weatherOn,
 } from '../core/irrigation';
 import { dateText, tr } from '../core/i18n';
 import { trx } from './trx';
+
+const REFRESH_MS = 3 * 3600e3;
 
 export function useIrrigation(centre: [number, number] | null, inside: (lon: number, lat: number) => boolean, fieldKey: string, shown: boolean) {
   const [plan, setPlanState] = useState<WaterPlan>(emptyPlan);
@@ -13,6 +15,8 @@ export function useIrrigation(centre: [number, number] | null, inside: (lon: num
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const run = useRef(0);
+  const loadedAt = useRef(0);
+  const [clock, setClock] = useState(() => Date.now());
   const lon = centre?.[0] ?? NaN, lat = centre?.[1] ?? NaN;
   const place = Number.isFinite(lat) ? `${fieldKey} ${lat.toFixed(5)} ${lon.toFixed(5)}` : '';
 
@@ -25,19 +29,37 @@ export function useIrrigation(centre: [number, number] | null, inside: (lon: num
     setBusy(true); setErr('');
     try {
       const w = await fetchWeather(lat, lon);
-      if (id === run.current) setWeather(w);
+      if (id === run.current) { setWeather(w); loadedAt.current = Date.now(); setClock(Date.now()); }
     } catch (e) { if (id === run.current) setErr((e as Error).message); } finally { if (id === run.current) setBusy(false); }
   }
   const ready = !!plan.sown && !!plan.soil;
   useEffect(() => { if (shown && ready && !weather && !busy && !err) void load(); }, [shown, ready, weather, busy, err, place]);
+
+  // a phone keeps the page open for days: move "today" on, and get fresh weather when there is a signal
+  const check = useRef(() => {});
+  check.current = () => {
+    if (document.visibilityState !== 'visible') return;
+    setClock(Date.now());
+    if (ready && weather && !busy && navigator.onLine !== false && Date.now() - loadedAt.current > REFRESH_MS) void load();
+  };
+  useEffect(() => {
+    if (!shown) return;
+    const go = () => check.current();
+    go();
+    const t = setInterval(go, 10 * 60e3);
+    document.addEventListener('visibilitychange', go);
+    window.addEventListener('online', go);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', go); window.removeEventListener('online', go); };
+  }, [shown]);
 
   function setPlan(p: Partial<WaterPlan>) {
     const next = { ...plan, ...p };
     setPlanState(next);
     if (place) try { savePlan(lat, lon, next); } catch { /* storage full or blocked: still works until the page closes */ }
   }
-  const out = useMemo(() => (weather ? outlook(weather, plan) : null), [weather, plan]);
-  return { plan, setPlan, weather, busy, err, load, out };
+  const current = useMemo(() => weather && weatherOn(weather, clock), [weather, clock]);
+  const out = useMemo(() => (current ? outlook(current, plan) : null), [current, plan]);
+  return { plan, setPlan, weather: current, busy, err, load, out };
 }
 export type IrrigationState = ReturnType<typeof useIrrigation>;
 

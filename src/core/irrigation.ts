@@ -11,10 +11,19 @@ export interface Weather {
   rain: number[]; // mm
   et0: number[]; // reference crop water demand, mm
   today: number; // index of today at the field
+  offset: number; // the field's clock ahead of UTC, seconds
 }
 
 export const PAST_DAYS = 92; // the most the forecast API gives
 export const AHEAD_DAYS = 16;
+
+const dayAt = (time: string[], offset: number, now: number) => time.indexOf(new Date(now + offset * 1000).toISOString().slice(0, 10));
+
+/** The same weather with "today" moved on, for a page left open over midnight. Null once it no longer covers today. */
+export function weatherOn(w: Weather, now = Date.now()): Weather | null {
+  const today = dayAt(w.time, w.offset, now);
+  return today < 0 ? null : today === w.today ? w : { ...w, today };
+}
 
 export async function fetchWeather(lat: number, lon: number, f?: Fetch, now = Date.now()): Promise<Weather> {
   const raw = (await getJson(`${OM_WEATHER}?latitude=${lat}&longitude=${lon}&daily=precipitation_sum,et0_fao_evapotranspiration&past_days=${PAST_DAYS}&forecast_days=${AHEAD_DAYS}&timezone=auto`, f)) as { utc_offset_seconds?: number; daily?: Daily };
@@ -22,14 +31,14 @@ export async function fetchWeather(lat: number, lon: number, f?: Fetch, now = Da
   const time = (d?.time ?? []) as string[];
   if (!d || !time.length) throw new Error(tr('no weather for this place'));
   // "today" where the field is, not where the phone is
-  const today = time.indexOf(new Date(now + (raw.utc_offset_seconds ?? 0) * 1000).toISOString().slice(0, 10));
+  const offset = raw.utc_offset_seconds ?? 0, today = dayAt(time, offset, now);
   if (today < 0) throw new Error(tr('the weather does not cover today: check the date on this device'));
   const col = (k: string) => ((d[k] ?? []) as (number | null)[]);
   const et = col('et0_fao_evapotranspiration');
   if (!et.some((v) => typeof v === 'number')) throw new Error(tr('no crop water demand for this place'));
   let last = et.find((v): v is number => typeof v === 'number')!;
   return {
-    time, today,
+    time, today, offset,
     rain: time.map((_, k) => Math.max(0, col('precipitation_sum')[k] ?? 0)),
     et0: time.map((_, k) => (last = Math.max(0, et[k] ?? last))), // a missing day takes the day before
   };
@@ -114,7 +123,8 @@ export function rootAt(c: Crop, age: number, season: number): number {
 
 // ---------- settings a farmer gives, kept on this device ----------
 
-export interface Watering { date: string; mm: number | null } // null: a full watering
+/** mm = what was let in, before losses; null: a full watering */
+export interface Watering { date: string; mm: number | null }
 export interface WaterPlan { crop: string; sown: string; season: number; soil: string; method: string; log: Watering[] }
 
 export const dayAdd = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
@@ -194,6 +204,16 @@ const PADDY_WET = 14; // days after transplanting with water always standing
 const PADDY_WAIT = 2; // then water two days after it has soaked in
 const FIRST_RAIN = 25; // rain in the days before that stands in for wheat's first watering, mm
 
+/**
+ * One day of the root zone balance (FAO 56 equations 81 to 88): depletion at the end of the day, and what the crop took.
+ * Rain and watering count as early in the day, as in FAO's example 38, and what the soil cannot hold drains away.
+ */
+export function rootDay(dr: number, taw: number, raw: number, etc: number, water: number): { dr: number; use: number } {
+  const start = Math.max(0, dr - water);
+  const use = start > raw ? etc * Math.max(0, (taw - start) / (taw - raw)) : etc; // a thirsty crop drinks less
+  return { dr: Math.min(taw, start + use), use };
+}
+
 function run(w: Weather, plan: WaterPlan, c: Crop, from: number, start: number | null, rainAhead: boolean): DayState[] {
   const perc = percolation(plan.soil), hold = SOIL_MM[plan.soil] ?? SOIL_MM.Loam;
   const out: DayState[] = [];
@@ -214,9 +234,9 @@ function run(w: Weather, plan: WaterPlan, c: Crop, from: number, start: number |
     const taw = hold * rootAt(c, age, plan.season);
     const raw = taw * Math.max(0.1, Math.min(0.8, c.p + 0.04 * (5 - use)));
     if (full) dr = 0;
-    if (dr > raw) use *= Math.max(0, (taw - dr) / (taw - raw)); // a thirsty crop drinks less
     const soak = rain < 0.2 * et0 ? 0 : rain; // a sprinkle dries off before it soaks in
-    dr = Math.min(taw, Math.max(0, dr - soak - added) + use); // more than the soil holds drains away
+    // only part of the water let in reaches the roots; the advice asks for that much more, so the notes must take it off again
+    ({ dr, use } = rootDay(dr, taw, raw, use, soak + added * METHODS[plan.method].eff));
     out.push({ date, rain, use, left: raw - dr, full: raw, need: dr, watered: log.length > 0 });
   }
   return out;

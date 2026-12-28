@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BM, dropLevelJob, levelCsv, LevelJob, levelPoints, levelSurface, listLevelJobs, measured, parseReading, putLevelJob, Reading, reduceBook, surfaceMisfit, suspects, validLevelJob } from '../src/core/levelSurvey';
+import { BM, dropLevelJob, levelCsv, LevelJob, levelPoints, levelSurface, listLevelJobs, measured, parseReading, putLevelJob, Reading, reduceBook, skipPoint, surfaceMisfit, undoStep, suspects, validLevelJob } from '../src/core/levelSurvey';
 import { Pt, polygonMask, sample } from '../src/core/grid';
 import { parseSurveyCsv } from '../src/core/survey';
 
@@ -141,4 +141,61 @@ describe('level book storage and export', () => {
     expect(validLevelJob({ ...j, book: [{ at: 'A1', kind: 'XX', r: 1 }] })).toBeNull();
   });
   it('measured points keep their grid place', () => { expect(measured(levelPoints(rect, 20), new Map([['A2', 5]]))[0]).toMatchObject({ id: 'A2', row: 0, col: 1, z: 5 }); });
+});
+
+describe('in the field', () => {
+  it('a row on the field edge is left out, whichever way the field lies', () => {
+    const b: Pt[] = [[X, Y], [X + 100, Y], [X + 100, Y + 50], [X, Y + 50]]; // third row of a 20 m grid would be on the far edge
+    for (const deg of [0, 7, 27, 63, 120]) expect(levelPoints(rot(b, deg), 20).length).toBe(10);
+  });
+  it('takes four figures as millimetres, even below 100', () => {
+    expect(parseReading('0085', false)).toBe(0.085);
+    expect(parseReading('85', false)).toBeNull();
+  });
+  it('Undo after a skip brings the point back and keeps the last reading', () => {
+    const start = job([{ at: BM, kind: 'BS', r: 1 }, { at: 'A1', kind: 'IS', r: 1.2 }]);
+    const s = skipPoint(start, 'A2');
+    expect(undoStep(s)).toMatchObject({ skipped: [], book: start.book });
+    const read = { ...s, book: [...s.book, { at: 'A3', kind: 'IS' as const, r: 1.1 }] };
+    const back = undoStep(read);
+    expect(back).toMatchObject({ skipped: ['A2'], book: start.book });
+    expect(undoStep(back).skipped).toEqual([]);
+    expect(undoStep(undoStep(back)).book).toEqual(start.book.slice(0, 1));
+    expect(undoStep(validLevelJob(JSON.parse(JSON.stringify(s)))!).book).toEqual(start.book); // kept through a closed page
+  });
+  it('can start again from the benchmark when the level was knocked before a last reading', () => {
+    const r = reduceBook([
+      { at: BM, kind: 'BS', r: 1.5 }, { at: 'A1', kind: 'IS', r: 1.2 },
+      { at: BM, kind: 'BS', r: 1.7 }, { at: 'A2', kind: 'IS', r: 1.2 }, { at: BM, kind: 'IS', r: 1.7 }], 100);
+    expect(r.heights.get('A1')).toBeCloseTo(100.3, 9);
+    expect(r.heights.get('A2')).toBeCloseTo(100.5, 9);
+    expect([r.setups, +r.misclosure!.toFixed(9)]).toEqual([2, 0]);
+  });
+  it('and when the turning point was lost', () => {
+    const r = reduceBook([{ at: BM, kind: 'BS', r: 1 }, { at: 'TP1', kind: 'FS', r: 1 }, { at: BM, kind: 'BS', r: 2 }, { at: 'A1', kind: 'IS', r: 1 }], 100);
+    expect(r.heights.get('A1')).toBeCloseTo(101, 9);
+    expect(r.need).toBeNull();
+  });
+  it('a whole survey with four level positions gives the true ground back', () => {
+    // staff read to the millimetre, from a level set up afresh every 12 points
+    const ground = (x: number, y: number) => 100 + 0.003 * (x - X) - 0.004 * (y - Y) + 0.05 * Math.sin((x - X) / 15);
+    const pts = levelPoints(rect, 10), book: Reading[] = [], mm = (v: number) => Math.round(v * 1000) / 1000;
+    let hi = 101.4321, tpZ = 100;
+    book.push({ at: BM, kind: 'BS', r: mm(hi - 100) });
+    pts.forEach((p, k) => {
+      if (k && k % 15 === 0) {
+        tpZ = ground(p.x, p.y) + 0.03;
+        const at = `TP${k / 15}`;
+        book.push({ at, kind: 'FS', r: mm(hi - tpZ) });
+        hi = tpZ + 1.35 + 0.0123 * k;
+        book.push({ at, kind: 'BS', r: mm(hi - tpZ) });
+      }
+      book.push({ at: p.id, kind: 'IS', r: mm(hi - ground(p.x, p.y)) });
+    });
+    book.push({ at: BM, kind: 'IS', r: mm(hi - 100) });
+    const r = reduceBook(book, 100);
+    expect([pts.length, r.setups, r.heights.size]).toEqual([60, 4, 60]);
+    expect(Math.abs(r.misclosure!)).toBeLessThan(0.004);
+    for (const p of pts) expect(Math.abs(r.heights.get(p.id)! - ground(p.x, p.y))).toBeLessThan(0.004);
+  });
 });

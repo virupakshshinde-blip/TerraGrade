@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CROPS, dayAdd, emptyPlan, fetchWeather, kcAt, loadPlan, outlook, PADDY_FILL, rootAt, savePlan, seasonDays, SOIL_MM, WaterPlan, Weather,
+  CROPS, dayAdd, emptyPlan, fetchWeather, kcAt, loadPlan, METHODS, outlook, PADDY_FILL, rootAt, rootDay, savePlan, seasonDays, SOIL_MM, WaterPlan, Weather, weatherOn,
 } from '../src/core/irrigation';
 import { TEXTURE_CLASSES } from '../src/core/soil';
 
 const T0 = '2026-09-21', TODAY = 92; // 92 past days, then 16 with today
 const wx = (et0: number, rain: Record<number, number> = {}): Weather => ({
-  time: Array.from({ length: 108 }, (_, k) => dayAdd(T0, k)), today: TODAY,
+  time: Array.from({ length: 108 }, (_, k) => dayAdd(T0, k)), today: TODAY, offset: 0,
   et0: Array(108).fill(et0), rain: Array.from({ length: 108 }, (_, k) => rain[k] ?? 0),
 });
 const now = dayAdd(T0, TODAY);
@@ -23,6 +23,31 @@ describe('crop figures', () => {
     expect([rootAt(w, 0, s), rootAt(w, 60, s), rootAt(w, 150, s)]).toEqual([0.3, 1, 1]);
   });
   it('cover every soil class the app can look up', () => expect(TEXTURE_CLASSES.filter((t) => !(SOIL_MM[t] > 0))).toEqual([]));
+});
+
+describe('FAO 56 worked examples (chapter 8)', () => {
+  it('example 37: tomato drying out, depletion and stress day by day', () => {
+    const end = [61.0, 67.0, 72.8, 78.3, 83.4, 88.2, 92.6, 96.9, 100.8, 104.5];
+    let dr = 55;
+    for (const e of end) { dr = rootDay(dr, 160, 64, 6, 0).dr; expect(Math.abs(dr - e)).toBeLessThan(0.11); } // FAO rounds each line to 0.1
+  });
+  it('example 38: scheduling with rain, two waterings and growing roots', () => {
+    const use = [5.5, 6.1, 4.0, 2.9, 2.5, 2.7, 4.7, 2.8, 2.2, 6.3], root = [0.3, 0.31, 0.31, 0.32, 0.32, 0.33, 0.33, 0.34, 0.34, 0.35];
+    const water: Record<number, number> = { 0: 40, 5: 6, 9: 27.4 }, end = [5, 12, 16, 18, 21, 18, 22, 25, 27, 6];
+    let dr = 23;
+    use.forEach((u, k) => {
+      const taw = 130 * root[k];
+      if (k === 9) expect(dr).toBeGreaterThan(0.6 * taw - 0.2); // FAO waters on day 10, once the easy water is used
+      const d = rootDay(dr, taw, 0.6 * taw, u, water[k] ?? 0);
+      expect(d.use).toBeGreaterThan(0.95 * u);
+      dr = d.dr;
+      expect(Math.abs(dr - end[k])).toBeLessThan(0.7); // FAO prints whole millimetres
+    });
+  });
+  it('a watered crop drinks freely again the same day, and soil never holds less than nothing', () => {
+    expect(rootDay(120, 160, 64, 6, 100)).toEqual({ dr: 26, use: 6 });
+    expect(rootDay(160, 160, 64, 6, 0)).toEqual({ dr: 160, use: 0 });
+  });
 });
 
 describe('when to water', () => {
@@ -50,8 +75,17 @@ describe('when to water', () => {
     expect(outlook(wx(3, { [TODAY - 20]: 300 }), { ...maize, log })!.advice).toMatchObject({ days: 6 });
   });
   it('counts a part watering for what it was', () => {
-    const o = outlook(wx(3), { ...maize, log: [{ date: dayAdd(now, -20), mm: null }, { date: dayAdd(now, -5), mm: 18 }] })!;
-    expect(o.advice).toMatchObject({ days: 11 });
+    const o = outlook(wx(3), { ...maize, log: [{ date: dayAdd(now, -20), mm: null }, { date: dayAdd(now, -5), mm: 30 }] })!;
+    expect(o.advice).toMatchObject({ days: 11 }); // 30 mm by flood: 18 reach the roots, five days' use
+    const drip = outlook(wx(3), { ...maize, method: 'drip', log: [{ date: dayAdd(now, -20), mm: null }, { date: dayAdd(now, -5), mm: 20 }] })!;
+    expect(drip.advice).toMatchObject({ days: 11 });
+  });
+  it('noting the depth it advised fills the soil, and no more', () => {
+    const full = [{ date: dayAdd(now, -30), mm: null }], a = outlook(wx(3), { ...maize, log: full })!;
+    const put = (a.advice as { need: number }).need / METHODS.flood.eff;
+    const by = (mm: number | null) => outlook(wx(3), { ...maize, log: [...full, { date: now, mm }] })!.days[a.today].need;
+    expect(by(put)).toBeCloseTo(by(null), 6);
+    expect(by(put / 2)).toBeGreaterThan(by(null) + 40);
   });
   it('sand runs out sooner than loam', () => {
     const d = (soil: string) => (outlook(wx(3), { ...maize, soil, log: [{ date: dayAdd(now, -14), mm: null }] })!.advice as { days: number }).days;
@@ -117,7 +151,13 @@ describe('weather', () => {
     let url = '';
     const w = await fetchWeather(29.83, 75.95, async (u) => { url = u; return f(body())(); }, Date.parse('2026-12-21T20:00:00Z')); // already the 22nd in India
     expect(url).toContain('et0_fao_evapotranspiration&past_days=92&forecast_days=16&timezone=auto');
-    expect(w).toEqual({ time: ['2026-12-21', '2026-12-22', '2026-12-23'], today: 1, rain: [1, 0, 15], et0: [1.9, 1.9, 2] });
+    expect(w).toEqual({ time: ['2026-12-21', '2026-12-22', '2026-12-23'], today: 1, offset: 19800, rain: [1, 0, 15], et0: [1.9, 1.9, 2] });
+  });
+  it('moves today on when the page stays open, and stops when the forecast runs out', () => {
+    const w = { ...wx(3), offset: 19800 }, at = (d: number, h: string) => Date.parse(`${dayAdd(now, d)}T${h}:00Z`);
+    expect(weatherOn(w, at(0, '10:00'))).toBe(w);
+    expect(weatherOn(w, at(0, '19:00'))!.today).toBe(TODAY + 1); // past midnight in India
+    expect(weatherOn(w, at(40, '10:00'))).toBeNull();
   });
   it('fails plainly', async () => {
     await expect(fetchWeather(1, 2, f({}))).rejects.toThrow(/no weather/);

@@ -2044,5 +2044,13 @@ const pa: Dict = {
   'Export': 'ਫਾਈਲਾਂ ਕੱਢੋ',
   'Export drainage': 'ਪਾਣੀ ਦਾ ਨਿਕਾਸ ਫਾਈਲ ਵਿੱਚ ਕੱਢੋ',
   'would flood': 'ਡੁੱਬ ਸਕਦਾ ਹੈ',
+  'Level already moved or knocked? Start again from the benchmark':
+    'ਲੈਵਲ ਪਹਿਲਾਂ ਹੀ ਹਿੱਲ ਗਿਆ ਜਾਂ ਚੁੱਕ ਲਿਆ? ਬੈਂਚਮਾਰਕ ਤੋਂ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ',
+  'Place only known to about {0} m. Take it again in the open, with location on.':
+    'ਥਾਂ ਸਿਰਫ਼ ਲਗਭਗ {0} ਮੀ ਤੱਕ ਪਤਾ ਹੈ। ਲੋਕੇਸ਼ਨ ਚਾਲੂ ਰੱਖ ਕੇ, ਖੁੱਲ੍ਹੇ ਵਿੱਚ ਮੁੜ ਫੋਟੋ ਲਓ।',
+  'The phone gave no place for the photo. Turn location on, allow it for this page, then take the photo again.':
+    'ਫ਼ੋਨ ਨੇ ਫੋਟੋ ਦੀ ਥਾਂ ਨਹੀਂ ਦੱਸੀ। ਲੋਕੇਸ਼ਨ ਚਾਲੂ ਕਰੋ, ਇਸ ਪੇਜ ਨੂੰ ਇਜਾਜ਼ਤ ਦਿਓ, ਫਿਰ ਫੋਟੋ ਮੁੜ ਲਓ।',
+  'Finding this spot, stay here a moment…':
+    'ਇਹ ਥਾਂ ਲੱਭੀ ਜਾ ਰਹੀ ਹੈ, ਥੋੜ੍ਹੀ ਦੇਰ ਇੱਥੇ ਹੀ ਰੁਕੋ…',
 };
 export default pa;

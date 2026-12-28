@@ -2043,5 +2043,13 @@ const mr: Dict = {
   'Export': 'फाइली काढा',
   'Export drainage': 'निचरा फाइलमध्ये काढा',
   'would flood': 'बुडू शकते',
+  'Level already moved or knocked? Start again from the benchmark':
+    'लेव्हल आधीच हलली किंवा उचलली? बेंचमार्कपासून पुन्हा सुरू करा',
+  'Place only known to about {0} m. Take it again in the open, with location on.':
+    'ठिकाण फक्त सुमारे {0} मी पर्यंत माहीत आहे. लोकेशन चालू ठेवून, मोकळ्या जागी पुन्हा फोटो घ्या.',
+  'The phone gave no place for the photo. Turn location on, allow it for this page, then take the photo again.':
+    'फोनने फोटोचे ठिकाण दिले नाही. लोकेशन चालू करा, या पानाला परवानगी द्या, मग फोटो पुन्हा घ्या.',
+  'Finding this spot, stay here a moment…':
+    'हे ठिकाण शोधत आहे, थोडा वेळ इथेच थांबा…',
 };
 export default mr;
