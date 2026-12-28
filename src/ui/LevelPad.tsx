@@ -5,10 +5,11 @@ import { polygonArea } from '../core/grid';
 import type { Units } from '../core/units';
 import { bearing, compass } from '../core/fieldMode';
 import {
-  BM, dropLevelJob, isTurn, LevelJob, levelPoints, listLevelJobs, measured, parseReading, putLevelJob, Reading, ReadingKind, reduceBook, suspects,
+  BM, dropLevelJob, isTurn, LevelJob, levelPoints, listLevelJobs, measured, parseReading, putLevelJob, Reading, ReadingKind, reduceBook, skipPoint, suspects, undoStep,
 } from '../core/levelSurvey';
 import { tr } from '../core/i18n';
 import { trx } from './trx';
+import { askPersistentStorage } from '../core/offline';
 
 const COLOR = { next: '#f2a93b', done: '#2f9e44', odd: '#c23a22', skipped: '#5d6b72', todo: '#ffffff' };
 
@@ -67,36 +68,39 @@ export function LevelPad({ lp, boundary, zone, U, gps, gpsNote, defaultName, onO
   const [bad, setBad] = useState('');
   const [turning, setTurning] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [restart, setRestart] = useState(false); // the level moved without a last reading: begin again on the benchmark
   const box = useRef<HTMLInputElement>(null);
-  const at = red?.need ?? (checking ? BM : turning ? `TP${job!.book.filter((q) => q.kind === 'FS' && isTurn(q.at)).length + 1}` : next?.id ?? '');
-  useEffect(() => { setText(''); setBad(''); box.current?.focus({ preventScroll: true }); }, [at, job?.id]);
+  const at = restart ? BM : red?.need ?? (checking ? BM : turning ? `TP${job!.book.filter((q) => q.kind === 'FS' && isTurn(q.at)).length + 1}` : next?.id ?? '');
+  useEffect(() => { setText(''); setBad(''); box.current?.focus({ preventScroll: true }); }, [at, restart, job?.id]);
+  useEffect(() => { setTurning(false); setChecking(false); setRestart(false); }, [job?.id]);
 
   if (!job || !red) return <Setup lp={lp} boundary={boundary} zone={zone} U={U} name={defaultName} onOpenJob={onOpenJob} onClose={onClose} />;
 
-  const kind: ReadingKind = red.need ? 'BS' : turning ? 'FS' : 'IS';
+  const kind: ReadingKind = red.need || restart ? 'BS' : turning ? 'FS' : 'IS';
   const enter = () => {
     const r = parseReading(text, feet);
     if (r == null) { setBad(feet ? tr('Type the reading in feet, such as 4.68.') : tr('Type the reading in metres (1.425) or millimetres (1425).')); return; }
     if (!at) return;
     const q: Reading = { at, kind, r };
     lp.change({ ...job, book: [...job.book, q], skipped: job.skipped.filter((s) => s !== at) });
-    if (kind !== 'BS') { setTurning(false); if (checking) setChecking(false); else if (!turning) lp.setPick(''); }
+    setRestart(false);
+    if (kind === 'BS') setTurning(false); else { setTurning(false); if (checking) setChecking(false); else if (!turning) lp.setPick(''); }
     setText(''); setBad('');
     navigator.vibrate?.(30);
   };
-  const undo = () => { lp.change({ ...job, book: job.book.slice(0, -1) }); setTurning(false); setChecking(false); lp.setPick(''); setText(''); };
+  const undo = () => { lp.change(undoStep(job)); setTurning(false); setRestart(false); setChecking(false); lp.setPick(''); setText(''); };
   const last = red.rows[red.rows.length - 1];
   const left = lp.pts.filter((p) => !red.heights.has(p.id) && !job.skipped.includes(p.id)).length;
-  const target = !red.need && !turning && !checking ? next : null;
+  const target = !red.need && !restart && !turning && !checking ? next : null;
   const prev = target ? lp.got.find((p) => p.id === [...job.book].reverse().find((q) => q.at !== BM && !isTurn(q.at))?.at) : undefined;
   const d = gps && target ? Math.hypot(target.x - gps.x, target.y - gps.y) : NaN;
   const close = red.misclosure != null && Math.abs(red.misclosure) <= red.allow;
 
-  const ask = red.need === BM ? tr('Set up the level. Staff on the benchmark, read it.')
+  const ask = red.need === BM || restart ? tr('Set up the level. Staff on the benchmark, read it.')
     : red.need ? tr('Level moved? Staff still on {0}, read it again from the new spot.', red.need)
       : checking ? tr('Staff back on the benchmark, read it.')
         : turning ? tr('Put the staff on a firm spot both positions can see. Call it {0} and read it before you move the level.', at)
-          : target ? <>{trx('Staff on {0}', <b>{target.id}</b>)}{prev ? (prev.row === target.row ? tr(', {0} along from {1}', U.dist(Math.hypot(target.x - prev.x, target.y - prev.y)), prev.id) : tr(', next row, {0} from {1}', U.dist(Math.hypot(target.x - prev.x, target.y - prev.y)), prev.id)) : ''}</> : tr('Every point is read. Check the benchmark, then use the surface.');
+          : target ? <>{trx('Staff on {0}', <b>{target.id}</b>)}{prev && Math.abs(prev.row - target.row) <= 1 ? (prev.row === target.row ? tr(', {0} along from {1}', U.dist(Math.hypot(target.x - prev.x, target.y - prev.y)), prev.id) : tr(', next row, {0} from {1}', U.dist(Math.hypot(target.x - prev.x, target.y - prev.y)), prev.id)) : ''}</> : tr('Every point is read. Check the benchmark, then use the surface.');
 
   return (
     <div className="stakeout level-pad" aria-label={tr('Level survey')}>
@@ -110,6 +114,9 @@ export function LevelPad({ lp, boundary, zone, U, gps, gpsNote, defaultName, onO
           <button className="primary" type="submit">{tr('Save')}</button>
         </form>
       )}
+      {(restart || turning || (red.need && red.need !== BM)) && (
+        <p className="small"><button className="link" onClick={() => { setTurning(false); setRestart(!restart); }}>{restart ? tr('Cancel') : tr('Level already moved or knocked? Start again from the benchmark')}</button></p>
+      )}
       {bad && <p className="small warn-text">{bad}</p>}
       {lp.err && <p className="small warn-text">{lp.err}</p>}
       {last && <p className="small muted">{tr('Last: {0} read {1} {2}', last.at === BM ? tr('benchmark') : last.at, show(last.r), unit)}{last.kind !== 'BS' ? <>{tr(', height {0} {1}', show(last.rl), unit)}</> : null}</p>}
@@ -120,9 +127,9 @@ export function LevelPad({ lp, boundary, zone, U, gps, gpsNote, defaultName, onO
       {lp.odd.length > 0 && <p className="small warn-text">{tr('Read again, these stand out from their neighbours: ')}{lp.odd.slice(0, 6).map((o, k) => <span key={o.id}>{k ? ', ' : ''}<button className="link" onClick={() => { setTurning(false); setChecking(false); lp.setPick(o.id); }}>{o.id}</button></span>)}</p>}
       <div className="lp-btns">
         <button disabled={!job.book.length} onClick={undo}>{tr('Undo')}</button>
-        <button disabled={!target} onClick={() => { lp.change({ ...job, skipped: [...job.skipped, target!.id] }); lp.setPick(''); }}>{tr('Skip')}</button>
-        <button className={turning ? 'on' : ''} disabled={red.hi == null || checking} onClick={() => setTurning(!turning)}>{tr('Move level')}</button>
-        <button className={checking ? 'on' : ''} disabled={red.hi == null || turning || !red.heights.size} onClick={() => setChecking(!checking)}>{tr('Check benchmark')}</button>
+        <button disabled={!target} onClick={() => { lp.change(skipPoint(job, target!.id)); lp.setPick(''); }}>{tr('Skip')}</button>
+        <button className={turning ? 'on' : ''} disabled={red.hi == null || checking || restart} onClick={() => setTurning(!turning)}>{tr('Move level')}</button>
+        <button className={checking ? 'on' : ''} disabled={red.hi == null || turning || restart || !red.heights.size} onClick={() => setChecking(!checking)}>{tr('Check benchmark')}</button>
       </div>
       <div className="lp-btns">
         <button className={left ? '' : 'primary'} disabled={lp.got.length < 4} onClick={onSurface}>{tr('Use as ground')}{left ? tr(' ({0} left)', left) : ''}</button>
@@ -159,7 +166,7 @@ function Setup({ lp, boundary, zone, U, name, onOpenJob, onClose }: { lp: LevelP
           <div className="lp-row lp-staff"><span>{tr('Staff marked in')}</span><div className="seg small"><button className={feet ? '' : 'on'} aria-pressed={!feet} onClick={() => setFeet(false)}>{tr('Metres')}</button><button className={feet ? 'on' : ''} aria-pressed={feet} onClick={() => setFeet(true)}>{tr('Feet')}</button></div></div>
           <label className="lp-row">{tr('Benchmark height, {0}', feet ? 'ft' : 'm')}<input type="number" step="any" value={bm} onChange={(e) => setBm(e.target.value)} /></label>
           <p className="small muted">{tr('{0} The benchmark is a fixed spot that will not move, such as a pump base or a nail in a tree. Leave its height at 100 if you do not know it.', n < 0 ? tr('Too many points: pick a wider spacing.') : tr('{0} points in rows along the longest side.', n))}</p>
-          <button className="primary" disabled={n < 4 || !Number.isFinite(bmV)} onClick={() => { lp.setPick(''); lp.change({ v: 1, id: `${Date.now()}`, name: title.trim() || tr('Level survey'), zone, boundary, spacing, bm: bmV, feet, book: [], skipped: [], updatedAt: '' }); }}>{tr('Start survey')}</button>
+          <button className="primary" disabled={n < 4 || !Number.isFinite(bmV)} onClick={() => { void askPersistentStorage(); lp.setPick(''); lp.change({ v: 1, id: `${Date.now()}`, name: title.trim() || tr('Level survey'), zone, boundary, spacing, bm: bmV, feet, book: [], skipped: [], updatedAt: '' }); }}>{tr('Start survey')}</button>
           {n >= 0 && n < 4 && <p className="small warn-text">{tr('That spacing gives fewer than 4 points: pick a closer one.')}</p>}
         </>
       ) : <p className="small warn-text">{tr('Draw or open a field first, then start a survey.')}</p>}

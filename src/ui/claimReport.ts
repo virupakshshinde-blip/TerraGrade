@@ -4,7 +4,7 @@ import { polygonArea } from '../core/grid';
 import type { Units } from '../core/units';
 import { F_DRY, F_RISK, type FloodResult, type FloodStats, type Scene } from '../core/flood';
 import type { RadarScene } from '../core/radar';
-import { Claim, clock, daysUnder, HELPLINE, metresOff, photoProblem, PHOTO_KINDS, SatDate, waterDates } from '../core/claim';
+import { Claim, clock, daysUnder, HELPLINE, localStamp, metresOff, photoProblem, PHOTO_KINDS, SatDate, waterDates } from '../core/claim';
 import { lonLatToUtm } from '../core/utm';
 import { put, textWidth } from '../core/pdfText';
 import { dateText, tr } from '../core/i18n';
@@ -53,7 +53,7 @@ export async function claimReportPdf(inp: ClaimReportInput): Promise<Blob> {
     [tr('Field area (drawn outline)'), `${U.area(area)} ${U.areaUnit}  (${(area / 1e4).toFixed(2)} ha)`],
     [tr('Middle of the field'), `${mid[1].toFixed(6)}, ${mid[0].toFixed(6)}  (${tr('latitude, longitude')})`],
     [tr('Water came in'), c.since ? stamp(new Date(c.since)) : ''],
-    [tr('Water left'), c.until ? day(c.until) : c.since ? tr('Still there on {0}', day(now.toISOString())) : ''],
+    [tr('Water left'), c.until ? day(c.until) : c.since ? tr('Still there on {0}', day(localStamp(now))) : ''],
     [tr('Time under water'), Number.isFinite(d) ? d < 1 ? tr('about {0} hours', Math.max(1, Math.round(d * 24))) : tr('about {0} days', d.toFixed(d < 10 ? 1 : 0)) : ''],
     [tr('Cause'), c.cause === 'natural' ? tr('Natural (rain, river, cyclone or tide)') : tr('Dam release, broken bund or blocked drain')],
     [tr('Report by (72 hours)'), cl ? stamp(cl.deadline) : ''],

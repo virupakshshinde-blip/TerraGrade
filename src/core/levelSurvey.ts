@@ -30,10 +30,21 @@ export interface LevelJob {
   feet: boolean;
   book: Reading[];
   skipped: string[];
+  /** how many readings the book held when each point was skipped, so Undo can tell which came last */
+  skipAt?: Record<string, number>;
   updatedAt: string;
 }
 
 export const MAX_LEVEL_POINTS = 800;
+
+/** Leave a point out for now. */
+export const skipPoint = (j: LevelJob, id: string): LevelJob => ({ ...j, skipped: [...j.skipped.filter((s) => s !== id), id], skipAt: { ...j.skipAt, [id]: j.book.length } });
+
+/** Take back the last step: a skip made after the last reading, else that reading. */
+export function undoStep(j: LevelJob): LevelJob {
+  const s = j.skipped[j.skipped.length - 1];
+  return s != null && j.skipAt?.[s] === j.book.length ? { ...j, skipped: j.skipped.slice(0, -1) } : { ...j, book: j.book.slice(0, -1) };
+}
 
 interface Frame { ox: number; oy: number; ux: number; uy: number; vx: number; vy: number }
 
@@ -57,6 +68,17 @@ function frame(boundary: Pt[]): Frame {
   return { ox: a[0] + ux * minU + vx * minV, oy: a[1] + uy * minU + vy * minV, ux, uy, vx, vy };
 }
 
+/** Distance from a spot to the outline, m. */
+function edgeGap(x: number, y: number, ring: Pt[]): number {
+  let best = Infinity;
+  for (let k = 0, l = ring.length - 1; k < ring.length; l = k++) {
+    const ax = ring[l][0] - x, ay = ring[l][1] - y, dx = ring[k][0] - ring[l][0], dy = ring[k][1] - ring[l][1], len = dx * dx + dy * dy;
+    const t = len ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len)) : 0;
+    best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+  }
+  return best;
+}
+
 /**
  * Survey points every `spacing` metres, the first half a spacing in from the edges (FAO Irrigation and Drainage 45,
  * land levelling), in walking order: along row A, back along row B, and so on.
@@ -73,7 +95,8 @@ export function levelPoints(boundary: Pt[], spacing: number): GridPoint[] {
       const c = r % 2 ? nu - 1 - q : q;
       const u = (c + 0.5) * spacing, v = (r + 0.5) * spacing;
       const x = f.ox + f.ux * u + f.vx * v, y = f.oy + f.uy * u + f.vy * v;
-      if (pointInPolygon(x, y, boundary)) out.push({ id: `${letters(r)}${c + 1}`, row: r, col: c, x, y });
+      // a row that falls on the edge itself would be in or out by rounding, point by point: leave it out
+      if (pointInPolygon(x, y, boundary) && edgeGap(x, y, boundary) > 0.05 * spacing) out.push({ id: `${letters(r)}${c + 1}`, row: r, col: c, x, y });
     }
   if (out.length > MAX_LEVEL_POINTS) throw new Error(tr('too many points: use a wider spacing or a smaller field'));
   return out;
@@ -85,7 +108,7 @@ export function parseReading(text: string, feet: boolean): number | null {
   if (!/^\d+(\.\d+)?$|^\.\d+$/.test(t)) return null;
   let v = parseFloat(t);
   if (feet) v *= 0.3048;
-  else if (!t.includes('.') && v >= 100) v /= 1000;
+  else if (/^\d{4}$/.test(t) || (!t.includes('.') && v >= 100)) v /= 1000; // four figures, as on the staff: 0085 is 85 mm
   return v >= 0 && v <= 7.7 ? v : null; // the longest common staff is 7.6 m (25 ft)
 }
 
@@ -122,7 +145,8 @@ export function reduceBook(book: Reading[], bm: number): Reduced {
   for (const q of book) {
     if (q.kind === 'BS') {
       const h = known.get(q.at);
-      if (h == null || hi != null) continue; // not a valid step; the pad never writes one
+      // a new start on the benchmark is always allowed: the level may have been knocked or packed away before a last reading
+      if (h == null || (hi != null && q.at !== BM)) continue;
       setup++;
       if (q.at === BM) loops.push({ start: setup, check: setup, mis: null });
       hi = h + q.r; need = null;
@@ -244,7 +268,7 @@ export function validLevelJob(x: unknown): LevelJob | null {
   if (!Number.isInteger(j.zone) || j.zone < 1 || j.zone > 60 || !num(j.spacing) || j.spacing <= 0 || !num(j.bm) || typeof j.feet !== 'boolean') return null;
   if (!Array.isArray(j.boundary) || j.boundary.length < 3 || !j.boundary.every((p) => Array.isArray(p) && p.length === 2 && num(p[0]) && num(p[1]))) return null;
   if (!Array.isArray(j.book) || !j.book.every((q) => q && typeof q.at === 'string' && ['BS', 'IS', 'FS'].includes(q.kind) && num(q.r))) return null;
-  return { ...j, skipped: Array.isArray(j.skipped) ? j.skipped.filter((s) => typeof s === 'string') : [], updatedAt: typeof j.updatedAt === 'string' ? j.updatedAt : '' };
+  return { ...j, skipped: Array.isArray(j.skipped) ? j.skipped.filter((s) => typeof s === 'string') : [], skipAt: j.skipAt && typeof j.skipAt === 'object' ? j.skipAt : undefined, updatedAt: typeof j.updatedAt === 'string' ? j.updatedAt : '' };
 }
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>;

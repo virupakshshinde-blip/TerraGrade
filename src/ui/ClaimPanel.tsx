@@ -2,11 +2,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Pt } from '../core/grid';
 import {
-  Claim, ClaimPhoto, clock, daysUnder, dropClaim, HELPLINE, listClaims, localStamp, metresOff, MIN_DAYS, newClaim, PhotoKind, photoProblem, PHOTO_KINDS, putClaim,
+  bestPosition, Claim, ClaimPhoto, clock, daysUnder, dropClaim, HELPLINE, lastWins, listClaims, localStamp, metresOff, MIN_DAYS, newClaim, PhotoKind, photoProblem, PHOTO_KINDS, putClaim,
   readExif, SatDate, steps, waterDates,
 } from '../core/claim';
 import { dateText, tr } from '../core/i18n';
 import { trx } from './trx';
+import { askPersistentStorage } from '../core/offline';
 
 const MAX_PHOTOS = 24, MAX_SIDE = 1600;
 
@@ -23,37 +24,43 @@ async function shrink(f: File): Promise<{ jpeg: Uint8Array; w: number; h: number
   return { jpeg: new Uint8Array(await blob.arrayBuffer()), w, h };
 }
 
-const herePosition = () => new Promise<GeolocationPosition | null>((ok) => {
-  if (!navigator.geolocation) return ok(null);
-  navigator.geolocation.getCurrentPosition(ok, () => ok(null), { enableHighAccuracy: true, maximumAge: 30000, timeout: 20000 });
-});
+const OPEN_KEY = 'tg.claim.open';
+const REOPEN_MS = 3600e3; // after that the farmer may be on another field
+const remember = (id: string) => { try { if (id) localStorage.setItem(OPEN_KEY, `${Date.now()} ${id}`); else localStorage.removeItem(OPEN_KEY); } catch { /* storage blocked */ } };
+const remembered = () => { try { const [t, id] = (localStorage.getItem(OPEN_KEY) ?? '').split(' '); return id && Date.now() - +t < REOPEN_MS ? id : ''; } catch { return ''; } };
 
 export function useClaims(fieldName: string, boundary: Pt[] | null) {
   const [claims, setClaims] = useState<Claim[]>([]);
-  const [openId, setOpenId] = useState('');
+  // phones often drop the page while the camera is open: come back to the same pack
+  const [openId, setOpen] = useState(remembered);
+  const setOpenId = (id: string) => { setOpen(id); remember(id); };
   const [note, setNote] = useState('');
   const [adding, setAdding] = useState(false);
+  const [placing, setPlacing] = useState<string[]>([]); // photos still waiting for the phone's place
   const latest = useRef<Claim[]>([]);
   latest.current = claims;
   useEffect(() => { listClaims().then(setClaims, () => setNote(tr('This browser cannot store claims (private window?). Make the PDF before you close the page.'))); }, []);
   const claim = claims.find((c) => c.id === openId) ?? null;
 
+  const saver = useRef(lastWins<Claim>(putClaim, () => setNote(tr('Could not save on this device (storage full?). Make the PDF before you close the page.'))));
   function store(c: Claim) {
     const next = [c, ...latest.current.filter((q) => q.id !== c.id)];
     latest.current = next; setClaims(next);
-    putClaim(c).catch(() => setNote(tr('Could not save on this device (storage full?). Make the PDF before you close the page.')));
+    saver.current.put(c);
   }
   const change = (id: string, p: Partial<Claim> | ((c: Claim) => Partial<Claim>)) => {
     const c = latest.current.find((q) => q.id === id);
-    if (c) store({ ...c, ...(typeof p === 'function' ? p(c) : p), updatedAt: new Date().toISOString() });
+    if (c) { remember(id); store({ ...c, ...(typeof p === 'function' ? p(c) : p), updatedAt: new Date().toISOString() }); }
   };
   function start() {
     if (!boundary) return;
     const c = newClaim(fieldName || tr('My field'), boundary, crypto.randomUUID?.() ?? String(Date.now()), new Date());
     store(c); setOpenId(c.id); setNote('');
+    void askPersistentStorage();
   }
   function remove(id: string) {
-    setClaims(latest.current.filter((c) => c.id !== id)); setOpenId('');
+    latest.current = latest.current.filter((c) => c.id !== id);
+    setClaims(latest.current); setOpenId(''); saver.current.drop(id);
     dropClaim(id).catch(() => setNote(tr('Could not delete the claim.')));
   }
   /** `live`: taken with the camera just now, so the phone's own position can stand in for a missing one. */
@@ -66,20 +73,30 @@ export function useClaims(fieldName: string, boundary: Pt[] | null) {
         const ex = readExif(await f.slice(0, 512 * 1024).arrayBuffer());
         // on a computer the camera button opens a file chooser: an older file must not get today's place and time
         const fresh = live && Math.abs(Date.now() - f.lastModified) < 3 * 60e3;
-        const [pic, pos] = await Promise.all([shrink(f), fresh && ex.lat == null ? herePosition() : null]);
+        const pos = fresh && ex.lat == null ? bestPosition(navigator.geolocation) : null; // starts now, while the picture is shrunk
+        const pic = await shrink(f);
         const p: ClaimPhoto = {
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, kind, ...pic,
-          lat: ex.lat ?? pos?.coords.latitude ?? null, lon: ex.lon ?? pos?.coords.longitude ?? null, acc: ex.lat == null && pos ? Math.round(pos.coords.accuracy) : null,
-          placeFrom: ex.lat != null ? 'photo' : pos ? 'phone' : '',
+          lat: ex.lat, lon: ex.lon, acc: null,
+          placeFrom: ex.lat != null ? 'photo' : '',
           at: ex.at || (fresh ? localStamp(new Date(f.lastModified)) : ''), timeFrom: ex.at ? 'photo' : fresh ? 'phone' : '',
         };
+        // keep the photo at once: a slow GPS must not hold it back, or lose it if the page closes
         change(id, (c) => ({ photos: [...c.photos, p] }));
+        if (pos) {
+          setPlacing((l) => [...l, p.id]);
+          void pos.then((at) => {
+            if (at) change(id, (c) => ({ photos: c.photos.map((q) => (q.id === p.id ? { ...q, lat: at.coords.latitude, lon: at.coords.longitude, acc: Math.round(at.coords.accuracy), placeFrom: 'phone' } : q)) }));
+            else setNote(tr('The phone gave no place for the photo. Turn location on, allow it for this page, then take the photo again.'));
+            setPlacing((l) => l.filter((q) => q !== p.id));
+          });
+        }
       } catch { bad.push(f.name); }
     }
     if (bad.length) setNote(tr('Could not read {0}. Use JPEG or PNG photos.', bad.join(', ')));
     setAdding(false);
   }
-  return { claims, claim, setOpenId, start, change, remove, addPhotos, adding, note };
+  return { claims, claim, setOpenId, start, change, remove, addPhotos, adding, placing, note };
 }
 export type ClaimState = ReturnType<typeof useClaims>;
 
@@ -97,7 +114,7 @@ function Countdown({ since, reported, now }: { since: string; reported: boolean;
     : <div className={`ff-warn ${c.state === 'soon' ? 'w-q5' : 'w-q2'}`} role="status"><b aria-hidden>!</b><span>{tr('{0} left to report. Do it by {1}.', text, when(c.deadline))}</span></div>;
 }
 
-function Thumb({ p, c, n, onKind, onDrop }: { p: ClaimPhoto; c: Claim; n: number; onKind: (k: PhotoKind) => void; onDrop: () => void }) {
+function Thumb({ p, c, n, placing, onKind, onDrop }: { placing: boolean; p: ClaimPhoto; c: Claim; n: number; onKind: (k: PhotoKind) => void; onDrop: () => void }) {
   const [url, setUrl] = useState('');
   useEffect(() => { const u = URL.createObjectURL(new Blob([p.jpeg as BlobPart], { type: 'image/jpeg' })); setUrl(u); return () => URL.revokeObjectURL(u); }, [p.jpeg]);
   const bad = photoProblem(p, c), off = p.lat != null && p.lon != null ? metresOff(p.lon, p.lat, c.boundary) : NaN;
@@ -108,7 +125,7 @@ function Thumb({ p, c, n, onKind, onDrop }: { p: ClaimPhoto; c: Claim; n: number
         <div className="row-sb"><b>{n}.</b><select aria-label={tr('Photo {0} shows', n)} value={p.kind} onChange={(e) => onKind(e.target.value as PhotoKind)}>{PHOTO_KINDS.map((k) => <option key={k.kind} value={k.kind}>{tr(k.name)}</option>)}</select><button className="link" aria-label={tr('Remove photo {0}', n)} onClick={onDrop}>{tr('Remove')}</button></div>
         {p.at && <div className="muted">{when(new Date(p.at))}</div>}
         {!bad && p.lat != null && <div className="muted">{off > 0 ? tr('{0} m from the field', Math.round(off)) : tr('In the field')}{p.acc != null ? ` (±${p.acc} m)` : ''}</div>}
-        {bad && <div className="warn-text">{bad}</div>}
+        {placing ? <div className="muted" role="status">{tr('Finding this spot, stay here a moment…')}</div> : bad && <div className="warn-text">{bad}</div>}
       </div>
     </div>
   );
@@ -157,7 +174,7 @@ export function ClaimPanel({ cs, canStart, sat, busy, onPdf }: { cs: ClaimState;
         <label className="tool-file cl-btn">{trx('From gallery{0}', <input type="file" accept="image/*" multiple aria-label={tr('Photos from gallery')} disabled={cs.adding} onChange={pick(false)} />)}</label>
       </div>
       {cs.note && <p className="small warn-text">{cs.note}</p>}
-      {c.photos.map((p, k) => <Thumb key={p.id} p={p} c={c} n={k + 1} onKind={(v) => cs.change(c.id, (q) => ({ photos: q.photos.map((o) => (o.id === p.id ? { ...o, kind: v } : o)) }))} onDrop={() => cs.change(c.id, (q) => ({ photos: q.photos.filter((o) => o.id !== p.id) }))} />)}
+      {c.photos.map((p, k) => <Thumb key={p.id} placing={cs.placing.includes(p.id)} p={p} c={c} n={k + 1} onKind={(v) => cs.change(c.id, (q) => ({ photos: q.photos.map((o) => (o.id === p.id ? { ...o, kind: v } : o)) }))} onDrop={() => cs.change(c.id, (q) => ({ photos: q.photos.filter((o) => o.id !== p.id) }))} />)}
 
       <div className="flood-step"><b>{tr('Details')}</b><button className="info" title={tr('Kept on this device only. TerraGrade does not ask for Aadhaar or bank numbers; give those only in the official app or at your bank.')}>i</button></div>
       {field('field', tr('Field name'))}{field('farmer', tr('Farmer'))}{field('village', tr('Village, district'))}{field('survey', tr('Survey / khasra no.'))}{field('policy', tr('Policy or application no.'))}{field('crop', tr('Crop'))}

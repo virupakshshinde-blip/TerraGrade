@@ -1446,6 +1446,11 @@ export default function App() {
                 </section>
               )}
 
+              {/* a claim already started must open with no field on the map: the phone may have dropped the page, with no signal to load the field again */}
+              {!fieldOk && !busy && !districtOn && cs.claims.length > 0 && (
+                <section className="sec field"><div className="sec-body"><ClaimPanel cs={cs} canStart={false} sat={[]} busy={claimBusy} onPdf={exportClaim} /></div></section>
+              )}
+
               {(closed || busy) && (
                 <section className="sec field">
                   <div className="sec-head static"><span>{tr('Field')}</span><button className="info" title={tr('Area, elevation range and relief of the field you drew')} aria-label={tr('About the field')}>i</button></div>

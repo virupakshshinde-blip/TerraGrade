@@ -2048,5 +2048,13 @@ const hi: Dict = {
   'Export': 'फाइलें डाउनलोड करें',
   'Export drainage': 'जल निकासी का नक्शा डाउनलोड करें',
   'would flood': 'डूब सकता है',
+  'Level already moved or knocked? Start again from the benchmark':
+    'लेवल पहले ही हिल गया या हटा दिया? बेंचमार्क से फिर शुरू करें',
+  'Place only known to about {0} m. Take it again in the open, with location on.':
+    'जगह सिर्फ़ करीब {0} मी तक पता है। लोकेशन चालू रखकर, खुले में फिर फोटो लें।',
+  'The phone gave no place for the photo. Turn location on, allow it for this page, then take the photo again.':
+    'फोन ने फोटो की जगह नहीं बताई। लोकेशन चालू करें, इस पेज को अनुमति दें, फिर फोटो दोबारा लें।',
+  'Finding this spot, stay here a moment…':
+    'यह जगह खोजी जा रही है, थोड़ी देर यहीं रुकें…',
 };
 export default hi;

@@ -101,12 +101,16 @@ export function metresOff(lon: number, lat: number, ring: Pt[]): number {
   return best;
 }
 
+/** A place vaguer than this proves little: a phone's first guess, from the mobile mast, can be kilometres out. */
+export const WEAK_M = 100;
+
 /** What is odd about a photo, in words the farmer can act on; '' when it is fine. */
 export function photoProblem(p: ClaimPhoto, c: Claim): string {
   if (p.kind === 'letter') return '';
   if (p.lat == null || p.lon == null) return tr('No place stored. Turn location on for the camera, or use Take photo here.');
   const off = metresOff(p.lon, p.lat, c.boundary);
   if (off > 100 + (p.acc ?? 0)) return tr('Taken {0} from the field.', off >= 1000 ? `${(off / 1000).toFixed(1)} km` : `${Math.round(off)} m`);
+  if ((p.acc ?? 0) > WEAK_M) return tr('Place only known to about {0} m. Take it again in the open, with location on.', p.acc!);
   if (!p.at) return tr('No time stored.');
   if (c.since && p.at < c.since) return tr('Taken before the water came in.');
   return '';
@@ -177,6 +181,45 @@ function tiff(d: DataView, t: number): ExifInfo {
     if (Math.abs(la) <= 90 && Math.abs(lo) <= 180 && !(la === 0 && lo === 0)) { lat = la; lon = lo; }
   }
   return { lat, lon, at: when && when[1] !== '0000' ? `${when[1]}-${when[2]}-${when[3]}T${when[4]}:${when[5]}` : '' };
+}
+
+// ---- the phone's own place, for photos that carry none ----
+
+/**
+ * The best place the phone gives within `waitMs`. The first answer is often a rough one from the mobile network, so keep
+ * listening until one is within `goodM` metres. Null when it gives none.
+ */
+export function bestPosition(geo: Pick<Geolocation, 'watchPosition' | 'clearWatch'> | undefined, waitMs = 20000, goodM = 25): Promise<GeolocationPosition | null> {
+  return new Promise((ok) => {
+    if (!geo) return ok(null);
+    let best: GeolocationPosition | null = null, id: number | null = null, done = false;
+    const end = () => { if (done) return; done = true; clearTimeout(t); if (id != null) geo.clearWatch(id); ok(best); };
+    const t = setTimeout(end, waitMs);
+    id = geo.watchPosition(
+      (p) => { if (!best || p.coords.accuracy <= best.coords.accuracy) best = p; if (p.coords.accuracy <= goodM) end(); },
+      (e) => { if (e.code === 1) end(); }, // refused; anything else may still come right
+      { enableHighAccuracy: true, maximumAge: 10000, timeout: waitMs });
+    if (done) geo.clearWatch(id); // answered before the watch had its number
+  });
+}
+
+/**
+ * Saves one version at a time and skips the ones overtaken while it was busy: a claim with its photos is many megabytes,
+ * and typing a name must not queue a copy for every letter.
+ */
+export function lastWins<T extends { id: string }>(write: (v: T) => Promise<unknown>, failed: () => void) {
+  const waiting = new Map<string, T>();
+  let busy = false;
+  const next = async () => {
+    if (busy) return;
+    busy = true;
+    for (let v; (v = waiting.values().next().value); ) {
+      waiting.delete(v.id);
+      try { await write(v); } catch { failed(); }
+    }
+    busy = false;
+  };
+  return { put(v: T) { waiting.set(v.id, v); void next(); }, drop(id: string) { waiting.delete(id); } };
 }
 
 // ---- kept on this device only ----
