@@ -86,9 +86,9 @@ describe('worker', () => {
   };
 
   it('allows every terrain host the site reads', () => {
-    // not terrain: place search, soil, satellite pictures, forecasts and village outlines are always read directly
+    // not terrain: place search, soil, satellite pictures, forecasts, field and village outlines are always read directly
     const skip = ['nominatim.openstreetmap.org', 'rest.isric.org', 'sentinel-cogs.s3.us-west-2.amazonaws.com', 'planetarycomputer.microsoft.com',
-      'sentinel1euwestrtc.blob.core.windows.net', 'livingatlas.esri.in', 'raw.githubusercontent.com', 'flood-api.open-meteo.com', 'api.open-meteo.com'];
+      's3.us-west-2.amazonaws.com', 'sentinel1euwestrtc.blob.core.windows.net', 'livingatlas.esri.in', 'raw.githubusercontent.com', 'flood-api.open-meteo.com', 'api.open-meteo.com'];
     for (const h of skip) expect(ALLOWED_HOSTS.has(h), h).toBe(false);
     for (const o of DATA_APIS) { const h = new URL(o).hostname; if (!skip.includes(h)) expect(ALLOWED_HOSTS.has(h), h).toBe(true); }
   });

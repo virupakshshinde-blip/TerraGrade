@@ -411,8 +411,8 @@ const hi: Dict = {
   'Elevation, {0}': 'ऊंचाई, {0}',
   'Elevation: USGS 3DEP lidar (US), NRCan HRDEM (Canada), AWS Terrain Tiles elsewhere. Imagery: Esri World Imagery. County lines: US Census TIGERweb. Search: OpenStreetMap Nominatim. Soil: ISRIC SoilGrids. Planning estimates only; check with a survey before moving dirt. Click the map to pin a height, right-click to clear pins.':
     'ऊंचाई: USGS 3DEP लिडार (अमेरिका), NRCan HRDEM (कनाडा), बाकी जगह AWS Terrain Tiles। तस्वीरें: Esri World Imagery। काउंटी सीमाएं: US Census TIGERweb। खोज: OpenStreetMap Nominatim। मिट्टी: ISRIC SoilGrids। यह सिर्फ योजना का अनुमान है; मिट्टी हटाने से पहले सर्वे से जांचें। ऊंचाई का निशान लगाने के लिए नक्शे पर क्लिक करें, हटाने के लिए राइट-क्लिक।',
-  'Elevation: USGS 3DEP, NRCan HRDEM, AWS Terrain Tiles. Imagery: Esri or USGS. Soil: ISRIC SoilGrids (CC BY 4.0). Search: OpenStreetMap. Planning estimates only; check with a survey before moving dirt.':
-    'ऊंचाई: USGS 3DEP, NRCan HRDEM, AWS Terrain Tiles। तस्वीरें: Esri या USGS। मिट्टी: ISRIC SoilGrids (CC BY 4.0)। खोज: OpenStreetMap। यह सिर्फ योजना का अनुमान है; मिट्टी हटाने से पहले सर्वे से जांचें।',
+  'Elevation: USGS 3DEP, NRCan HRDEM, AWS Terrain Tiles. Imagery: Esri or USGS. Field outlines: Fields of The World (CC BY 4.0). Soil: ISRIC SoilGrids (CC BY 4.0). Search: OpenStreetMap. Planning estimates only; check with a survey before moving dirt.':
+    'ऊंचाई: USGS 3DEP, NRCan HRDEM, AWS Terrain Tiles। तस्वीरें: Esri या USGS। खेतों के घेरे: Fields of The World (CC BY 4.0)। मिट्टी: ISRIC SoilGrids (CC BY 4.0)। खोज: OpenStreetMap। यह सिर्फ योजना का अनुमान है; मिट्टी हटाने से पहले सर्वे से जांचें।',
   'Emlid Reach and most receivers: pair it in the phone\'s Bluetooth settings first. Also USB on a laptop.':
     'Emlid Reach और ज्यादातर रिसीवर: पहले फोन की ब्लूटूथ सेटिंग में जोड़ लें। लैपटॉप पर USB भी चलता है।',
   'End': 'अंत',
@@ -2056,5 +2056,20 @@ const hi: Dict = {
     'फोन ने फोटो की जगह नहीं बताई। लोकेशन चालू करें, इस पेज को अनुमति दें, फिर फोटो दोबारा लें।',
   'Finding this spot, stay here a moment…':
     'यह जगह खोजी जा रही है, थोड़ी देर यहीं रुकें…',
+  'Find field outline': 'खेत का घेरा खोजें',
+  '{0} Find field outline': '{0} खेत का घेरा खोजें',
+  'Find field outline: tap a field': 'खेत का घेरा खोजें: खेत पर दबाएं',
+  'Tap in the middle of the field': 'खेत के बीच में दबाएं',
+  'Looking for the field edges…': 'खेत के किनारे खोजे जा रहे हैं…',
+  'Could not load the field outlines. Check the signal and tap again, or draw the field by hand.':
+    'खेतों के घेरे लोड नहीं हुए। सिग्नल देखकर फिर दबाएं, या घेरा हाथ से बनाएं।',
+  'No clear field edge found there. Tap nearer the middle of the field, or draw it by hand.':
+    'वहां खेत का साफ किनारा नहीं मिला। खेत के बीच के पास दबाएं, या घेरा हाथ से बनाएं।',
+  'Field outline from satellite pictures (Fields of The World), score {0} of 100. Check it against the picture.':
+    'खेत का घेरा सैटेलाइट तस्वीरों से (Fields of The World), अंक 100 में से {0}। इसे तस्वीर से मिलाकर देखें।',
+  'Traced from the picture: a guess. Drag the corners to fit, then press Done.':
+    'तस्वीर से बनाया घेरा: यह अंदाजा है। कोने खींचकर ठीक करें, फिर "हो गया" दबाएं।',
+  'Low score ({0} of 100): this outline may be wrong. Drag the corners to fit, then press Done.':
+    'कम अंक (100 में से {0}): यह घेरा गलत हो सकता है। कोने खींचकर ठीक करें, फिर "हो गया" दबाएं।',
 };
 export default hi;
