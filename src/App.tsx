@@ -37,6 +37,8 @@ import { units as makeUnits, UnitSystem } from './core/units';
 import { listProjects, saveProject, deleteProject, ringsFromFile, SavedProject, LonLat } from './core/project';
 import { OfflineField, listOfflineFields, putOfflineField, deleteOfflineField, cacheTiles, tilesForBox, boxAround, askPersistentStorage, MAX_OFFLINE_CELLS } from './core/offline';
 import { cutSheetPdf } from './core/report';
+import { chooseOutline, ftwOutline } from './core/fieldOutline';
+import { photoOutline } from './ui/fieldPhoto';
 import { farmRow, farmBounds, farmCsv, FieldSummary } from './core/farm';
 import { FarmView, farmColour } from './ui/FarmView';
 import { contourLevees, leveesGeoJson, leveesKml, simplify, paddies } from './core/levees';
@@ -760,6 +762,44 @@ export default function App() {
     return ok;
   }
 
+  // one-tap outline: tap a field and its edge is filled in
+  const snapJob = useRef<AbortController | null>(null);
+  const [snapBusy, setSnapBusy] = useState(false);
+  const [mapNote, setMapNote] = useState('');
+  useEffect(() => { if (mode !== 'boundary') setMapNote(''); if (mode !== 'snap') { snapJob.current?.abort(); setSnapBusy(false); } }, [mode]);
+  function startSnap() {
+    setBoundary([]); setSectionLines([]); setMsg(''); setMode('snap');
+    if (isPhone()) setCollapsed(true);
+  }
+  const stopSnap = () => setMode('none');
+  async function onSnap(lon: number, lat: number) {
+    const job = new AbortController();
+    snapJob.current?.abort(); snapJob.current = job;
+    setSnapBusy(true); setMapNote('');
+    try {
+      let failed = false;
+      const ftw = await ftwOutline(lon, lat).catch(() => { failed = true; return null; });
+      const got = await chooseOutline(ftw, () => photoOutline(lon, lat, job.signal).catch(() => { failed = true; return null; }));
+      if (job.signal.aborted) return;
+      if (!got) {
+        setMapNote(failed ? tr('Could not load the field outlines. Check the signal and tap again, or draw the field by hand.') : tr('No clear field edge found there. Tap nearer the middle of the field, or draw it by hand.'));
+        return;
+      }
+      if (got.sure) {
+        setMsg(tr('Field outline from satellite pictures (Fields of The World), score {0} of 100. Check it against the picture.', Math.round(got.score!)));
+        await useRing(got.ring);
+        return;
+      }
+      setBoundary(got.ring.map(([x, y]) => mm(lonLatToUtm(x, y, dsRef.current.zone))));
+      setMapNote(got.from === 'photo' ? tr('Traced from the picture: a guess. Drag the corners to fit, then press Done.') : tr('Low score ({0} of 100): this outline may be wrong. Drag the corners to fit, then press Done.', Math.round(got.score!)));
+      setMode('boundary');
+      // close in on it, so the corners are far enough apart to drag
+      const lons = got.ring.map((q) => q[0]), lats = got.ring.map((q) => q[1]);
+      const pad = isPhone() ? { tl: [70, 130] as [number, number], br: [60, 60] as [number, number] } : { tl: [collapsed ? 90 : 390, 70] as [number, number], br: [80, 70] as [number, number] };
+      setGoto({ lat, lon, z: 17, bbox: [Math.min(...lats), Math.max(...lats), Math.min(...lons), Math.max(...lons)], pad, key: Date.now() });
+    } finally { if (snapJob.current === job) setSnapBusy(false); }
+  }
+
   async function onBoundaryFile(f: File) {
     try {
       const rings = await ringsFromFile(f);
@@ -1323,7 +1363,7 @@ export default function App() {
                 : t === 'tnot' ? { ...e, noTile: [...(e.noTile ?? []), pts] } : t === 'tout' ? { ...e, outletAt: pts[0] } : { ...e, erase: [...(e.erase ?? []), pts[0]] });
             }}
             profileLine={profileLine} onProfileLine={(l) => { setProfileLine((o) => (o.length >= 2 && addingProfile.current ? [...o, ...l.slice(1)] : l)); addingProfile.current = false; setMode('none'); }} profileHover={profHover} profileAppend={addingProfile.current}
-            onBoundary={setBoundary} onSectionLines={setSectionLines} readout={readout} fieldInfo={fieldInfo} fitKey={ds.key} basemap={basemap} opacity={fieldOp}
+            onBoundary={setBoundary} onSnap={onSnap} snapBusy={snapBusy} mapNote={mapNote} onSectionLines={setSectionLines} readout={readout} fieldInfo={fieldInfo} fitKey={ds.key} basemap={basemap} opacity={fieldOp}
             ponds={bigPonds.slice(0, 8)} goto={goto}
             lidarOpacity={lidarLayerOn ? lidarOp : 0} lidarStyle={{ mode: rendering, low: lo, high: hi, sun }} blend={blend} satellite={satellite} counties={counties} roads={roads}
             onFinishBoundary={finishBoundary} onCancelBoundary={() => { setBoundary([]); setMode('none'); }}
@@ -1353,6 +1393,7 @@ export default function App() {
               }}>⠿</button>
             <button className={!collapsed ? 'on' : ''} title={collapsed ? tr('Show panel') : tr('Hide panel')} aria-label={collapsed ? tr('Show panel') : tr('Hide panel')} onClick={() => setCollapsed(!collapsed)}>☰</button>
             <i />
+            <button className={mode === 'snap' ? 'on' : ''} title={tr('Find field outline: tap a field')} aria-label={tr('Find field outline')} onClick={() => (mode === 'snap' ? stopSnap() : startSnap())}>⌖</button>
             <button className={mode === 'boundary' ? 'on' : ''} title={tr('Draw field area')} aria-label={tr('Draw field area')} onClick={() => { setCollapsed(false); setBoundary([]); setSectionLines([]); setMode('boundary'); setMsg(''); }}>⬚</button>
             <button className={mode === 'profile' ? 'on' : ''} title={tr('Draw elevation profile')} aria-label={tr('Draw elevation profile')} onClick={() => { addingProfile.current = false; setProfileLine([]); setMode(mode === 'profile' ? 'none' : 'profile'); }}>⟋</button>
             <button className={farmOpen ? 'on' : ''} title={tr('Farm view: all saved fields')} aria-label={tr('Farm view')} aria-pressed={farmOpen} onClick={() => { if (!farmOpen) { if (isPhone()) setCollapsed(true); fitFarm(); } setFarmOpen(!farmOpen); }}>⊞</button>
@@ -1418,6 +1459,7 @@ export default function App() {
               {sec('tools', tr('Tools'), (
                 <div className="tools">
                   <button className={mode === 'profile' ? 'on-out' : ''} onClick={() => { addingProfile.current = false; setProfileLine([]); setMode(mode === 'profile' ? 'none' : 'profile'); }}>{trx('{0} Draw elevation profile', <span className="ti">⟋</span>)}</button>
+                  <button className={mode === 'snap' ? 'on-out' : ''} onClick={() => (mode === 'snap' ? stopSnap() : startSnap())}>{trx('{0} Find field outline', <span className="ti">⌖</span>)}</button>
                   <button className={mode === 'boundary' ? 'on-out' : ''} onClick={() => { setBoundary([]); setSectionLines([]); setMode('boundary'); setMsg(''); }}>{trx('{0} Draw field area', <span className="ti">⬚</span>)}</button>
                   <label className="tool-file">{trx('{0} Import boundary{1}', <span className="ti">⇪</span>, <input type="file" accept=".kml,.geojson,.json,.zip" onChange={(e) => e.target.files?.[0] && onBoundaryFile(e.target.files[0])} />)}</label>
                   <label className="tool-file" title={tr('Drone or lidar point cloud (LAS, LAZ) or a GeoTIFF DEM from a drone, survey or Bhuvan CartoDEM')}>{trx('{0} Load elevation file{1}', <span className="ti">▦</span>, <input type="file" accept=".tif,.tiff,.las,.laz" aria-label={tr('Load elevation file')} onChange={(e) => e.target.files?.[0] && onDemFile(e.target.files[0])} />)}</label>
@@ -1704,7 +1746,7 @@ export default function App() {
               <button disabled={!design || !fieldOk} title={tr('A link that opens this design in field mode on the operator\'s phone')} onClick={shareJob}>{tr('🔗 Share job link with an operator')}</button>
             </div>
           ), projects.length ? tr('{0} saved', projects.length) : '')}
-          <p className="credits">{tr('Elevation: USGS 3DEP, NRCan HRDEM, AWS Terrain Tiles. Imagery: Esri or USGS. Soil: ISRIC SoilGrids (CC BY 4.0). Search: OpenStreetMap. Planning estimates only; check with a survey before moving dirt.')}</p>
+          <p className="credits">{tr('Elevation: USGS 3DEP, NRCan HRDEM, AWS Terrain Tiles. Imagery: Esri or USGS. Field outlines: Fields of The World (CC BY 4.0). Soil: ISRIC SoilGrids (CC BY 4.0). Search: OpenStreetMap. Planning estimates only; check with a survey before moving dirt.')}</p>
 </div>}
                         </div>
                       )}

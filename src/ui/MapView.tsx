@@ -17,7 +17,7 @@ import { tr } from '../core/i18n';
 // markers here are labels, not controls: keep them out of the Tab order and the screen-reader button list
 L.Marker.mergeOptions({ keyboard: false });
 
-export type DrawMode = 'none' | 'boundary' | 'sections' | 'profile' | 'pond' | 'tile' | 'ditch' | 'dam' | 'culvert' | 'drain' | 'well'
+export type DrawMode = 'none' | 'boundary' | 'snap' | 'sections' | 'profile' | 'pond' | 'tile' | 'ditch' | 'dam' | 'culvert' | 'drain' | 'well'
   | 'tmain' | 'tlat' | 'tnot' | 'tout' | 'terase';
 /** Tile edit tools: draw a main or lateral, keep tile out of an area, move the outlet, take a pipe out. */
 export type TileTool = 'tmain' | 'tlat' | 'tnot' | 'tout' | 'terase';
@@ -87,6 +87,10 @@ export interface MapViewProps extends Omit<RenderInput, 'shade'> {
   units: Units;
   mode: DrawMode;
   onBoundary: (b: Pt[]) => void;
+  /** One-tap outline: the spot tapped, whether a search is running, and a note to show instead of the usual hint. */
+  onSnap?: (lon: number, lat: number) => void;
+  snapBusy?: boolean;
+  mapNote?: string;
   onSectionLines: (l: Pt[][]) => void;
   readout: (x: number, y: number) => string;
   /** Changes when a new field loads, so the map re-centres. */
@@ -248,6 +252,7 @@ export function MapView(p: MapViewProps) {
       const tol = (4 * 156543.03 * Math.cos((e.latlng.lat * Math.PI) / 180)) / 2 ** m.getZoom(); // 4 screen pixels, in metres
       const same = (a?: Pt) => !!a && Math.hypot(a[0] - pt[0], a[1] - pt[1]) < tol;
       if (q.mode === 'boundary') { if (!same(q.boundary[q.boundary.length - 1])) q.onBoundary([...q.boundary, pt]); }
+      else if (q.mode === 'snap') { if (!q.snapBusy) q.onSnap?.(e.latlng.wrap().lng, e.latlng.lat); }
       else if (LINE_MODES.includes(q.mode)) setDraft((d) => (same(d[d.length - 1]) ? d : [...d, pt]));
       else if (q.mode === 'drain' || q.mode === 'well') q.onEditLine(q.mode, [pt]);
       else if (q.mode === 'tout' || q.mode === 'terase') q.onTileEdit?.(q.mode, [pt]);
@@ -642,9 +647,15 @@ export function MapView(p: MapViewProps) {
     <div className="mapview">
       <div ref={el} className="mapview-map" aria-label={tr('Field map. Draw tools add points where you click.')} />
       <div className="readout">{hover || (pins.length ? tr('Pinned: {0} · {1}, {2}', fmtElev(pins[pins.length - 1].z), pins[pins.length - 1].lat.toFixed(5), pins[pins.length - 1].lon.toFixed(5)) : tr('Move over the map to read the ground height'))}</div>
+      {p.mode === 'snap' && (
+        <div className={`draw-hint ${p.mapNote && !p.snapBusy ? 'check' : ''}`} role="status">
+          <span>{p.snapBusy ? tr('Looking for the field edges…') : p.mapNote ? p.mapNote : tr('Tap in the middle of the field')}</span>
+          <button onClick={p.onCancelBoundary}>{tr('Cancel')}</button>
+        </div>
+      )}
       {p.mode === 'boundary' && (
-        <div className="draw-hint">
-          <span>{p.boundary.length < 3 ? tr('Tap the field corners ({0} of 3+) · double-click the last one', p.boundary.length + 1) : tr('{0} corners · double-click or Done to calculate', p.boundary.length)}</span>
+        <div className={`draw-hint ${p.mapNote ? 'check' : ''}`}>
+          <span>{p.mapNote ? p.mapNote : p.boundary.length < 3 ? tr('Tap the field corners ({0} of 3+) · double-click the last one', p.boundary.length + 1) : tr('{0} corners · double-click or Done to calculate', p.boundary.length)}</span>
           <button disabled={!p.boundary.length} onClick={() => p.onBoundary(p.boundary.slice(0, -1))}>{tr('Undo')}</button>
           <button onClick={p.onCancelBoundary}>{tr('Cancel')}</button>
           <button className="primary" disabled={p.boundary.length < 3} onClick={p.onFinishBoundary}>{tr('Done')}</button>

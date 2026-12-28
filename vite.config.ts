@@ -30,6 +30,7 @@ export const DATA_APIS = [
   'https://services.ga.gov.au', // Australia GA 5 m DEM
   'https://s3.amazonaws.com', // AWS terrain tiles
   'https://sentinel-cogs.s3.us-west-2.amazonaws.com', // Sentinel-2 pictures for flood maps
+  'https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/', // Fields of The World field outlines
   'https://planetarycomputer.microsoft.com', // Sentinel-1 radar list and read token
   'https://sentinel1euwestrtc.blob.core.windows.net', // Sentinel-1 radar pictures
   'https://livingatlas.esri.in', // village outlines for the district flood view
