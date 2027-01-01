@@ -57,7 +57,7 @@ type FieldTab = 'drainage' | 'cutfill' | 'levees' | 'pond' | 'tile' | 'flood' | 
 const TAB_NAME: Record<FieldTab, string> = { drainage: 'Drainage', cutfill: 'Cut / Fill', levees: 'Levees', pond: 'Pond', tile: 'Tile', flood: 'Flood', crop: 'Crop', water: 'Irrigate', topsoil: 'Topsoil' };
 import { fieldSnapshot } from './ui/snapshot';
 import { PaybackPanel } from './ui/PaybackPanel';
-import { DEFAULT_PAY, payback, payText, type PaySettings } from './core/payback';
+import { DEFAULT_PAY, payArea, payback, payText, type PaySettings } from './core/payback';
 import { ProgressPanel, useProgressCheck, STATUS_COLOR } from './ui/ProgressPanel';
 import { FloodPanel, useFlood } from './ui/FloodPanel';
 import { HistorySection, useHistory } from './ui/FloodHistory';
@@ -69,6 +69,7 @@ import { dateList, DistrictPanel, useDistrict, useDistrictLayer } from './ui/Dis
 import { districtCsv, districtGeoJson } from './core/district';
 import { CropPanel, useCrop } from './ui/CropPanel';
 import { IrrigationPanel, useIrrigation } from './ui/IrrigationPanel';
+import { useWaterRun, WaterRunPanel } from './ui/WaterRun';
 import { floodedMask } from './core/cropHealth';
 import { flowOn as riverFlowOn } from './core/floodForecast';
 import { loadText, TopsoilPanel, useTopsoil } from './ui/TopsoilPanel';
@@ -434,7 +435,7 @@ export default function App() {
   const zs = useMemo(() => stats(g.z, mask && maskCount ? mask : undefined), [g, mask, maskCount]);
   const toLonLat = (p: Pt) => utmToLonLat(p[0], p[1], ds.zone) as Pt;
   const lo = range ? range[0] : zs.min, hi = range ? range[1] : zs.max;
-  const layer: Layer = fieldTab === 'topsoil' ? 'topsoil' : fieldTab === 'flood' ? 'flood' : fieldTab === 'crop' ? 'crop' : fieldTab === 'cutfill' ? 'cutfill' : fieldTab === 'drainage' && watershedOn ? 'watershed' : fieldTab === 'drainage' ? 'ponding' : fieldTab === 'tile' ? 'wet' : renderingLayer(rendering);
+  const [waterView, setWaterView] = useState<'when' | 'run'>('when'); // the two halves of the Irrigate tab
 
   const zoneInfo = useMemo(() => {
     if (!mask || maskCount < 10) return null;
@@ -536,6 +537,9 @@ export default function App() {
   const acft = (m3: number) => (U.sys === 'us' ? tr('{0} acre-ft', (m3 / 1233.48).toFixed(1)) : `${fmt(m3)} m³`);
   const haul = useMemo(() => (design && mask ? haulEstimate(g, mask, design.surface) : null), [g, mask, design]);
   const soilName = soilClass || (soil ? textureClass(soil) : '');
+  const wr = useWaterRun(g, mask, design?.surface ?? null, boundary, soilName, unitSys === 'us', fieldTab === 'water' && waterView === 'run' && tab === 'map' && ds.source !== 'global');
+  const runInlet = useMemo(() => (wr.inlet.length ? [{ kind: wr.inlet.length > 1 ? 'ditch' : 'well', pts: wr.inlet }] : []), [wr.inlet]);
+  const layer: Layer = wr.arrival ? 'run' : fieldTab === 'topsoil' ? 'topsoil' : fieldTab === 'flood' ? 'flood' : fieldTab === 'crop' ? 'crop' : fieldTab === 'cutfill' ? 'cutfill' : fieldTab === 'drainage' && watershedOn ? 'watershed' : fieldTab === 'drainage' ? 'ponding' : fieldTab === 'tile' ? 'wet' : renderingLayer(rendering);
   const cfRange = useMemo(() => (design ? Math.max(0.05, Math.min(0.6, Math.max(design.work.maxCut, design.work.maxFill) * 0.8)) : 0.3), [design]);
   const editCells = useMemo(() => edits.map((e) => ({ kind: e.kind, depth: e.kind === 'ditch' ? 0.6 : 0.9, pts: e.pts.map(([x, y]) => [(x - g.x0) / g.cell - 0.5, (g.yTop - y) / g.cell - 0.5] as [number, number]) })), [edits, g]);
   const zDrain = useMemo(() => (editCells.length ? applyEdits(g.z, g.w, g.h, editCells) : g.z), [g, editCells]);
@@ -1403,6 +1407,7 @@ export default function App() {
             tileMain={[]} tileRuns={tile?.runs ?? []} tileOutlets={tile ? tile.outlets?.map((o) => o.pt) ?? [tile.outlet] : []} onTileMain={() => setMode('none')}
             tileArrows={tile?.arrows ?? []} tileNoTile={fieldTab === 'tile' && tilePattern === 'custom' ? tileEdits.noTile ?? [] : []}
             gps={gps}
+            runT={wr.arrival} runSec={wr.sec}
             crop={fieldTab === 'crop' ? cr.values : null} cropCls={fieldTab === 'crop' && cr.view === 'weak' ? cr.cls : null}
             flood={fieldTab === 'flood' ? fl.result?.cls ?? null : null} floodDepth={fieldTab === 'flood' ? fl.result?.depth ?? null : null}
             dryT={fieldTab === 'tile' && drying ? (rainTile ? drying.t : noTileDry) : null} wetHour={rainHour}
@@ -1419,8 +1424,8 @@ export default function App() {
             ponds={bigPonds.slice(0, 8)} goto={goto}
             lidarOpacity={lidarLayerOn ? lidarOp : 0} lidarStyle={{ mode: rendering, low: lo, high: hi, sun }} blend={blend && fieldTab !== 'topsoil'} satellite={satellite} counties={counties} roads={roads}
             onFinishBoundary={finishBoundary} onCancelBoundary={() => { setBoundary([]); setMode('none'); }}
-            onEditLine={(kind, pts) => { if (kind === 'well') setWell(pts[0]); else setEdits((e) => [...e, { kind, pts }]); setMode('none'); }}
-            edits={fieldTab === 'drainage' ? edits : []} well={fieldTab === 'levees' ? well : null} onMap={(m) => { mapRef.current = m; }}
+            onEditLine={(kind, pts) => { if (kind === 'inlet') { wr.setTap(pts[0]); setCollapsed(false); } else if (kind === 'well') setWell(pts[0]); else setEdits((e) => [...e, { kind, pts }]); setMode('none'); }}
+            edits={fieldTab === 'drainage' ? edits : runInlet} well={fieldTab === 'levees' ? well : null} onMap={(m) => { mapRef.current = m; }}
             farm={farmMap} onFarmPick={zoomFarm} onFarmHover={setFarmHover}
           />
 
@@ -1586,7 +1591,16 @@ export default function App() {
                       {fieldTab === 'crop' && <CropPanel cr={cr} U={U} onCsv={exportCropCsv} onFloodTab={() => goTab('flood')}
                         onGo={(p) => { const [lon, lat] = toLonLat(p); if (isPhone()) setCollapsed(true); setGoto({ lat, lon, z: 18, key: Date.now() }); }} />}
 
-                      {fieldTab === 'water' && <IrrigationPanel ir={ir} U={U} area={area} soilGuess={soilName} soilBusy={soilBusy} onSoil={loadSoil} />}
+                      {fieldTab === 'water' && (
+                        <div className="seg dv-seg" role="group" aria-label={tr('Irrigation view')}>
+                          <button className={waterView === 'when' ? 'on' : ''} aria-pressed={waterView === 'when'} onClick={() => { setWaterView('when'); setMode('none'); }}>{tr('When to water')}</button>
+                          <button className={waterView === 'run' ? 'on' : ''} aria-pressed={waterView === 'run'} onClick={() => setWaterView('run')}>{tr('Water run test')}</button>
+                        </div>
+                      )}
+                      {fieldTab === 'water' && waterView === 'run' && <WaterRunPanel wr={wr} U={U} rough={ds.source === 'global'} picking={mode === 'inlet'} onSurvey={openLevelPad}
+                        onPick={() => { if (isPhone() && mode !== 'inlet') setCollapsed(true); setMode(mode === 'inlet' ? 'none' : 'inlet'); }}
+                        onPay={(h) => setPay((p) => ({ ...p, waterHours: +((h * payArea(p.yieldUnit)) / area).toFixed(1) }))} />}
+                      {fieldTab === 'water' && waterView === 'when' && <IrrigationPanel ir={ir} U={U} area={area} soilGuess={soilName} soilBusy={soilBusy} onSoil={loadSoil} />}
 
                       {fieldTab === 'topsoil' && <TopsoilPanel ts={ts} s={topsoil} set={setTopsoil} U={U} g={g} mask={mask} design={design} ratio={ratio}
                         optimised={designKind !== 'optimised' && optAny && mask ? () => optimiseSurface(g, mask, optAny) : undefined}
@@ -2215,6 +2229,8 @@ function LegendCard({ layer, rendering, lo, hi, cfRange, U, design, ratio, fall,
   } else if (layer === 'topsoil') {
     const sq = (c: number) => <i className="fsq" style={{ background: `rgb(${TOPSOIL_COLOR[c].join(',')})` }} />;
     body = (<><b className="mono">{tr('Topsoil cut off')}</b><div className="small lg-keys">{sq(4)}{trx(' all {0} half or more {1} a little {2} none', sq(3), sq(2), sq(1))}</div></>);
+  } else if (layer === 'run') {
+    body = (<><b className="mono">{tr('Water run test')}</b><div className="small lg-keys"><i className="fsq" style={{ background: 'rgb(40,120,235)' }} /> {tr('watered')} <i className="fsq" style={{ background: 'rgb(226,220,206)' }} /> {tr('water still to come')}</div><div className="small lg-keys"><i className="fsq" style={{ background: 'rgb(235,130,45)' }} /> {tr('stays dry')}</div></>);
   } else if (layer === 'watershed') {
     body = (<><b className="mono">{tr('Watersheds')}</b><div className="small">{tr('{0} areas, each coloured by the outlet it drains to', sheds)}</div></>);
   } else if (layer === 'ponding') {

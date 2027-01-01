@@ -1,6 +1,6 @@
 import type { Grid } from '../core/grid';
 
-export type Layer = 'elevation' | 'elevshade' | 'slope' | 'cutfill' | 'ponding' | 'hillshade' | 'watershed' | 'wet' | 'flood' | 'crop' | 'topsoil';
+export type Layer = 'elevation' | 'elevshade' | 'slope' | 'cutfill' | 'ponding' | 'hillshade' | 'watershed' | 'wet' | 'flood' | 'crop' | 'run' | 'topsoil';
 /** The Rendering choices in the left panel. Contour modes draw flat colour plus USGS-style contour lines. */
 export type Rendering = 'relief' | 'elevshade' | 'elevflat' | 'slope' | 'contour2' | 'contour5';
 export const RENDERINGS: [Rendering, string][] = [
@@ -103,6 +103,9 @@ export interface RenderInput {
   cropCls?: Uint8Array | null;
   /** 'topsoil': what the cut leaves (classes from core/topsoil). */
   topsoil?: Uint8Array | null;
+  /** 'run': seconds until irrigation water reaches each cell (NaN = never), and the moment shown. */
+  runT?: Float32Array | null;
+  runSec?: number;
 }
 
 /** Greenness on the map: one hue, pale (bare) to deep green (dense crop). */
@@ -122,6 +125,9 @@ export function floodColor(cls: number, depth: number, shade: number): RGB | nul
   if (cls === 4) { const v = 200 + 25 * shade; return [v, v + 2, v + 6]; }
   return null;
 }
+
+/** Water run test: watered, water still to come, never watered. */
+export const RUN_WET: RGB = [40, 120, 235], RUN_WAIT: RGB = [226, 220, 206], RUN_DRY: RGB = [235, 130, 45];
 
 export function renderImage(r: RenderInput): ImageData {
   const { g, layer, shade } = r;
@@ -177,6 +183,10 @@ export function renderImage(r: RenderInput): ImageData {
       c = Number.isNaN(v) ? [200, 202, 206] : cc ?? greenColor(v);
     }
     if (layer === 'topsoil' && r.topsoil?.[k]) c = TOPSOIL_COLOR[r.topsoil[k]].map((x) => x * (0.85 + 0.15 * shade[k])) as RGB;
+    if (layer === 'run' && r.runT) {
+      const t = r.runT[k], v = 0.8 + 0.2 * shade[k];
+      c = (Number.isNaN(t) ? RUN_DRY : t <= (r.runSec ?? 0) ? RUN_WET : RUN_WAIT).map((x) => x * v) as RGB;
+    }
     if (!inside && layer !== 'hillshade') c = c.map((v) => v * 0.55 + 40) as RGB;
     d[k * 4] = c[0]; d[k * 4 + 1] = c[1]; d[k * 4 + 2] = c[2]; d[k * 4 + 3] = 255;
   }
