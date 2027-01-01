@@ -729,3 +729,12 @@ html:not([lang=en]) .tabs5 button{flex:1 0 auto}
   .app.csx .draw-hint.check{left:62px;right:58px;transform:none;min-width:0;max-width:none;flex-wrap:wrap}
   .app.csx .draw-hint.check span{flex:1 0 100%}
 }
+
+/* nine tabs or more: two rows at a readable size */
+.tabs5:has(> :nth-child(9)){flex-wrap:wrap}
+.tabs5:has(> :nth-child(9)) button{flex:1 0 auto;padding:2px 7px!important;font-size:12px!important;letter-spacing:0!important}
+/* topsoil tab */
+.ts-offer{display:flex;flex-direction:column;gap:3px;border:1px solid var(--ln);border-radius:7px;padding:6px 8px}
+.pb-num input.ts-text{grid-column:2/4;text-align:left}
+.ts-offer button{flex:none;white-space:nowrap}
+.ts .row-sb>span>em{font-style:normal;margin-left:19px}

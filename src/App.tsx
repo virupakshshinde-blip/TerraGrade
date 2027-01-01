@@ -28,7 +28,7 @@ import { levelCsv, LevelJob, levelSurface } from './core/levelSurvey';
 import { fieldLevelSurvey, isFieldLevelSurvey, parseFieldLevelSurvey } from './core/trimble';
 import { optimiseSurface, OptOptions } from './core/optimise';
 import { designDxf } from './core/dxf';
-import { designShapefiles } from './core/shp';
+import { designShapefiles, rateShapefile } from './core/shp';
 import { dataQuality } from './core/quality';
 import { drainageReportPdf } from './ui/drainReport';
 import { drainageGeoJson } from './core/drainExport';
@@ -53,10 +53,10 @@ import type { Map as LMap } from 'leaflet';
 import { MapView, BASEMAPS, DrawMode, Basemap, geocode, suggest, Place, TILE_COLOURS, TileTool } from './ui/MapView';
 import { lidarRange, lidarAt, loadLidarAlong } from './ui/lidarLayer';
 import { View3D } from './ui/View3D';
-import { Layer, renderImage, Rendering, RENDERINGS, renderingLayer, shadeArray, Sun, DEFAULT_SUN } from './ui/render';
+import { Layer, renderImage, Rendering, TOPSOIL_COLOR, RENDERINGS, renderingLayer, shadeArray, Sun, DEFAULT_SUN } from './ui/render';
 
-type FieldTab = 'drainage' | 'cutfill' | 'levees' | 'pond' | 'tile' | 'flood' | 'crop' | 'water';
-const TAB_NAME: Record<FieldTab, string> = { drainage: 'Drainage', cutfill: 'Cut / Fill', levees: 'Levees', pond: 'Pond', tile: 'Tile', flood: 'Flood', crop: 'Crop', water: 'Irrigate' };
+type FieldTab = 'drainage' | 'cutfill' | 'levees' | 'pond' | 'tile' | 'flood' | 'crop' | 'water' | 'topsoil';
+const TAB_NAME: Record<FieldTab, string> = { drainage: 'Drainage', cutfill: 'Cut / Fill', levees: 'Levees', pond: 'Pond', tile: 'Tile', flood: 'Flood', crop: 'Crop', water: 'Irrigate', topsoil: 'Topsoil' };
 import { fieldSnapshot } from './ui/snapshot';
 import { PaybackPanel } from './ui/PaybackPanel';
 import { DEFAULT_PAY, payArea, payback, payText, type PaySettings } from './core/payback';
@@ -74,6 +74,9 @@ import { IrrigationPanel, useIrrigation } from './ui/IrrigationPanel';
 import { useWaterRun, WaterRunPanel } from './ui/WaterRun';
 import { floodedMask } from './core/cropHealth';
 import { flowOn as riverFlowOn } from './core/floodForecast';
+import { loadText, TopsoilPanel, useTopsoil } from './ui/TopsoilPanel';
+import { DEFAULT_TOPSOIL, RATE_KG_M2, rateCells, rateTotals, samplesCsv, samplesGeoJson, type TopsoilSettings } from './core/topsoil';
+import type { GentleHow } from './core/gentler';
 import { ClaimPanel, useClaims } from './ui/ClaimPanel';
 import { progressPdf } from './ui/progressReport';
 import { averageHeight } from './core/progress';
@@ -213,6 +216,13 @@ export default function App() {
   const [haulUnits, setHaulUnits] = useState<HaulUnits>(DEFAULT_HAUL.units);
   const haulSettings: HaulSettings = { units: haulUnits, currency, perM3, per100m, m3PerHour };
   const [pay, setPay] = useState<PaySettings>(DEFAULT_PAY);
+  const [topsoil, setTopsoil] = useState<TopsoilSettings>(DEFAULT_TOPSOIL);
+  // rates come from one field's soil test: another field never inherits them
+  const otherSoil = () => setTopsoil((t) => ({ ...t, rates: DEFAULT_TOPSOIL.rates, done: '' }));
+  const noField = boundary.length === 0;
+  useEffect(() => { if (noField) otherSoil(); }, [noField]);
+  const [topsoilBusy, setTopsoilBusy] = useState(false);
+  const [designBefore, setDesignBefore] = useState<{ field: string; back: () => void } | null>(null); // the design a gentler one replaced
   /** Haul units, currency and rates from a saved job. A save from before haul settings were kept has none: its rates stay as they are and the units follow the display units, as they did then. */
   const applyHaul = (h: HaulSettings | undefined) => {
     const v = validHaulSettings(h);
@@ -436,12 +446,13 @@ export default function App() {
     return { zone: zoneIds(g, mask, strips, stripAxis), n: strips, balance };
   }, [g, mask, maskCount, sectionLines, strips, stripAxis, balance]);
 
-  const optOpts = useMemo((): OptOptions | null => {
-    if (designKind !== 'optimised' || !mask) return null;
+  const optAny = useMemo((): OptOptions | null => {
+    if (!mask) return null;
     const side = Math.sqrt(maskCount * g.cell * g.cell);
     const spacing = Math.min(60, Math.max(10, side / 20)) * { fine: 0.6, normal: 1, smooth: 1.8 }[optDetail];
     return { spacing: Math.max(spacing, 3 * g.cell), minSlope: optMinPct / 100, maxSlope: Math.max(optMaxPct, optMinPct * 2) / 100, outlet: optOutlet, ratio };
-  }, [designKind, mask, maskCount, g.cell, optDetail, optMinPct, optMaxPct, optOutlet, ratio]);
+  }, [mask, maskCount, g.cell, optDetail, optMinPct, optMaxPct, optOutlet, ratio]);
+  const optOpts = designKind === 'optimised' ? optAny : null;
   const optRes = useMemo(() => {
     if (!optOpts || !mask || maskCount < 10) return null;
     try { return { r: optimiseSurface(g, mask, optOpts), err: '' }; } catch (e) { return { r: null, err: (e as Error).message }; }
@@ -531,7 +542,7 @@ export default function App() {
   const soilName = soilClass || (soil ? textureClass(soil) : '');
   const wr = useWaterRun(g, mask, design?.surface ?? null, boundary, soilName, unitSys === 'us', fieldTab === 'water' && waterView === 'run' && tab === 'map' && ds.source !== 'global');
   const runInlet = useMemo(() => (wr.inlet.length ? [{ kind: wr.inlet.length > 1 ? 'ditch' : 'well', pts: wr.inlet }] : []), [wr.inlet]);
-  const layer: Layer = wr.arrival ? 'run' : fieldTab === 'flood' ? 'flood' : fieldTab === 'crop' ? 'crop' : fieldTab === 'cutfill' ? 'cutfill' : fieldTab === 'drainage' && watershedOn ? 'watershed' : fieldTab === 'drainage' ? 'ponding' : fieldTab === 'tile' ? 'wet' : renderingLayer(rendering);
+  const layer: Layer = wr.arrival ? 'run' : fieldTab === 'topsoil' ? 'topsoil' : fieldTab === 'flood' ? 'flood' : fieldTab === 'crop' ? 'crop' : fieldTab === 'cutfill' ? 'cutfill' : fieldTab === 'drainage' && watershedOn ? 'watershed' : fieldTab === 'drainage' ? 'ponding' : fieldTab === 'tile' ? 'wet' : renderingLayer(rendering);
   const cfRange = useMemo(() => (design ? Math.max(0.05, Math.min(0.6, Math.max(design.work.maxCut, design.work.maxFill) * 0.8)) : 0.3), [design]);
   const editCells = useMemo(() => edits.map((e) => ({ kind: e.kind, depth: e.kind === 'ditch' ? 0.6 : 0.9, pts: e.pts.map(([x, y]) => [(x - g.x0) / g.cell - 0.5, (g.yTop - y) / g.cell - 0.5] as [number, number]) })), [edits, g]);
   const zDrain = useMemo(() => (editCells.length ? applyEdits(g.z, g.w, g.h, editCells) : g.z), [g, editCells]);
@@ -559,6 +570,7 @@ export default function App() {
   }
   const floodSeen = useMemo(() => (fl.result && fl.floodRow ? { mask: floodedMask(fl.result.cls), date: fl.floodRow.scene.date } : null), [fl.result, fl.floodRow]);
   const cr = useCrop(g, mask, ds.zone, ds.key, { pond: drainage.depth, cutfill, flood: floodSeen });
+  const ts = useTopsoil(g, mask, cutfill, topsoil, fieldTab === 'topsoil', cr);
   const sheds = useMemo(() => (watershedOn ? watersheds(drainage.dir, g.w, g.h, mask) : null), [watershedOn, drainage, g, mask]);
   const outlets = useMemo(() => (mask ? fieldOutlets(drainage, mask, g.w, g.h, g.cell) : []), [drainage, mask, g]);
   const flowStats = useMemo(() => {
@@ -811,6 +823,7 @@ export default function App() {
     try {
       const rings = await ringsFromFile(f);
       if (!rings.length) { setMsg(tr('No polygon found in that file.')); return; }
+      otherSoil();
       const ring = rings.sort((a, b) => b.length - a.length)[0];
       const ok = await useRing(ring, f.name.replace(/\.[^.]+$/, ''));
       if (ok && rings.length > 1) setMsg(tr('That file has {0} polygons; using the one with the most corners.', rings.length));
@@ -843,7 +856,7 @@ export default function App() {
     return {
       name, savedAt: new Date().toISOString(), source: ds.source === 'sample' ? 'sample' : 'live',
       boundary: boundary.map(toLonLat) as LonLat[], sections: sectionLines.map((l) => l.map(toLonLat) as LonLat[]),
-      ratio, balance, slopeMode, fixE, fixN, units: unitSys, stakeSpacing, summary, haul: haulSettings, pay,
+      ratio, balance, slopeMode, fixE, fixN, units: unitSys, stakeSpacing, summary, haul: haulSettings, pay, topsoil, plan: { kind: designKind, strips, stripAxis },
     };
   }
   function saveCurrent(name: string) {
@@ -882,10 +895,15 @@ export default function App() {
     } finally { setOfflineBusy(''); }
   }
 
+  function openPlan(pr: SavedProject) {
+    setTopsoil(pr.topsoil ?? DEFAULT_TOPSOIL); setDesignBefore(null);
+    if (pr.plan) { setDesignKind(pr.plan.kind); setStrips(pr.plan.strips); setStripAxis(pr.plan.stripAxis); }
+  }
+
   /** Open a field saved for offline use, with no download. */
   function openOffline(f: OfflineField) {
     const pr = f.project;
-    setRatio(pr.ratio); setBalance(pr.balance); setSlopeMode(pr.slopeMode); setFixE(pr.fixE); setFixN(pr.fixN); setUnitSys(pr.units); setStakeSpacing(pr.stakeSpacing); applyHaul(pr.haul); if (pr.pay) setPay(pr.pay);
+    setRatio(pr.ratio); setBalance(pr.balance); setSlopeMode(pr.slopeMode); setFixE(pr.fixE); setFixN(pr.fixN); setUnitSys(pr.units); setStakeSpacing(pr.stakeSpacing); applyHaul(pr.haul); if (pr.pay) setPay(pr.pay); openPlan(pr);
     setProjectName(f.name);
     setMode('none');
     const b = f.boundary.map(mm);
@@ -907,7 +925,7 @@ export default function App() {
     // a copy saved for offline use opens with no download, as long as it is the same outline
     const off = offline.find((f) => f.name === pr.name && JSON.stringify(f.project.boundary) === JSON.stringify(pr.boundary));
     if (off) { openOffline({ ...off, project: { ...off.project, ...pr } }); return; }
-    setRatio(pr.ratio); setBalance(pr.balance); setSlopeMode(pr.slopeMode); setFixE(pr.fixE); setFixN(pr.fixN); setUnitSys(pr.units); setStakeSpacing(pr.stakeSpacing); applyHaul(pr.haul); if (pr.pay) setPay(pr.pay);
+    setRatio(pr.ratio); setBalance(pr.balance); setSlopeMode(pr.slopeMode); setFixE(pr.fixE); setFixN(pr.fixN); setUnitSys(pr.units); setStakeSpacing(pr.stakeSpacing); applyHaul(pr.haul); if (pr.pay) setPay(pr.pay); openPlan(pr);
     setProjectName(pr.name);
     const ok = await useRing(pr.boundary, pr.name);
     if (ok) {
@@ -945,14 +963,14 @@ export default function App() {
   }
 
   async function openJob(j: Job) {
-    setStakeOn(false); setPinned(null);
+    setStakeOn(false); setPinned(null); otherSoil();
     setRatio(j.ratio); setBalance(j.balance); setSlopeMode(j.slopeMode); setFixE(j.fixE); setFixN(j.fixN); setUnitSys(j.units); setStakeSpacing(j.stakeSpacing); applyHaul(j.haul);
     setDesignKind(j.design); setStrips(j.strips); setStripAxis(j.stripAxis);
     if (j.opt) { setOptMinPct(j.opt.minPct); setOptMaxPct(j.opt.maxPct); setOptDetail(j.opt.detail); setOptOutlet(j.opt.outlet); }
     setProjectName(j.name); setJob(j); setFieldTab('cutfill');
     setGoto({ lat: j.boundary.reduce((a, p) => a + p[1], 0) / j.boundary.length, lon: j.boundary.reduce((a, p) => a + p[0], 0) / j.boundary.length, z: 16, key: Date.now() });
     // keep it on this phone too, so it is in Projects after the link is gone
-    try { setProjects(saveProject({ ...j, savedAt: j.savedAt || new Date().toISOString() })); } catch { /* storage blocked: the link still works */ }
+    try { setProjects(saveProject({ ...j, plan: { kind: j.design, strips: j.strips, stripAxis: j.stripAxis }, savedAt: j.savedAt || new Date().toISOString() })); } catch { /* storage blocked: the link still works */ }
     setMsg(tr('Opening the shared job {0}…', j.name));
     const ok = await useRing(j.boundary, j.name);
     if (!ok) { setMsg(tr('Could not load ground heights for {0}. Check the signal and open the link again.', j.name)); return; }
@@ -1065,7 +1083,7 @@ export default function App() {
     try {
       const grid = levelSurface(lp.got, j.boundary, j.spacing);
       setDs({ name: tr('Level survey: {0}', j.name), g: grid, epsg: utmEpsg(j.zone), zone: j.zone, source: 'survey', lidar: null, key: `survey-${dsCounter++}` });
-      setBoundary(j.boundary); setSectionLines([]); setMode('none'); setPinned(null);
+      setBoundary(j.boundary); setSectionLines([]); setMode('none'); setPinned(null); otherSoil();
       setRmse(QL_RMSE.Survey); setSurvey(lp.got.map((p) => [p.x, p.y] as Pt)); setSurveyCmp(null);
       if (!projectName) setProjectName(j.name);
       lp.setOn(false); setFieldTab('cutfill'); setCollapsed(false);
@@ -1212,6 +1230,40 @@ export default function App() {
     save(`${fileBase}-weak-patches-${cr.row.scene.date}.csv`, ['patch,lat,lon,area_m2,ndvi,very_weak_share,low_spot_share,planned_cut_share,weak_dates,clear_dates',
       ...cr.patches.map((p, k) => { const [lon, lat] = toLonLat(p.at); return [k + 1, lat.toFixed(6), lon.toFixed(6), Math.round(p.area), p.median.toFixed(2), p.poorShare.toFixed(2), share(p.low), share(p.cut), p.weakOn, p.seenOn].join(','); })].join('\n'), 'text/csv');
   }
+  /** Put a gentler design from the Topsoil tab in place of this one, and keep the way back. */
+  function useGentler(h: GentleHow) {
+    const was = { designKind, slopeMode, fixE, fixN, strips, stripAxis, sectionLines, balance, pinned };
+    setDesignBefore((b) => (b?.field === fieldRing ? b : { field: fieldRing, back: () => {
+      setDesignKind(was.designKind); setSlopeMode(was.slopeMode); setFixE(was.fixE); setFixN(was.fixN); setStrips(was.strips); setStripAxis(was.stripAxis);
+      setSectionLines(was.sectionLines); setBalance(was.balance); setPinned(was.pinned);
+    } }));
+    if (h.kind === 'optimised') { setDesignKind('optimised'); return; }
+    setDesignKind('plane'); setSectionLines([]);
+    if (h.kind === 'tilt') { setStrips(1); setSlopeMode('fixed'); setFixE(+(h.sx * 100).toFixed(3)); setFixN(+(h.sy * 100).toFixed(3)); }
+    else { setStrips(h.n); setStripAxis(h.axis); setSlopeMode('best'); setBalance('section'); }
+  }
+  async function exportTopsoilPdf() {
+    if (!ts.cls || !ts.stats || !mask) return;
+    setTopsoilBusy(true);
+    try {
+      const img = renderImage({ g, layer: 'topsoil', shade, mask, zmin: zs.min, zmax: zs.max, cutfill, cfRange, depth: null, topsoil: ts.cls });
+      const dots = ts.samples.flatMap((q) => q.cores.map(([x, y], n) => ({ x, y, n, color: n ? `rgb(${TOPSOIL_COLOR[q.cls].map((v) => v * 0.55).join(',')})` : '#14161a', label: q.id }))).sort((a, b) => b.n - a.n);
+      const { topsoilPdf } = await import('./ui/topsoilReport');
+      await save(`${fileBase}-topsoil.pdf`, await topsoilPdf({
+        g, cls: ts.cls, stats: ts.stats, samples: ts.samples, s: topsoil, units: U, toLonLat, source: lidarText,
+        fieldName: projectName || ds.name, location: centreLL ? `${centreLL[1].toFixed(5)}, ${centreLL[0].toFixed(5)}` : '',
+        mapJpg: fieldSnapshot({ g, img, boundary, edges, stakes: [], units: U, sectionLabels: [], dots }),
+      }), 'application/pdf');
+    } catch (e) { setMsg(tr('Could not make the topsoil plan ({0}).', (e as Error).message)); }
+    setTopsoilBusy(false);
+  }
+  function exportRates() {
+    if (!ts.cls) return;
+    const unit = unitSys === 'us' ? 'ton-per-ac' : 't-per-ha', k = RATE_KG_M2[unitSys];
+    const z = rateCells(g, ts.cls, topsoil.rates, topsoil.width).map((c) => ({ ring: c.ring.map(toLonLat), rate: c.rate / k }));
+    save(`${fileBase}-spread-${unit}.zip`, new Blob([rateShapefile(z, `spread-${unit}`) as BlobPart], { type: 'application/zip' }));
+    setMsg(tr('Spreader file: {0} blocks, {1} in all. The rate is in the RATE column, in {2}.', fmt(z.length), loadText(rateTotals(g, ts.cls, topsoil.rates).kg, U), unitSys === 'us' ? tr('ton/ac') : 't/ha'));
+  }
   const districtFile = () => `flood-${(district.name || 'district').replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 40)}-${district.res?.ranges.flood.join('_to_') ?? ''}`;
   async function exportDistrictPdf() {
     const r = district.res;
@@ -1357,7 +1409,7 @@ export default function App() {
         <div className="stage">
           <MapView
             g={g} zone={ds.zone} layer={layer} shade={shade} mask={mask} zmin={lo} zmax={hi} cutfill={progOnMap ? prog.result!.remaining : cutfill} cfRange={cfRange} depth={drainage.depth}
-            checkPts={lp.on ? lp.mapPts : checkPts} onCheckPt={lp.on ? lp.setPick : undefined}
+            checkPts={lp.on ? lp.mapPts : fieldTab === 'topsoil' ? ts.dots : checkPts} topsoil={fieldTab === 'topsoil' ? ts.cls : null} onCheckPt={lp.on ? lp.setPick : undefined}
             slope={slopeShade.slope} basins={sheds?.basin ?? null}
             segs={segs} segsDesign={segsDesign} flowArea={detail === 'coarse' ? 20000 : detail === 'fine' ? 1500 : 6000} drainage={drainage} fallArrows={fallArrows} showFlow={closed && fieldTab === 'drainage'} flowAnim={closed && fieldTab === 'drainage' && flowOn} outlets={closed && fieldTab === 'drainage' && !watershedOn ? outlets.map((o) => ({ pt: [g.x0 + (o.i + 0.5) * g.cell, g.yTop - (o.j + 0.5) * g.cell] as Pt, label: `${U.area(o.area)} ${U.areaUnit}` })) : []} boundary={boundary} sectionLines={fieldTab === 'cutfill' ? sectionLines : []} sectionEdges={fieldTab === 'cutfill' ? edges : NO_EDGES}
             stakes={stakeInfo?.stakes ?? []} stakeSpacing={stakeSpacing} showStakes={showStakes && fieldTab === 'cutfill' && !progOnMap} surveyPts={survey} units={U} mode={mode}
@@ -1380,7 +1432,7 @@ export default function App() {
             profileLine={profileLine} onProfileLine={(l) => { setProfileLine((o) => (o.length >= 2 && addingProfile.current ? [...o, ...l.slice(1)] : l)); addingProfile.current = false; setMode('none'); }} profileHover={profHover} profileAppend={addingProfile.current}
             onBoundary={setBoundary} onSnap={onSnap} snapBusy={snapBusy} mapNote={mapNote} onSectionLines={setSectionLines} readout={readout} fieldInfo={fieldInfo} fitKey={ds.key} basemap={basemap} opacity={fieldOp}
             ponds={bigPonds.slice(0, 8)} goto={goto}
-            lidarOpacity={lidarLayerOn ? lidarOp : 0} lidarStyle={{ mode: rendering, low: lo, high: hi, sun }} blend={blend} satellite={satellite} counties={counties} roads={roads}
+            lidarOpacity={lidarLayerOn ? lidarOp : 0} lidarStyle={{ mode: rendering, low: lo, high: hi, sun }} blend={blend && fieldTab !== 'topsoil'} satellite={satellite} counties={counties} roads={roads}
             onFinishBoundary={finishBoundary} onCancelBoundary={() => { setBoundary([]); setMode('none'); }}
             onEditLine={(kind, pts) => { if (kind === 'inlet') { wr.setTap(pts[0]); setCollapsed(false); } else if (kind === 'well') setWell(pts[0]); else setEdits((e) => [...e, { kind, pts }]); setMode('none'); }}
             edits={fieldTab === 'drainage' ? edits : runInlet} well={fieldTab === 'levees' ? well : null} onMap={(m) => { mapRef.current = m; }}
@@ -1414,7 +1466,7 @@ export default function App() {
             <button className={farmOpen ? 'on' : ''} title={tr('Farm view: all saved fields')} aria-label={tr('Farm view')} aria-pressed={farmOpen} onClick={() => { if (!farmOpen) { if (isPhone()) setCollapsed(true); fitFarm(); } setHarvestOpen(false); setFarmOpen(!farmOpen); }}>⊞</button>
             <button className={harvestOpen ? 'on' : ''} title={tr('Harvest planner: which booked fields are bare, and the route')} aria-label={tr('Harvest planner')} aria-pressed={harvestOpen} onClick={() => { if (!harvestOpen) { if (isPhone()) setCollapsed(true); fitFarm(); } setFarmOpen(false); setHarvestOpen(!harvestOpen); }}>⚑</button>
             <i />
-            {([['cutfill', '◩', 'Cut / fill'], ['drainage', '≋', 'Drainage'], ['levees', '⌇', 'Levees'], ['pond', '◍', 'Pond'], ['tile', '▦', 'Tile'], ['flood', '≈', 'Flood'], ['crop', '❦', 'Crop health'], ['water', '⛆', 'Irrigation']] as const).map(([t, ic, name]) => (
+            {([['cutfill', '◩', 'Cut / fill'], ['drainage', '≋', 'Drainage'], ['levees', '⌇', 'Levees'], ['pond', '◍', 'Pond'], ['tile', '▦', 'Tile'], ['flood', '≈', 'Flood'], ['crop', '❦', 'Crop health'], ['water', '⛆', 'Irrigation'], ['topsoil', '▤', 'Topsoil']] as const).map(([t, ic, name]) => (
               t === 'flood' && !closed
                 // no field yet: the Flood button opens the district view, which needs none
                 ? <button key={t} className={districtOn ? 'on' : ''} title={tr('Flood: whole district')} aria-label={tr(name)} onClick={() => { setDistrictOn(!districtOn || collapsed); setCollapsed(false); }}>{ic}</button>
@@ -1529,7 +1581,7 @@ export default function App() {
                       {coverage < 0.97 && <p className="small warn-text">{tr('{0}% of the field has no elevation data (water, or outside the lidar); that part is left out.', Math.round((1 - coverage) * 100))}</p>}
                       {ds.source === 'global' && fallback && <p className="small warn-text">{trx('USGS lidar was not used ({0}), so this is worldwide terrain. {1}', friendlyErr(loadFail ? loadFail.err : fallback), <button className="link" onClick={() => retryLoad(['3dep'])}>{tr('Try lidar again')}</button>)}</p>}
                       <div className="tabs5" role="tablist">
-                        {(['drainage', 'cutfill', 'levees', 'pond', 'tile', 'flood', 'crop', 'water'] as FieldTab[]).map((t) => (
+                        {(['drainage', 'cutfill', 'levees', 'pond', 'tile', 'flood', 'crop', 'water', 'topsoil'] as FieldTab[]).map((t) => (
                           <button key={t} role="tab" aria-selected={fieldTab === t} className={fieldTab === t ? 'on' : ''} onClick={() => goTab(t)}>{tr(TAB_NAME[t])}</button>
                         ))}
                       </div>
@@ -1560,6 +1612,13 @@ export default function App() {
                         onPick={() => { if (isPhone() && mode !== 'inlet') setCollapsed(true); setMode(mode === 'inlet' ? 'none' : 'inlet'); }}
                         onPay={(h) => setPay((p) => ({ ...p, waterHours: +((h * payArea(p.yieldUnit)) / area).toFixed(1) }))} />}
                       {fieldTab === 'water' && waterView === 'when' && <IrrigationPanel ir={ir} U={U} area={area} soilGuess={soilName} soilBusy={soilBusy} onSoil={loadSoil} />}
+
+                      {fieldTab === 'topsoil' && <TopsoilPanel ts={ts} s={topsoil} set={setTopsoil} U={U} g={g} mask={mask} design={design} ratio={ratio}
+                        optimised={designKind !== 'optimised' && optAny && mask ? () => optimiseSurface(g, mask, optAny) : undefined}
+                        onUse={useGentler} onBack={designBefore?.field === fieldRing ? () => { designBefore.back(); setDesignBefore(null); } : null}
+                        onGo={(p) => { const [lon, lat] = toLonLat(p); if (isPhone()) setCollapsed(true); setGoto({ lat, lon, z: 18, key: Date.now() }); }}
+                        onCropTab={() => goTab('crop')} busyCrop={cr.reading} busyPdf={topsoilBusy} onPdf={exportTopsoilPdf} onRates={exportRates}
+                        onSamples={(k) => (k === 'csv' ? save(`${fileBase}-soil-samples.csv`, samplesCsv(ts.samples, toLonLat), 'text/csv') : save(`${fileBase}-soil-samples.geojson`, samplesGeoJson(ts.samples, toLonLat), 'application/geo+json'))} />}
 
                       {fieldTab === 'drainage' && (
                         <div className="tabbody">
@@ -2184,6 +2243,9 @@ function LegendCard({ layer, rendering, lo, hi, cfRange, U, design, ratio, fall,
   } else if (layer === 'crop') {
     body = cropWeak ? (<><b className="mono">{tr('Crop, next to the best part')}</b><div className="small lg-keys"><i className="fsq" style={{ background: 'rgb(8,110,62)' }} />{trx(' good {0} weak {1} very weak {2} hidden', <i className="fsq" style={{ background: 'rgb(245,165,40)' }} />, <i className="fsq" style={{ background: 'rgb(208,59,59)' }} />, <i className="fsq" style={{ background: 'rgb(200,202,206)' }} />)}</div></>)
       : (<><b className="mono">{tr('Greenness (NDVI)')}</b><div className="ramp-bar green" /><div className="row-sb mono small"><span>{tr('0.1 bare')}</span><span>{tr('0.85 dense')}</span></div></>);
+  } else if (layer === 'topsoil') {
+    const sq = (c: number) => <i className="fsq" style={{ background: `rgb(${TOPSOIL_COLOR[c].join(',')})` }} />;
+    body = (<><b className="mono">{tr('Topsoil cut off')}</b><div className="small lg-keys">{sq(4)}{trx(' all {0} half or more {1} a little {2} none', sq(3), sq(2), sq(1))}</div></>);
   } else if (layer === 'run') {
     body = (<><b className="mono">{tr('Water run test')}</b><div className="small lg-keys"><i className="fsq" style={{ background: 'rgb(40,120,235)' }} /> {tr('watered')} <i className="fsq" style={{ background: 'rgb(226,220,206)' }} /> {tr('water still to come')}</div><div className="small lg-keys"><i className="fsq" style={{ background: 'rgb(235,130,45)' }} /> {tr('stays dry')}</div></>);
   } else if (layer === 'watershed') {

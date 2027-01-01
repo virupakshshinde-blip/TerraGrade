@@ -1922,6 +1922,109 @@ const hi: Dict = {
   'Too early to call: only {0} days after the flood. Look again after {1} days.':
     'अभी कहना जल्दी है: बाढ़ को सिर्फ {0} दिन हुए हैं। {1} दिन पूरे होने पर फिर देखें।',
   'Too little crop standing on {0} to compare.': '{0} को तुलना के लायक फसल खड़ी नहीं थी।',
+  // topsoil tab
+  'A starting guess. Dig a few holes with a spade: topsoil is the darker, looser layer on top.':
+    'यह शुरुआती अंदाजा है। कुदाल से कुछ गड्ढे खोदकर देखें: ऊपरी मिट्टी गहरे रंग की और भुरभुरी परत होती है।',
+  'After the work: test the soil': 'काम के बाद: मिट्टी की जांच',
+  'All topsoil cut off': 'सारी ऊपरी मिट्टी कटेगी',
+  'Ask for pH, organic matter, phosphorus, potassium and zinc. The last three are often low where topsoil is gone.':
+    'pH, जैविक पदार्थ, फॉस्फोरस, पोटाश और जिंक की जांच मांगें। जहां ऊपरी मिट्टी हट जाती है, वहां आखिरी तीन की अक्सर कमी होती है।',
+  'Back to the design before': 'पहले वाले डिजाइन पर लौटें',
+  'Bag': 'थैली',
+  'Bag {0}, spot {1} of {2}': 'थैली {0}, जगह {1} / {2}',
+  'Before the work': 'काम से पहले',
+  'Could not make the topsoil plan ({0}).': 'ऊपरी मिट्टी की योजना नहीं बन सकी ({0})।',
+  'Crop tab': 'फसल टैब',
+  'Deep cuts scrape off the best soil, and crops there are often weaker for the first seasons. See where, before the work starts.':
+    'गहरी खुदाई सबसे अच्छी मिट्टी हटा देती है, और वहां पहले कुछ सीजन फसल अक्सर कमजोर रहती है। काम शुरू होने से पहले देखें कि ऐसा कहां होगा।',
+  'Fill or no cut': 'भराई या बिना खुदाई',
+  'Find a design that cuts less here': 'यहां कम खोदने वाला डिजाइन ढूंढें',
+  'First spot (lat, lon)': 'पहली जगह (अक्षांश, देशांतर)',
+  'Found none that leaves at least a tenth less ground bare. Plan to save the topsoil instead.':
+    'ऐसा कोई डिजाइन नहीं मिला जिसमें ऊपरी मिट्टी खोने वाली जमीन कम से कम दसवां हिस्सा घटे। इसके बजाय ऊपरी मिट्टी बचाने की योजना बनाएं।',
+  'Give the date, and the satellite can compare the crop on the deep cuts with the rest of the field.':
+    'तारीख भरें, फिर सैटेलाइट से गहरी खुदाई वाली जगह की फसल की तुलना बाकी खेत से हो सकेगी।',
+  'Ground heights: {0}.': 'जमीन की ऊंचाई: {0}।',
+  'Ground with different cuts is never mixed in one bag, or the lab result would fit neither. Spots keep clear of the lines between them where there is room.':
+    'अलग-अलग खुदाई वाली जमीन की मिट्टी एक थैली में नहीं मिलाई जाती, वरना लैब का नतीजा किसी पर सही नहीं बैठेगा। जहां जगह है, वहां नमूने की जगहें दोनों के बीच की रेखा से दूर रखी गई हैं।',
+  'Half or more cut off': 'आधी या ज्यादा कटेगी',
+  'Has the cut ground caught up?': 'क्या खुदी हुई जमीन बराबर आ गई?',
+  'Lettered dots on the map are where each bag starts. Sample after the levelling is finished, before anything is spread. Write the lab\'s answers here.':
+    'नक्शे पर अक्षर वाले बिंदु हर थैली की पहली जगह हैं। नमूने समतल करने के बाद और कुछ भी डालने से पहले लें। लैब के नतीजे यहां लिखें।',
+  'Levelling finished on': 'समतल करने का काम पूरा हुआ',
+  'Light cut': 'हल्की खुदाई',
+  'Manure or other feed for the soil': 'खाद या मिट्टी के लिए दूसरी खुराक',
+  'No ground loses all its topsoil with this design. Deepest cut: {0}.':
+    'इस डिजाइन में कहीं भी सारी ऊपरी मिट्टी नहीं कटती। सबसे गहरी खुदाई: {0}।',
+  'No picture yet of a standing crop after that date. Find some in the {0}.':
+    'उस तारीख के बाद खड़ी फसल की कोई तस्वीर अभी नहीं है। {0} में तस्वीरें ढूंढें।',
+  'No rates are set yet. Take them from the soil test and your extension office or Krishi Vigyan Kendra.':
+    'मात्रा अभी नहीं भरी गई है। इसे मिट्टी की जांच और अपने कृषि कार्यालय या कृषि विज्ञान केंद्र से लें।',
+  'On {0} the crop on the deep cuts was as green as the rest ({1} against {2}).':
+    '{0} को गहरी खुदाई वाली जगह की फसल बाकी खेत जितनी हरी थी ({1}, बाकी {2})।',
+  'On {0} the crop on the deep cuts was weaker than the rest ({1} against {2}). Test the soil there again.':
+    '{0} को गहरी खुदाई वाली जगह की फसल बाकी खेत से कमजोर थी ({1}, बाकी {2})। वहां की मिट्टी फिर जांचें।',
+  'One plane, tilted to {0}%': 'एक ही समतल, ढाल {0}%',
+  'Or save the topsoil: scrape it off the red and orange ground first ({0} {1} in place), pile it, cut that ground deeper by the same depth, then spread it back. That soil is moved twice, and the cut and fill figures do not include it.':
+    'या ऊपरी मिट्टी बचाएं: पहले लाल और नारंगी जमीन से इसे खुरचें (जमीन में {0} {1}), ढेर लगाएं, उस जमीन को उतनी ही गहराई और खोदें, फिर इसे वापस फैलाएं। यह मिट्टी दो बार ढोई जाती है, और खुदाई-भराई के आंकड़ों में यह शामिल नहीं है।',
+  'Organic matter': 'जैविक पदार्थ',
+  'Phosphorus': 'फॉस्फोरस',
+  'Potassium': 'पोटाश',
+  'Rate: {0}': 'मात्रा: {0}',
+  'Rates were typed by the user. The app does not work out a dose.':
+    'मात्रा उपयोगकर्ता ने भरी है। ऐप मात्रा तय नहीं करता।',
+  'Reading pictures…': 'तस्वीरें पढ़ रहे हैं…',
+  'Set up a design in Cut / Fill first. This tab then shows where it cuts into the topsoil.':
+    'पहले खुदाई / भराई में डिजाइन बनाएं। फिर यह टैब दिखाएगा कि ऊपरी मिट्टी कहां कटती है।',
+  'Show the spots on the map': 'नमूने की जगहें नक्शे पर दिखाएं',
+  'Soil samples': 'मिट्टी के नमूने',
+  'Spots (CSV)': 'जगहें (CSV)',
+  'Spots (GeoJSON)': 'जगहें (GeoJSON)',
+  'Spreader file (shapefile)': 'स्प्रेडर फाइल (शेपफाइल)',
+  'Spreader file: {0} blocks, {1} in all. The rate is in the RATE column, in {2}.':
+    'स्प्रेडर फाइल: {0} खंड, कुल {1}। मात्रा RATE कॉलम में है, {2} में।',
+  'Spreader width': 'स्प्रेडर की चौड़ाई',
+  'TerraGrade topsoil plan. A guide to where to dig and test, not a soil survey.':
+    'TerraGrade की ऊपरी मिट्टी की योजना। यह बताती है कि कहां खोदकर देखना और जांचना है, यह मिट्टी का सर्वे नहीं है।',
+  'The field is too small to split into samples.': 'खेत इतना छोटा है कि नमूनों में नहीं बांटा जा सकता।',
+  'The topsoil depth is the same everywhere here, which no field really is. The colours are a guide to where to dig and test, not a soil survey.':
+    'यहां ऊपरी मिट्टी की गहराई हर जगह एक मानी गई है, जबकि असल खेत में ऐसा नहीं होता। रंग बताते हैं कि कहां खोदकर देखना और जांचना है, यह मिट्टी का सर्वे नहीं है।',
+  'These change the finished slope or add steps. Check in the Drainage tab and in 3D that water still leaves where you want it.':
+    'इनसे तैयार ढाल बदलती है या सीढ़ियां बनती हैं। जल निकासी टैब और 3D में देख लें कि पानी अब भी वहीं से निकले जहां आप चाहते हैं।',
+  'This app does not suggest a dose. Type the rates your soil test and your extension office or Krishi Vigyan Kendra give you.':
+    'यह ऐप मात्रा नहीं सुझाता। मिट्टी की जांच और आपके कृषि कार्यालय या कृषि विज्ञान केंद्र की बताई मात्रा भरें।',
+  'To bring': 'कुल लाना है',
+  'To bring: {0}': 'कुल लाना है: {0}',
+  'To save the topsoil, strip {0} {1} from the red and orange ground before cutting, cut that ground deeper by the same depth, then spread it back.':
+    'ऊपरी मिट्टी बचाने के लिए खुदाई से पहले लाल और नारंगी जमीन से {0} {1} मिट्टी उतारें, उस जमीन को उतनी ही गहराई और खोदें, फिर इसे वापस फैलाएं।',
+  'To spread': 'डालना है',
+  'Topsoil': 'ऊपरी मिट्टी',
+  'Topsoil cut off': 'कटने वाली ऊपरी मिट्टी',
+  'Topsoil depth': 'ऊपरी मिट्टी की गहराई',
+  'Topsoil rescue map': 'ऊपरी मिट्टी बचाने का नक्शा',
+  'Topsoil taken as {0} deep everywhere: check with a spade. Deepest cut {1}.':
+    'ऊपरी मिट्टी हर जगह {0} गहरी मानी गई है: कुदाल से जांच लें। सबसे गहरी खुदाई {1}।',
+  'Type at least one rate first': 'पहले कम से कम एक मात्रा भरें',
+  'Use this': 'यह चुनें',
+  'What you spread': 'क्या डालेंगे',
+  'Zinc': 'जिंक',
+  'all {0} half or more {1} a little {2} none': 'सारी {0} आधी या ज्यादा {1} थोड़ी {2} बिल्कुल नहीं',
+  'cut under {0}': '{0} से कम खुदाई',
+  'cut up to {0}': '{0} तक खुदाई',
+  'cut {0} or deeper': '{0} या ज्यादा गहरी खुदाई',
+  'cut {0} to {1}': '{0} से {1} खुदाई',
+  'e.g. farmyard manure': 'जैसे गोबर की खाद',
+  'in': 'इंच',
+  'nothing taken off': 'मिट्टी नहीं हटती',
+  'ton/ac': 'टन/एकड़',
+  '{0} bags. For each bag, take a little soil at {1} spots, mix it in a clean bucket and fill the bag from that. Ask the lab how deep to sample.':
+    '{0} थैलियां। हर थैली के लिए {1} जगहों से थोड़ी-थोड़ी मिट्टी लें, साफ बाल्टी में मिलाएं और उसी से थैली भरें। कितनी गहराई से नमूना लेना है, यह लैब से पूछें।',
+  '{0} loses all its topsoil instead of {1}. Cut {2} {3}, now {4}.':
+    '{1} की जगह {0} जमीन सारी ऊपरी मिट्टी खोएगी। खुदाई {2} {3}, अभी {4}।',
+  '{0} strips, north to south (steps up to {1})': '{0} पट्टियां, उत्तर से दक्षिण ({1} तक की सीढ़ियां)',
+  '{0} strips, west to east (steps up to {1})': '{0} पट्टियां, पश्चिम से पूर्व ({1} तक की सीढ़ियां)',
+  '{0} tons': '{0} टन',
+  '⇩ Topsoil plan to print (PDF)': '⇩ छापने के लिए ऊपरी मिट्टी की योजना (PDF)',
   'Too many points: pick a wider spacing.': 'बिंदु बहुत ज्यादा हैं: दूरी बढ़ाएं।',
   'too many points: use a wider spacing or a smaller field': 'बिंदु बहुत ज्यादा हैं: दूरी बढ़ाएं या छोटा खेत लें',
   'very heavy': 'बहुत भारी',
