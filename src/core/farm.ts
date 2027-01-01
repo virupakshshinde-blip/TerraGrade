@@ -120,7 +120,7 @@ export function farmBounds(rows: { ring: LonLat[] }[]): [number, number, number,
   return Number.isFinite(s) ? [s, n, w, e] : null;
 }
 
-const csvCell = (v: string | number) => {
+export const farmCsvCell = (v: string | number) => {
   let s = String(v);
   if (/^[=+\-@\t\r]/.test(s) && typeof v === 'string') s = `'${s}`; // a field name must not run as a spreadsheet formula
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -134,7 +134,7 @@ export function farmCsv(rows: FarmRow[], U: Units): string {
   const per = us ? 'yd³/ac' : 'm³/ha';
   const head = ['Field', `Area (${U.areaUnit})`, `Perimeter (${U.distUnit})`, 'Sections', `Cut (${U.volUnit})`, `Fill (${U.volUnit})`, `Cut per area (${per})`,
     `Deepest cut (${U.depthUnit})`, `Deepest fill (${U.depthUnit})`, `Relief (${U.depthUnit})`, 'Outlets', 'Standing water (%)', 'Elevation', 'Latitude', 'Longitude', 'Saved'];
-  const lines = [head.map(csvCell).join(',')];
+  const lines = [head.map(farmCsvCell).join(',')];
   for (const r of rows) {
     const s = r.summary;
     const cpa = us ? r.cutPerHa / 0.764554858 / 2.4710538 : r.cutPerHa;
@@ -143,7 +143,7 @@ export function farmCsv(rows: FarmRow[], U: Units): string {
       s ? vol(s.cut) : '', s ? vol(s.fill) : '', s ? Math.round(cpa) : '',
       s ? dep(s.maxCut) : '', s ? dep(s.maxFill) : '', s ? dep(s.relief) : '', s ? s.outlets : '', s ? (r.wetShare * 100).toFixed(1) : '',
       s?.elevation ?? '', +r.centre[1].toFixed(6), +r.centre[0].toFixed(6), r.savedAt.slice(0, 10),
-    ].map(csvCell).join(','));
+    ].map(farmCsvCell).join(','));
   }
   return lines.join('\n') + '\n';
 }
