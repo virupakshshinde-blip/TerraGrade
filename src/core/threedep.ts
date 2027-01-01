@@ -45,7 +45,13 @@ export interface FetchOpts {
   tries?: number;
   /** Time limit per try, ms (default 30 s). */
   timeoutMs?: number;
+  /** Only the 1 m lidar terrain, and nothing where there is none. Without it the server picks an older 10 m model for cells of about 4 m and up. */
+  lidarOnly?: boolean;
+  /** Most cells to ask for in all. */
+  maxCells?: number;
 }
+
+const LIDAR_ONLY = JSON.stringify({ mosaicMethod: 'esriMosaicAttribute', sortField: 'Best', sortValue: '0', ascending: true, where: 'LowPS<2', mosaicOperation: 'MT_FIRST' });
 
 /**
  * Fetch USGS 3DEP elevation for a UTM box, already projected to that UTM zone (metres).
@@ -54,7 +60,7 @@ export interface FetchOpts {
  */
 export async function fetchThreeDep(x0: number, y0: number, x1: number, y1: number, epsg: number, cell: number, opts: FetchOpts = {}): Promise<Grid> {
   const w = Math.round((x1 - x0) / cell), h = Math.round((y1 - y0) / cell);
-  if (w * h > 1_600_000) throw new Error(tr('Area too large: draw a smaller field'));
+  if (w * h > (opts.maxCells ?? 1_600_000)) throw new Error(tr('Area too large: draw a smaller field'));
   const yTop = y0 + h * cell;
   const z = new Float32Array(w * h).fill(NaN);
   const plan = blockPlan(w, h);
@@ -66,6 +72,7 @@ export async function fetchThreeDep(x0: number, y0: number, x1: number, y1: numb
     const q = new URLSearchParams({
       bbox: `${bx0},${byTop - b.h * cell},${bx0 + b.w * cell},${byTop}`, bboxSR: String(epsg), imageSR: String(epsg), size: `${b.w},${b.h}`,
       format: 'tiff', pixelType: 'F32', noData: '-9999', interpolation: 'RSP_BilinearInterpolation', f: 'image',
+      ...(opts.lidarOnly ? { mosaicRule: LIDAR_ONLY } : {}),
     });
     let err: Error | null = null;
     for (let t = 0; t < tries; t++) {

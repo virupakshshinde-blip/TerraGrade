@@ -67,6 +67,8 @@ import { FloodAlerts } from './ui/FloodAlerts';
 import { floodGeoJson } from './core/flood';
 import { dateList, DistrictPanel, useDistrict, useDistrictLayer } from './ui/DistrictPanel';
 import { districtCsv, districtGeoJson } from './core/district';
+import { JobBoxHint, JobPanel, useJobFinder, useJobLayer } from './ui/JobFinder';
+import { type Job as FoundJob, jobsCsv, jobsGeoJson } from './core/jobFinder';
 import { CropPanel, useCrop } from './ui/CropPanel';
 import { IrrigationPanel, useIrrigation } from './ui/IrrigationPanel';
 import { floodedMask } from './core/cropHealth';
@@ -536,13 +538,21 @@ export default function App() {
   const [districtOn, setDistrictOn] = useState(false);
   const district = useDistrict();
   const districtShown = districtOn && tab === 'map' && (!closed || fieldTab === 'flood');
-  useDistrictLayer(district, districtShown, mapRef, mode === 'none', U, () => {
-    // keep the district clear of the panel: beside it on a computer, above it on a phone
+  // keep an area clear of the panel: beside it on a computer, above it on a phone
+  const panelPad = () => {
     const box = collapsed ? undefined : document.querySelector('.csx-panel')?.getBoundingClientRect();
     return !box ? { left: 70, bottom: 20 } : isPhone() ? { left: 60, bottom: window.innerHeight - box.top + 10 } : { left: box.right + 10, bottom: 20 };
-  });
+  };
+  useDistrictLayer(district, districtShown, mapRef, mode === 'none', U, panelPad);
   const districtSec = useRef<HTMLElement>(null);
   useEffect(() => { if (districtOn) districtSec.current?.scrollIntoView?.({ block: 'start' }); }, [districtOn]);
+  // job finder: every field in a box, ranked by levelling need; works with or without a field open
+  const jobs = useJobFinder(mode, setMode);
+  useJobLayer(jobs, jobs.on && tab === 'map', mode === 'none', mapRef, U, panelPad, () => { setMode('none'); if (isPhone()) setCollapsed(false); });
+  const jobsSec = useRef<HTMLElement>(null);
+  useEffect(() => { if (jobs.on && !collapsed) jobsSec.current?.scrollIntoView?.({ block: 'start' }); }, [jobs.on, collapsed]);
+  const toggleJobs = () => { const show = !jobs.on || collapsed; jobs.setOn(show); if (show) { setCollapsed(false); setDistrictOn(false); setTab('map'); } };
+  const openFound = (j: FoundJob) => { jobs.setOn(false); void useRing(j.ring, tr('Field {0}', j.id)); };
   function backToField() {
     setDistrictOn(false);
     if (!district.villages.length || !boundary.length) return;
@@ -1372,6 +1382,8 @@ export default function App() {
             farm={farmMap} onFarmPick={zoomFarm} onFarmHover={setFarmHover}
           />
 
+          {mode === 'box' && <JobBoxHint onCancel={() => { setMode('none'); if (isPhone()) setCollapsed(false); }} />}
+
           <nav className={`lbar ${barPos ? 'moved' : ''}`} aria-label={tr('Toolbar')} style={barPos ? { left: barPos.x, top: barPos.y } : undefined}>
             <button className="lbar-grip" title={tr('Drag to move the toolbar (double-click to put it back)')} aria-label={tr('Move toolbar')}
               onDoubleClick={() => { setBarPos(null); localStorage.removeItem('tg.toolbar.pos'); }}
@@ -1397,6 +1409,7 @@ export default function App() {
             <button className={mode === 'boundary' ? 'on' : ''} title={tr('Draw field area')} aria-label={tr('Draw field area')} onClick={() => { setCollapsed(false); setBoundary([]); setSectionLines([]); setMode('boundary'); setMsg(''); }}>⬚</button>
             <button className={mode === 'profile' ? 'on' : ''} title={tr('Draw elevation profile')} aria-label={tr('Draw elevation profile')} onClick={() => { addingProfile.current = false; setProfileLine([]); setMode(mode === 'profile' ? 'none' : 'profile'); }}>⟋</button>
             <button className={farmOpen ? 'on' : ''} title={tr('Farm view: all saved fields')} aria-label={tr('Farm view')} aria-pressed={farmOpen} onClick={() => { if (!farmOpen) { if (isPhone()) setCollapsed(true); fitFarm(); } setFarmOpen(!farmOpen); }}>⊞</button>
+            <button className={jobs.on ? 'on' : ''} title={tr('Job finder: fields worth levelling in an area')} aria-label={tr('Job finder')} aria-pressed={jobs.on} onClick={toggleJobs}>⚑</button>
             <i />
             {([['cutfill', '◩', 'Cut / fill'], ['drainage', '≋', 'Drainage'], ['levees', '⌇', 'Levees'], ['pond', '◍', 'Pond'], ['tile', '▦', 'Tile'], ['flood', '≈', 'Flood'], ['crop', '❦', 'Crop health'], ['water', '⛆', 'Irrigation']] as const).map(([t, ic, name]) => (
               t === 'flood' && !closed
@@ -1463,6 +1476,7 @@ export default function App() {
                   <button className={mode === 'boundary' ? 'on-out' : ''} onClick={() => { setBoundary([]); setSectionLines([]); setMode('boundary'); setMsg(''); }}>{trx('{0} Draw field area', <span className="ti">⬚</span>)}</button>
                   <label className="tool-file">{trx('{0} Import boundary{1}', <span className="ti">⇪</span>, <input type="file" accept=".kml,.geojson,.json,.zip" onChange={(e) => e.target.files?.[0] && onBoundaryFile(e.target.files[0])} />)}</label>
                   <label className="tool-file" title={tr('Drone or lidar point cloud (LAS, LAZ) or a GeoTIFF DEM from a drone, survey or Bhuvan CartoDEM')}>{trx('{0} Load elevation file{1}', <span className="ti">▦</span>, <input type="file" accept=".tif,.tiff,.las,.laz" aria-label={tr('Load elevation file')} onChange={(e) => e.target.files?.[0] && onDemFile(e.target.files[0])} />)}</label>
+                  <button className={jobs.on ? 'on-out' : ''} onClick={toggleJobs}>{trx('{0} Find fields to level', <span className="ti">⚑</span>)}</button>
                   <button onClick={openLevelPad} title={tr('Measure the field with an auto level or laser and a staff, and type the readings in')}>{trx('{0} Level survey', <span className="ti">⊥</span>)}</button>
                   {!closed && mode !== 'boundary' && <button onClick={() => { const s = sampleDataset(); setDs(s.ds); setBoundary(s.boundary); setSectionLines([]); setMode('none'); }}>{trx('{0} Load sample field', <span className="ti">◫</span>)}</button>}
                 </div>
@@ -1480,6 +1494,14 @@ export default function App() {
                   ) : <p className="muted small">{tr('No fields saved on this device yet.')}</p>}
                 </div>
               ), offline.length ? <em className="sec-n">{offline.length}</em> : null)}
+
+              {jobs.on && (
+                <section ref={jobsSec} className="sec field">
+                  <div className="sec-head static"><span>{tr('Job finder')}</span><button className="icon" aria-label={tr('Close the job finder')} onClick={() => jobs.setOn(false)}>×</button></div>
+                  <div className="sec-body"><JobPanel s={{ ...jobs, draw: () => { jobs.draw(); if (isPhone()) setCollapsed(true); } }} U={U} online={online} onOpen={openFound}
+                    onCsv={() => save('fields-to-level.csv', jobsCsv(jobs.list, U), 'text/csv')} onGeoJson={() => save('fields-to-level.geojson', jobsGeoJson(jobs.list), 'application/geo+json')} /></div>
+                </section>
+              )}
 
               {!closed && !busy && districtOn && (
                 <section ref={districtSec} className="sec field">
