@@ -41,6 +41,8 @@ import { chooseOutline, ftwOutline } from './core/fieldOutline';
 import { photoOutline } from './ui/fieldPhoto';
 import { farmRow, farmBounds, farmCsv, FieldSummary } from './core/farm';
 import { FarmView, farmColour } from './ui/FarmView';
+import { HarvestPlanner, STATE_COLOUR, stateText, useHarvest, useRouteLayer } from './ui/HarvestPlanner';
+import { routeCsv } from './core/harvest';
 import { contourLevees, leveesGeoJson, leveesKml, simplify, paddies } from './core/levees';
 import { profile, profileStats, ProfilePoint, vertexDistances, legGrades } from './core/profile';
 import { valleyDam, ringPit } from './core/pond';
@@ -235,6 +237,7 @@ export default function App() {
   }, []);
   const [farmOpen, setFarmOpen] = useState(false);
   const [farmHover, setFarmHover] = useState('');
+  const [harvestOpen, setHarvestOpen] = useState(false);
   const [panel, setPanel] = useState<string>('design');
   const [leveeOn, setLeveeOn] = useState(false);
   const [leveeSrc, setLeveeSrc] = useState<'design' | 'existing'>('existing');
@@ -1274,6 +1277,13 @@ export default function App() {
     name: r.name, ring: r.ring, colour: farmColour(r.cutPerHa), hi: r.name === farmHover,
     label: `${U.area(r.area)} ${U.areaUnit}${r.summary ? tr(' · cut {0} {1}', U.vol(r.summary.cut), U.volUnit) : ''}`,
   })) : undefined), [farmOpen, farmRows, farmHover, U]);
+  // harvest planner: the same fields, coloured by what the satellite saw and numbered in driving order
+  const harvest = useHarvest(farmRows, projects, harvestOpen);
+  useRouteLayer(harvest, harvestOpen && tab === 'map', mapRef);
+  const harvestMap = useMemo(() => (harvestOpen ? harvest.list.map((r) => ({
+    name: r.row.name, ring: r.row.ring, hi: r.row.name === farmHover, colour: r.b && !r.b.done ? STATE_COLOUR[r.look.state] : '#6b777c',
+    label: r.b?.done ? tr('done') : r.b ? `${r.order ? `${r.order} · ` : ''}${stateText(r.look.state)}` : tr('not booked'),
+  })) : undefined), [harvestOpen, harvest.list, farmHover]);
   // keep the fields clear of the side panel and the farm table when fitting the map to them
   const farmPad = () => {
     const phone = window.innerWidth <= 820;
@@ -1384,7 +1394,7 @@ export default function App() {
             onFinishBoundary={finishBoundary} onCancelBoundary={() => { setBoundary([]); setMode('none'); }}
             onEditLine={(kind, pts) => { if (kind === 'inlet') { wr.setTap(pts[0]); setCollapsed(false); } else if (kind === 'well') setWell(pts[0]); else setEdits((e) => [...e, { kind, pts }]); setMode('none'); }}
             edits={fieldTab === 'drainage' ? edits : runInlet} well={fieldTab === 'levees' ? well : null} onMap={(m) => { mapRef.current = m; }}
-            farm={farmMap} onFarmPick={zoomFarm} onFarmHover={setFarmHover}
+            farm={harvestMap ?? farmMap} onFarmPick={zoomFarm} onFarmHover={setFarmHover}
           />
 
           {mode === 'box' && <JobBoxHint onCancel={() => { setMode('none'); if (isPhone()) setCollapsed(false); }} />}
@@ -1413,8 +1423,9 @@ export default function App() {
             <button className={mode === 'snap' ? 'on' : ''} title={tr('Find field outline: tap a field')} aria-label={tr('Find field outline')} onClick={() => (mode === 'snap' ? stopSnap() : startSnap())}>⌖</button>
             <button className={mode === 'boundary' ? 'on' : ''} title={tr('Draw field area')} aria-label={tr('Draw field area')} onClick={() => { setCollapsed(false); setBoundary([]); setSectionLines([]); setMode('boundary'); setMsg(''); }}>⬚</button>
             <button className={mode === 'profile' ? 'on' : ''} title={tr('Draw elevation profile')} aria-label={tr('Draw elevation profile')} onClick={() => { addingProfile.current = false; setProfileLine([]); setMode(mode === 'profile' ? 'none' : 'profile'); }}>⟋</button>
-            <button className={farmOpen ? 'on' : ''} title={tr('Farm view: all saved fields')} aria-label={tr('Farm view')} aria-pressed={farmOpen} onClick={() => { if (!farmOpen) { if (isPhone()) setCollapsed(true); fitFarm(); } setFarmOpen(!farmOpen); }}>⊞</button>
-            <button className={jobs.on ? 'on' : ''} title={tr('Job finder: fields worth levelling in an area')} aria-label={tr('Job finder')} aria-pressed={jobs.on} onClick={toggleJobs}>⚑</button>
+            <button className={farmOpen ? 'on' : ''} title={tr('Farm view: all saved fields')} aria-label={tr('Farm view')} aria-pressed={farmOpen} onClick={() => { if (!farmOpen) { if (isPhone()) setCollapsed(true); fitFarm(); } setHarvestOpen(false); setFarmOpen(!farmOpen); }}>⊞</button>
+            <button className={harvestOpen ? 'on' : ''} title={tr('Harvest planner: which booked fields are bare, and the route')} aria-label={tr('Harvest planner')} aria-pressed={harvestOpen} onClick={() => { if (!harvestOpen) { if (isPhone()) setCollapsed(true); fitFarm(); } setFarmOpen(false); setHarvestOpen(!harvestOpen); }}>⚑</button>
+            <button className={jobs.on ? 'on' : ''} title={tr('Job finder: fields worth levelling in an area')} aria-label={tr('Job finder')} aria-pressed={jobs.on} onClick={toggleJobs}>⌕</button>
             <i />
             {([['cutfill', '◩', 'Cut / fill'], ['drainage', '≋', 'Drainage'], ['levees', '⌇', 'Levees'], ['pond', '◍', 'Pond'], ['tile', '▦', 'Tile'], ['flood', '≈', 'Flood'], ['crop', '❦', 'Crop health'], ['water', '⛆', 'Irrigation']] as const).map(([t, ic, name]) => (
               t === 'flood' && !closed
@@ -1481,7 +1492,7 @@ export default function App() {
                   <button className={mode === 'boundary' ? 'on-out' : ''} onClick={() => { setBoundary([]); setSectionLines([]); setMode('boundary'); setMsg(''); }}>{trx('{0} Draw field area', <span className="ti">⬚</span>)}</button>
                   <label className="tool-file">{trx('{0} Import boundary{1}', <span className="ti">⇪</span>, <input type="file" accept=".kml,.geojson,.json,.zip" onChange={(e) => e.target.files?.[0] && onBoundaryFile(e.target.files[0])} />)}</label>
                   <label className="tool-file" title={tr('Drone or lidar point cloud (LAS, LAZ) or a GeoTIFF DEM from a drone, survey or Bhuvan CartoDEM')}>{trx('{0} Load elevation file{1}', <span className="ti">▦</span>, <input type="file" accept=".tif,.tiff,.las,.laz" aria-label={tr('Load elevation file')} onChange={(e) => e.target.files?.[0] && onDemFile(e.target.files[0])} />)}</label>
-                  <button className={jobs.on ? 'on-out' : ''} onClick={toggleJobs}>{trx('{0} Find fields to level', <span className="ti">⚑</span>)}</button>
+                  <button className={jobs.on ? 'on-out' : ''} onClick={toggleJobs}>{trx('{0} Find fields to level', <span className="ti">⌕</span>)}</button>
                   <button onClick={openLevelPad} title={tr('Measure the field with an auto level or laser and a staff, and type the readings in')}>{trx('{0} Level survey', <span className="ti">⊥</span>)}</button>
                   {!closed && mode !== 'boundary' && <button onClick={() => { const s = sampleDataset(); setDs(s.ds); setBoundary(s.boundary); setSectionLines([]); setMode('none'); }}>{trx('{0} Load sample field', <span className="ti">◫</span>)}</button>}
                 </div>
@@ -1957,6 +1968,12 @@ export default function App() {
               onOpen={(n) => { const pr = projects.find((q) => q.name === n); if (pr) openProject(pr); }}
               onDelete={(n) => setProjects(deleteProject(n))}
               onCsv={() => save('farm-fields.csv', farmCsv(farmRows, U), 'text/csv')}
+              onSave={closed ? saveCurrent : null} defaultName={projectName || tr('Field {0}', projects.length + 1)} />
+          )}
+          {harvestOpen && (
+            <HarvestPlanner h={harvest} U={U} online={online} hover={farmHover} onHover={setFarmHover} onZoom={zoomFarm} onFitAll={fitFarm} onClose={() => setHarvestOpen(false)}
+              onCsv={() => harvest.route && save('harvest-plan.csv', routeCsv(harvest.route, farmRows), 'text/csv')}
+              mapCentre={() => { const c = mapRef.current?.getCenter(); return c ? [c.lng, c.lat] : null; }}
               onSave={closed ? saveCurrent : null} defaultName={projectName || tr('Field {0}', projects.length + 1)} />
           )}
           {fieldOk && legendOpen && !districtShown && <LegendCard cropWeak={cr.view === 'weak' && !!cr.cls} layer={layer} rendering={rendering} lo={lo} hi={hi} cfRange={cfRange} U={U} design={design} progress={progOnMap ? prog.result!.stats : null} ratio={ratio} fall={fallNow} interval={interval} sheds={sheds?.count ?? 0} onClose={() => setLegendOpen(false)} custom={designKind === 'optimised' && optRes?.r ? tr('optimised, least fall {0}%', optRes.r.flattestPct.toFixed(2)) : multiBest && design ? tr('{0} sections, each its own plane', design.n) : undefined} />}
