@@ -17,7 +17,7 @@ import { tr } from '../core/i18n';
 // markers here are labels, not controls: keep them out of the Tab order and the screen-reader button list
 L.Marker.mergeOptions({ keyboard: false });
 
-export type DrawMode = 'none' | 'boundary' | 'snap' | 'sections' | 'profile' | 'pond' | 'tile' | 'ditch' | 'dam' | 'culvert' | 'drain' | 'well'
+export type DrawMode = 'none' | 'boundary' | 'snap' | 'sections' | 'profile' | 'pond' | 'tile' | 'ditch' | 'dam' | 'culvert' | 'drain' | 'well' | 'inlet'
   | 'tmain' | 'tlat' | 'tnot' | 'tout' | 'terase';
 /** Tile edit tools: draw a main or lateral, keep tile out of an area, move the outlet, take a pipe out. */
 export type TileTool = 'tmain' | 'tlat' | 'tnot' | 'tout' | 'terase';
@@ -124,7 +124,7 @@ export interface MapViewProps extends Omit<RenderInput, 'shade'> {
   roads: boolean;
   onFinishBoundary: () => void;
   onCancelBoundary: () => void;
-  onEditLine: (kind: 'ditch' | 'dam' | 'culvert' | 'drain' | 'well', pts: Pt[]) => void;
+  onEditLine: (kind: 'ditch' | 'dam' | 'culvert' | 'drain' | 'well' | 'inlet', pts: Pt[]) => void;
   edits: { kind: string; pts: Pt[] }[];
   well: Pt | null;
   onMap?: (m: L.Map) => void;
@@ -180,7 +180,7 @@ export function MapView(p: MapViewProps) {
 
   // pixel colours for the whole grid, rebuilt when the layer or data change
   const img = useMemo(() => {
-    const im = renderImage({ g: p.g, layer: p.layer, shade: p.shade, mask: p.mask, zmin: p.zmin, zmax: p.zmax, cutfill: p.cutfill, cfRange: p.cfRange, depth: p.depth, slope: p.slope, basins: p.basins, dryT: p.dryT, wetHour: p.wetHour, flood: p.flood, floodDepth: p.floodDepth, crop: p.crop, cropCls: p.cropCls });
+    const im = renderImage({ g: p.g, layer: p.layer, shade: p.shade, mask: p.mask, zmin: p.zmin, zmax: p.zmax, cutfill: p.cutfill, cfRange: p.cfRange, depth: p.depth, slope: p.slope, basins: p.basins, dryT: p.dryT, wetHour: p.wetHour, flood: p.flood, floodDepth: p.floodDepth, crop: p.crop, cropCls: p.cropCls, runT: p.runT, runSec: p.runSec });
     // with no field drawn there is nothing of ours to show: the map-wide lidar layer covers the view
     if (!p.mask) im.data.fill(0);
     // on the map, let the imagery show outside the field
@@ -189,7 +189,7 @@ export function MapView(p: MapViewProps) {
       for (let k = 0; k < p.mask.length; k++) if (!p.mask[k]) im.data[k * 4 + 3] = Math.min(im.data[k * 4 + 3], a);
     }
     return im;
-  }, [p.g, p.layer, p.shade, p.mask, p.zmin, p.zmax, p.cutfill, p.cfRange, p.depth, p.slope, p.basins, p.dryT, p.wetHour, p.flood, p.floodDepth, p.crop, p.cropCls]);
+  }, [p.g, p.layer, p.shade, p.mask, p.zmin, p.zmax, p.cutfill, p.cfRange, p.depth, p.slope, p.basins, p.dryT, p.wetHour, p.flood, p.floodDepth, p.crop, p.cropCls, p.runT, p.runSec]);
   // flow segments in cell units, only for well-drained channels
   const flowSegs = useMemo(() => {
     const d = p.drainage, g = p.g;
@@ -254,7 +254,7 @@ export function MapView(p: MapViewProps) {
       if (q.mode === 'boundary') { if (!same(q.boundary[q.boundary.length - 1])) q.onBoundary([...q.boundary, pt]); }
       else if (q.mode === 'snap') { if (!q.snapBusy) q.onSnap?.(e.latlng.wrap().lng, e.latlng.lat); }
       else if (LINE_MODES.includes(q.mode)) setDraft((d) => (same(d[d.length - 1]) ? d : [...d, pt]));
-      else if (q.mode === 'drain' || q.mode === 'well') q.onEditLine(q.mode, [pt]);
+      else if (q.mode === 'drain' || q.mode === 'well' || q.mode === 'inlet') q.onEditLine(q.mode, [pt]);
       else if (q.mode === 'tout' || q.mode === 'terase') q.onTileEdit?.(q.mode, [pt]);
       else if (q.mode === 'none') {
         const { lat, lng } = e.latlng, v = heightAt(e.latlng);
@@ -339,8 +339,8 @@ export function MapView(p: MapViewProps) {
     imgRef.current = img;
     const key = [p.g, p.segs, p.segsDesign, p.sectionEdges, flowSegs, p.pondWater, p.layer];
     const prev = overlayKey.current;
-    // rain playback only changes the picture: repaint the tiles in place so the map never blinks
-    if (overlay.current && p.layer === 'wet' && prev && prev.length === key.length && prev.every((v, k) => v === key[k])) {
+    // rain and water playback only changes the picture: repaint the tiles in place so the map never blinks
+    if (overlay.current && (p.layer === 'wet' || p.layer === 'run') && prev && prev.length === key.length && prev.every((v, k) => v === key[k])) {
       const tiles = (overlay.current as unknown as { _tiles: Record<string, { el: HTMLCanvasElement; coords: L.Coords }> })._tiles;
       for (const t of Object.values(tiles)) paintRef.current?.(t.el, t.coords);
       return;
@@ -671,9 +671,9 @@ export function MapView(p: MapViewProps) {
           </div>
         </div>
       )}
-      {!p.tileEditing && (LINE_MODES.includes(p.mode) || p.mode === 'drain' || p.mode === 'well') && (
+      {!p.tileEditing && (LINE_MODES.includes(p.mode) || p.mode === 'drain' || p.mode === 'well' || p.mode === 'inlet') && (
         <div className="draw-hint">
-          <span>{p.mode === 'drain' ? tr('Tap where water leaves the field (a drain or inlet)') : p.mode === 'well' ? tr('Tap where the well is') : draft.length === 0 ? tr('Tap the map to place point 1{0}', p.mode === 'pond' ? (p.pondRing ? tr(' of the reservoir') : tr(' of the dam')) : p.mode === 'tile' ? tr(' of the main (top end first)') : p.mode === 'ditch' ? tr(' of the ditch') : p.mode === 'dam' ? tr(' of the dam') : p.mode === 'culvert' ? tr(' of the culvert') : p.mode === 'sections' ? tr(' of the split line (draw it right across the field)') : '') : tr('{0} point{1} · double-click or Done to finish', draft.length, draft.length > 1 ? 's' : '')}</span>
+          <span>{p.mode === 'drain' ? tr('Tap where water leaves the field (a drain or inlet)') : p.mode === 'well' ? tr('Tap where the well is') : p.mode === 'inlet' ? tr('Tap the side or the spot where the water comes in') : draft.length === 0 ? tr('Tap the map to place point 1{0}', p.mode === 'pond' ? (p.pondRing ? tr(' of the reservoir') : tr(' of the dam')) : p.mode === 'tile' ? tr(' of the main (top end first)') : p.mode === 'ditch' ? tr(' of the ditch') : p.mode === 'dam' ? tr(' of the dam') : p.mode === 'culvert' ? tr(' of the culvert') : p.mode === 'sections' ? tr(' of the split line (draw it right across the field)') : '') : tr('{0} point{1} · double-click or Done to finish', draft.length, draft.length > 1 ? 's' : '')}</span>
           <button disabled={!draft.length} onClick={() => setDraft((d) => d.slice(0, -1))}>{tr('Undo')}</button>
           <button onClick={() => setDraft([])}>{tr('Clear')}</button>
           <button className="primary" disabled={draft.length < 2 && LINE_MODES.includes(p.mode)} onClick={() => { if (draft.length >= 2) finishLine(draft); setDraft([]); }}>{tr('Done')}</button>

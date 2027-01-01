@@ -692,6 +692,20 @@ button.big{min-height:40px}
 .ir-form label{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ir-form select,.ir-form input[type]{width:58%;min-width:0;min-height:32px}
 .ir-ahead{stroke-dasharray:4 3}
+/* Water run test */
+.wr .ir-form select{width:62%}
+.wr-prog{height:6px;border-radius:3px;background:#2e3533;overflow:hidden}
+.wr-prog i{display:block;height:100%;background:var(--blue);transition:width .2s}
+.wr-table{width:100%;border-collapse:collapse}
+.wr-table th{text-align:left;font-weight:500;color:var(--muted)}
+.wr-table td,.wr-table thead th{text-align:right;padding:3px 0 3px 8px}
+.wr-table tbody tr{border-top:1px solid var(--ln)}
+.wr-line{fill:none;stroke-width:2}
+.wr-line.today{stroke:#eb822d}.wr-line.design{stroke:#4a90f0}
+.wr-key i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin:0 3px 0 6px}
+.wr-key i.today{background:#eb822d}.wr-key i.design{background:#4a90f0}
+.wr-play{display:flex;align-items:center;gap:8px}
+.wr-play input{flex:1;min-width:0}
 .ir-add{display:flex;gap:6px;margin-top:6px}
 .ir-add input[type=date]{flex:1 1 auto;min-width:0}
 .ir-add input[type=number]{width:84px}
