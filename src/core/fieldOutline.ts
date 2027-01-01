@@ -97,43 +97,23 @@ function fillRings(rings: Pt[][], w: number, h: number, inside: (i: number, j: n
 interface Piece { id: string; score: number; rings: Pt[][]; tx: number; ty: number; ext: number }
 export interface FtwField { ring: LonLat[]; score: number }
 
-/** The Fields of The World outline under a point, or null. Pieces of a field cut by tile edges are joined. */
-export async function ftwOutline(lon: number, lat: number, getTile: GetTile = ftwTile): Promise<FtwField | null> {
-  const n = 2 ** FTW_ZOOM, [px, py] = lonLatToPx(lon, lat, FTW_ZOOM), ux = px / 256, uy = py / 256;
-  const read = async (tx: number, ty: number): Promise<Piece[]> => {
-    if (ty < 0 || ty >= n) return [];
-    const data = await getTile(FTW_ZOOM, ((tx % n) + n) % n, ty);
-    const l = data && new VectorTile(new PbfReader(data)).layers.fields;
-    if (!l) return [];
-    return Array.from({ length: l.length }, (_, k) => {
-      const f = l.feature(k), score = Number(f.properties.score);
-      return { id: String(f.properties.id), score: Number.isFinite(score) ? score : 0, rings: f.loadGeometry().map((r) => r.map((q): Pt => [q.x, q.y])), tx, ty, ext: l.extent };
-    });
-  };
-  const tx0 = Math.floor(ux), ty0 = Math.floor(uy);
-  const holds = (p: Piece) => {
-    const x = (ux - p.tx) * p.ext, y = (uy - p.ty) * p.ext;
-    let c = false;
-    for (const r of p.rings) for (let k = 0, l = r.length - 1; k < r.length; l = k++)
-      if (r[k][1] > y !== r[l][1] > y && x < ((r[l][0] - r[k][0]) * (y - r[k][1])) / (r[l][1] - r[k][1]) + r[k][0]) c = !c;
-    return c;
-  };
-  const hit = (await read(tx0, ty0)).filter(holds).sort((a, b) => b.score - a.score)[0];
-  if (!hit) return null;
+/** The fields in one map tile. A field cut by the tile's edge is only there in part. */
+async function readPieces(getTile: GetTile, tx: number, ty: number): Promise<Piece[]> {
+  const n = 2 ** FTW_ZOOM;
+  if (ty < 0 || ty >= n) return [];
+  const data = await getTile(FTW_ZOOM, ((tx % n) + n) % n, ty);
+  const l = data && new VectorTile(new PbfReader(data)).layers.fields;
+  if (!l) return [];
+  return Array.from({ length: l.length }, (_, k) => {
+    const f = l.feature(k), score = Number(f.properties.score);
+    return { id: String(f.properties.id), score: Number.isFinite(score) ? score : 0, rings: f.loadGeometry().map((r) => r.map((q): Pt => [q.x, q.y])), tx, ty, ext: l.extent };
+  });
+}
 
-  // the rest of the field in the tiles it runs into
-  const pieces = [hit], seen = new Set([`${tx0},${ty0}`]);
-  for (let k = 0; k < pieces.length && seen.size < 12; k++) {
-    const p = pieces[k], pts = p.rings.flat();
-    for (const [dx, dy, over] of [[-1, 0, pts.some((q) => q[0] < 0)], [1, 0, pts.some((q) => q[0] > p.ext)], [0, -1, pts.some((q) => q[1] < 0)], [0, 1, pts.some((q) => q[1] > p.ext)]] as const) {
-      const key = `${p.tx + dx},${p.ty + dy}`;
-      if (!over || seen.has(key)) continue;
-      seen.add(key);
-      pieces.push(...(await read(p.tx + dx, p.ty + dy)).filter((q) => q.id === p.id));
-    }
-  }
+/** The outline of one field from its pieces. `at` (in tiles) is a point on the field; without it the largest part is outlined. */
+function joinPieces(pieces: Piece[], lat: number, at?: Pt): LonLat[] | null {
   // draw every piece, each only inside its own tile, on one sheet of about 1 m cells and trace the edge
-  const ext = hit.ext, all = pieces.flatMap((p) => p.rings.flat().map((q): Pt => [(p.tx - tx0) * ext + q[0], (p.ty - ty0) * ext + q[1]]));
+  const { tx: tx0, ty: ty0, ext } = pieces[0], all = pieces.flatMap((p) => p.rings.flat().map((q): Pt => [(p.tx - tx0) * ext + q[0], (p.ty - ty0) * ext + q[1]]));
   const x0 = Math.min(...all.map((q) => q[0])) - 1, y0 = Math.min(...all.map((q) => q[1])) - 1;
   const span = Math.max(Math.max(...all.map((q) => q[0])) - x0, Math.max(...all.map((q) => q[1])) - y0) + 2, step = Math.max(1, span / 2000);
   const w = Math.ceil(span / step), m = new Uint8Array(w * w);
@@ -144,12 +124,78 @@ export async function ftwOutline(lon: number, lat: number, getTile: GetTile = ft
       return x >= 0 && y >= 0 && x < ext && y < ext;
     }, m);
   }
-  const ci = Math.floor(((ux - tx0) * ext - x0) / step), cj = Math.floor(((uy - ty0) * ext - y0) / step);
-  const start = nearestSet(m, w, w, ci, cj, 3);
+  const start = at ? nearestSet(m, w, w, Math.floor(((at[0] - tx0) * ext - x0) / step), Math.floor(((at[1] - ty0) * ext - y0) / step), 3) : biggestPart(m, w, w);
   if (start < 0) return null;
   const unit = (metresPerPx(lat, FTW_ZOOM) * 256) / ext; // metres
   const ring = simplifyRing(traceMask(m, w, w, start), CORNER_TOL / unit / step);
-  return ring.length < 3 ? null : { score: hit.score, ring: ring.map(([x, y]) => pxToLonLat((tx0 + (x0 + x * step) / ext) * 256, (ty0 + (y0 + y * step) / ext) * 256, FTW_ZOOM)) };
+  return ring.length < 3 ? null : ring.map(([x, y]) => pxToLonLat((tx0 + (x0 + x * step) / ext) * 256, (ty0 + (y0 + y * step) / ext) * 256, FTW_ZOOM));
+}
+
+/** A cell of the largest blob in the mask, or -1. */
+function biggestPart(m: Uint8Array, w: number, h: number): number {
+  const seen = new Uint8Array(w * h);
+  let best = -1, most = 0;
+  for (let s = 0; s < m.length; s++) {
+    if (!m[s] || seen[s]) continue;
+    const st = [s];
+    let n = 0;
+    seen[s] = 1;
+    while (st.length) {
+      const k = st.pop()!, i = k % w;
+      n++;
+      for (const q of [i > 0 ? k - 1 : -1, i < w - 1 ? k + 1 : -1, k - w, k + w]) if (q >= 0 && q < w * h && m[q] && !seen[q]) { seen[q] = 1; st.push(q); }
+    }
+    if (n > most) { most = n; best = s; }
+  }
+  return best;
+}
+
+/** The Fields of The World outline under a point, or null. Pieces of a field cut by tile edges are joined. */
+export async function ftwOutline(lon: number, lat: number, getTile: GetTile = ftwTile): Promise<FtwField | null> {
+  const [px, py] = lonLatToPx(lon, lat, FTW_ZOOM), ux = px / 256, uy = py / 256;
+  const tx0 = Math.floor(ux), ty0 = Math.floor(uy);
+  const holds = (p: Piece) => {
+    const x = (ux - p.tx) * p.ext, y = (uy - p.ty) * p.ext;
+    let c = false;
+    for (const r of p.rings) for (let k = 0, l = r.length - 1; k < r.length; l = k++)
+      if (r[k][1] > y !== r[l][1] > y && x < ((r[l][0] - r[k][0]) * (y - r[k][1])) / (r[l][1] - r[k][1]) + r[k][0]) c = !c;
+    return c;
+  };
+  const hit = (await readPieces(getTile, tx0, ty0)).filter(holds).sort((a, b) => b.score - a.score)[0];
+  if (!hit) return null;
+
+  // the rest of the field in the tiles it runs into
+  const pieces = [hit], seen = new Set([`${tx0},${ty0}`]);
+  for (let k = 0; k < pieces.length && seen.size < 12; k++) {
+    const p = pieces[k], pts = p.rings.flat();
+    for (const [dx, dy, over] of [[-1, 0, pts.some((q) => q[0] < 0)], [1, 0, pts.some((q) => q[0] > p.ext)], [0, -1, pts.some((q) => q[1] < 0)], [0, 1, pts.some((q) => q[1] > p.ext)]] as const) {
+      const key = `${p.tx + dx},${p.ty + dy}`;
+      if (!over || seen.has(key)) continue;
+      seen.add(key);
+      pieces.push(...(await readPieces(getTile, p.tx + dx, p.ty + dy)).filter((q) => q.id === p.id));
+    }
+  }
+  const ring = joinPieces(pieces, lat, [ux, uy]);
+  return ring && { score: hit.score, ring };
+}
+
+/** Every Fields of The World outline lying wholly inside a box (west, south, east, north), and how many more the box cuts. */
+export async function ftwOutlines([west, south, east, north]: [number, number, number, number], getTile: GetTile = ftwTile): Promise<{ fields: FtwField[]; edge: number }> {
+  const [x0, y0] = lonLatToPx(west, north, FTW_ZOOM).map((v) => v / 256), [x1, y1] = lonLatToPx(east, south, FTW_ZOOM).map((v) => v / 256);
+  const tiles: Pt[] = [];
+  for (let ty = Math.floor(y0); ty <= Math.floor(y1); ty++) for (let tx = Math.floor(x0); tx <= Math.floor(x1); tx++) tiles.push([tx, ty]);
+  const byId = new Map<string, Piece[]>();
+  for (const p of (await Promise.all(tiles.map(([tx, ty]) => readPieces(getTile, tx, ty)))).flat()) byId.set(p.id, [...(byId.get(p.id) ?? []), p]);
+  const out = { fields: [] as FtwField[], edge: 0 };
+  for (const pieces of byId.values()) {
+    // tiles hold a little of their neighbours' ground too, so a field beside the tile can show up in it: count it once
+    const pts = pieces.flatMap((p) => p.rings.flat().map(([x, y]): Pt => [p.tx + x / p.ext, p.ty + y / p.ext]));
+    const ins = pts.filter(([x, y]) => x >= x0 && x <= x1 && y >= y0 && y <= y1).length;
+    if (!ins) continue;
+    const ring = ins === pts.length ? joinPieces(pieces, (south + north) / 2) : null;
+    if (ring) out.fields.push({ ring, score: Math.max(...pieces.map((p) => p.score)) }); else out.edge++;
+  }
+  return out;
 }
 
 function nearestSet(m: Uint8Array, w: number, h: number, ci: number, cj: number, r: number): number {

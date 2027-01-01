@@ -17,7 +17,7 @@ import { tr } from '../core/i18n';
 // markers here are labels, not controls: keep them out of the Tab order and the screen-reader button list
 L.Marker.mergeOptions({ keyboard: false });
 
-export type DrawMode = 'none' | 'boundary' | 'snap' | 'sections' | 'profile' | 'pond' | 'tile' | 'ditch' | 'dam' | 'culvert' | 'drain' | 'well' | 'inlet'
+export type DrawMode = 'none' | 'box' | 'boundary' | 'snap' | 'sections' | 'profile' | 'pond' | 'tile' | 'ditch' | 'dam' | 'culvert' | 'drain' | 'well' | 'inlet'
   | 'tmain' | 'tlat' | 'tnot' | 'tout' | 'terase';
 /** Tile edit tools: draw a main or lateral, keep tile out of an area, move the outlet, take a pipe out. */
 export type TileTool = 'tmain' | 'tlat' | 'tnot' | 'tout' | 'terase';

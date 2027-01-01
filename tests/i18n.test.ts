@@ -11,6 +11,7 @@ import { SOURCE_LABEL } from '../src/core/sources';
 import { TEXTURE_CLASSES } from '../src/core/soil';
 import { SOIL_GROUPS } from '../src/core/flow';
 import { SHARE_STEPS } from '../src/core/district';
+import { BANDS } from '../src/core/jobFinder';
 import { STATUS_TEXT } from '../src/core/progress';
 import { RENDERINGS } from '../src/ui/render';
 import hi from '../src/lang/hi';
@@ -38,7 +39,7 @@ export function usedKeys(): string[] {
     ...Object.values(CROPS).map((q) => q.name), ...Object.values(METHODS).map((m) => m.name), ...Object.values(COVERS).map((m) => m.name),
     ...Object.values(PAY_PRESETS).flatMap((p) => [p.label, ...p.gain.map((q) => q[0])]), 'quintal',
     ...Object.values(SOURCE_LABEL), ...TEXTURE_CLASSES, ...Object.values(SOIL_GROUPS).flatMap((g) => [g.label]),
-    ...SHARE_STEPS.map((q) => q.label).filter((l) => /[a-z]/.test(l)), ...Object.values(STATUS_TEXT), ...RENDERINGS.map((q) => q[1]),
+    ...SHARE_STEPS.map((q) => q.label).filter((l) => /[a-z]/.test(l)), ...Object.values(STATUS_TEXT), ...BANDS.flatMap((b) => [b.name, b.hint]), ...RENDERINGS.map((q) => q[1]),
     'Slow', 'Normal', 'Fast', 'Good', 'Fair', 'Poor', 'tight · costly', 'wide · slow', 'good',
     'Tap a pipe tool, then the map. The layout updates as you go.']) add(s);
   return [...keys].sort();
