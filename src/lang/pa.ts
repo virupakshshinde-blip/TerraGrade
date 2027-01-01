@@ -1970,6 +1970,109 @@ const pa: Dict = {
   'Too early to call: only {0} days after the flood. Look again after {1} days.':
     'ਹਾਲੇ ਕਹਿਣਾ ਜਲਦਬਾਜ਼ੀ ਹੈ: ਹੜ੍ਹ ਨੂੰ ਸਿਰਫ਼ {0} ਦਿਨ ਹੋਏ ਹਨ। {1} ਦਿਨ ਪੂਰੇ ਹੋਣ \'ਤੇ ਮੁੜ ਵੇਖੋ।',
   'Too little crop standing on {0} to compare.': '{0} ਨੂੰ ਤੁਲਨਾ ਜੋਗੀ ਫ਼ਸਲ ਖੜ੍ਹੀ ਨਹੀਂ ਸੀ।',
+  // topsoil tab
+  'A starting guess. Dig a few holes with a spade: topsoil is the darker, looser layer on top.':
+    'ਇਹ ਸ਼ੁਰੂਆਤੀ ਅੰਦਾਜ਼ਾ ਹੈ। ਕਹੀ ਨਾਲ ਕੁਝ ਟੋਏ ਪੁੱਟ ਕੇ ਵੇਖੋ: ਉੱਪਰਲੀ ਮਿੱਟੀ ਗੂੜ੍ਹੇ ਰੰਗ ਦੀ ਅਤੇ ਪੋਲੀ ਪਰਤ ਹੁੰਦੀ ਹੈ।',
+  'After the work: test the soil': 'ਕੰਮ ਤੋਂ ਬਾਅਦ: ਮਿੱਟੀ ਦੀ ਪਰਖ',
+  'All topsoil cut off': 'ਸਾਰੀ ਉੱਪਰਲੀ ਮਿੱਟੀ ਪੁੱਟੀ ਜਾਵੇਗੀ',
+  'Ask for pH, organic matter, phosphorus, potassium and zinc. The last three are often low where topsoil is gone.':
+    'pH, ਜੈਵਿਕ ਮਾਦਾ, ਫ਼ਾਸਫ਼ੋਰਸ, ਪੋਟਾਸ਼ ਅਤੇ ਜ਼ਿੰਕ ਦੀ ਪਰਖ ਮੰਗੋ। ਜਿੱਥੋਂ ਉੱਪਰਲੀ ਮਿੱਟੀ ਹਟ ਜਾਂਦੀ ਹੈ, ਉੱਥੇ ਆਖ਼ਰੀ ਤਿੰਨ ਦੀ ਅਕਸਰ ਘਾਟ ਹੁੰਦੀ ਹੈ।',
+  'Back to the design before': 'ਪਹਿਲਾਂ ਵਾਲੇ ਡਿਜ਼ਾਈਨ \'ਤੇ ਮੁੜੋ',
+  'Bag': 'ਥੈਲੀ',
+  'Bag {0}, spot {1} of {2}': 'ਥੈਲੀ {0}, ਥਾਂ {1} / {2}',
+  'Before the work': 'ਕੰਮ ਤੋਂ ਪਹਿਲਾਂ',
+  'Could not make the topsoil plan ({0}).': 'ਉੱਪਰਲੀ ਮਿੱਟੀ ਦੀ ਯੋਜਨਾ ਨਹੀਂ ਬਣ ਸਕੀ ({0})।',
+  'Crop tab': 'ਫ਼ਸਲ ਟੈਬ',
+  'Deep cuts scrape off the best soil, and crops there are often weaker for the first seasons. See where, before the work starts.':
+    'ਡੂੰਘੀ ਪੁਟਾਈ ਸਭ ਤੋਂ ਵਧੀਆ ਮਿੱਟੀ ਹਟਾ ਦਿੰਦੀ ਹੈ, ਅਤੇ ਉੱਥੇ ਪਹਿਲੇ ਕੁਝ ਸੀਜ਼ਨ ਫ਼ਸਲ ਅਕਸਰ ਕਮਜ਼ੋਰ ਰਹਿੰਦੀ ਹੈ। ਕੰਮ ਸ਼ੁਰੂ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਵੇਖੋ ਕਿ ਇਹ ਕਿੱਥੇ ਹੋਵੇਗਾ।',
+  'Fill or no cut': 'ਭਰਾਈ ਜਾਂ ਬਿਨਾਂ ਪੁਟਾਈ',
+  'Find a design that cuts less here': 'ਇੱਥੇ ਘੱਟ ਪੁੱਟਣ ਵਾਲਾ ਡਿਜ਼ਾਈਨ ਲੱਭੋ',
+  'First spot (lat, lon)': 'ਪਹਿਲੀ ਥਾਂ (ਅਕਸ਼ਾਂਸ਼, ਦੇਸ਼ਾਂਤਰ)',
+  'Found none that leaves at least a tenth less ground bare. Plan to save the topsoil instead.':
+    'ਅਜਿਹਾ ਕੋਈ ਡਿਜ਼ਾਈਨ ਨਹੀਂ ਮਿਲਿਆ ਜਿਸ ਵਿੱਚ ਉੱਪਰਲੀ ਮਿੱਟੀ ਗੁਆਉਣ ਵਾਲੀ ਜ਼ਮੀਨ ਘੱਟੋ-ਘੱਟ ਦਸਵਾਂ ਹਿੱਸਾ ਘਟੇ। ਇਸ ਦੀ ਥਾਂ ਉੱਪਰਲੀ ਮਿੱਟੀ ਬਚਾਉਣ ਦੀ ਯੋਜਨਾ ਬਣਾਓ।',
+  'Give the date, and the satellite can compare the crop on the deep cuts with the rest of the field.':
+    'ਤਾਰੀਖ ਭਰੋ, ਫਿਰ ਸੈਟੇਲਾਈਟ ਰਾਹੀਂ ਡੂੰਘੀ ਪੁਟਾਈ ਵਾਲੀ ਥਾਂ ਦੀ ਫ਼ਸਲ ਦੀ ਤੁਲਨਾ ਬਾਕੀ ਖੇਤ ਨਾਲ ਹੋ ਸਕੇਗੀ।',
+  'Ground heights: {0}.': 'ਜ਼ਮੀਨ ਦੀ ਉਚਾਈ: {0}।',
+  'Ground with different cuts is never mixed in one bag, or the lab result would fit neither. Spots keep clear of the lines between them where there is room.':
+    'ਵੱਖ-ਵੱਖ ਪੁਟਾਈ ਵਾਲੀ ਜ਼ਮੀਨ ਦੀ ਮਿੱਟੀ ਇੱਕ ਥੈਲੀ ਵਿੱਚ ਨਹੀਂ ਮਿਲਾਈ ਜਾਂਦੀ, ਨਹੀਂ ਤਾਂ ਲੈਬ ਦਾ ਨਤੀਜਾ ਕਿਸੇ \'ਤੇ ਵੀ ਸਹੀ ਨਹੀਂ ਬੈਠੇਗਾ। ਜਿੱਥੇ ਥਾਂ ਹੈ, ਉੱਥੇ ਨਮੂਨੇ ਦੀਆਂ ਥਾਵਾਂ ਵਿਚਕਾਰਲੀ ਲਕੀਰ ਤੋਂ ਦੂਰ ਰੱਖੀਆਂ ਗਈਆਂ ਹਨ।',
+  'Half or more cut off': 'ਅੱਧੀ ਜਾਂ ਵੱਧ ਪੁੱਟੀ ਜਾਵੇਗੀ',
+  'Has the cut ground caught up?': 'ਕੀ ਪੁੱਟੀ ਹੋਈ ਜ਼ਮੀਨ ਬਰਾਬਰ ਆ ਗਈ?',
+  'Lettered dots on the map are where each bag starts. Sample after the levelling is finished, before anything is spread. Write the lab\'s answers here.':
+    'ਨਕਸ਼ੇ \'ਤੇ ਅੱਖਰ ਵਾਲੇ ਬਿੰਦੂ ਹਰ ਥੈਲੀ ਦੀ ਪਹਿਲੀ ਥਾਂ ਹਨ। ਨਮੂਨੇ ਪੱਧਰਾ ਕਰਨ ਤੋਂ ਬਾਅਦ ਅਤੇ ਕੁਝ ਵੀ ਪਾਉਣ ਤੋਂ ਪਹਿਲਾਂ ਲਓ। ਲੈਬ ਦੇ ਨਤੀਜੇ ਇੱਥੇ ਲਿਖੋ।',
+  'Levelling finished on': 'ਪੱਧਰਾ ਕਰਨ ਦਾ ਕੰਮ ਪੂਰਾ ਹੋਇਆ',
+  'Light cut': 'ਹਲਕੀ ਪੁਟਾਈ',
+  'Manure or other feed for the soil': 'ਰੂੜੀ ਜਾਂ ਮਿੱਟੀ ਲਈ ਹੋਰ ਖ਼ੁਰਾਕ',
+  'No ground loses all its topsoil with this design. Deepest cut: {0}.':
+    'ਇਸ ਡਿਜ਼ਾਈਨ ਵਿੱਚ ਕਿਤੇ ਵੀ ਸਾਰੀ ਉੱਪਰਲੀ ਮਿੱਟੀ ਨਹੀਂ ਪੁੱਟੀ ਜਾਂਦੀ। ਸਭ ਤੋਂ ਡੂੰਘੀ ਪੁਟਾਈ: {0}।',
+  'No picture yet of a standing crop after that date. Find some in the {0}.':
+    'ਉਸ ਤਾਰੀਖ ਤੋਂ ਬਾਅਦ ਖੜ੍ਹੀ ਫ਼ਸਲ ਦੀ ਹਾਲੇ ਕੋਈ ਤਸਵੀਰ ਨਹੀਂ ਹੈ। {0} ਵਿੱਚ ਤਸਵੀਰਾਂ ਲੱਭੋ।',
+  'No rates are set yet. Take them from the soil test and your extension office or Krishi Vigyan Kendra.':
+    'ਮਾਤਰਾ ਹਾਲੇ ਨਹੀਂ ਭਰੀ ਗਈ। ਇਹ ਮਿੱਟੀ ਦੀ ਪਰਖ ਅਤੇ ਆਪਣੇ ਖੇਤੀਬਾੜੀ ਦਫ਼ਤਰ ਜਾਂ ਕ੍ਰਿਸ਼ੀ ਵਿਗਿਆਨ ਕੇਂਦਰ ਤੋਂ ਲਓ।',
+  'On {0} the crop on the deep cuts was as green as the rest ({1} against {2}).':
+    '{0} ਨੂੰ ਡੂੰਘੀ ਪੁਟਾਈ ਵਾਲੀ ਥਾਂ ਦੀ ਫ਼ਸਲ ਬਾਕੀ ਖੇਤ ਜਿੰਨੀ ਹਰੀ ਸੀ ({1}, ਬਾਕੀ {2})।',
+  'On {0} the crop on the deep cuts was weaker than the rest ({1} against {2}). Test the soil there again.':
+    '{0} ਨੂੰ ਡੂੰਘੀ ਪੁਟਾਈ ਵਾਲੀ ਥਾਂ ਦੀ ਫ਼ਸਲ ਬਾਕੀ ਖੇਤ ਨਾਲੋਂ ਕਮਜ਼ੋਰ ਸੀ ({1}, ਬਾਕੀ {2})। ਉੱਥੋਂ ਦੀ ਮਿੱਟੀ ਫਿਰ ਪਰਖੋ।',
+  'One plane, tilted to {0}%': 'ਇੱਕੋ ਪੱਧਰ, ਢਲਾਣ {0}%',
+  'Or save the topsoil: scrape it off the red and orange ground first ({0} {1} in place), pile it, cut that ground deeper by the same depth, then spread it back. That soil is moved twice, and the cut and fill figures do not include it.':
+    'ਜਾਂ ਉੱਪਰਲੀ ਮਿੱਟੀ ਬਚਾਓ: ਪਹਿਲਾਂ ਲਾਲ ਅਤੇ ਸੰਤਰੀ ਜ਼ਮੀਨ ਤੋਂ ਇਸ ਨੂੰ ਖੁਰਚੋ (ਜ਼ਮੀਨ ਵਿੱਚ {0} {1}), ਢੇਰ ਲਾਓ, ਉਸ ਜ਼ਮੀਨ ਨੂੰ ਓਨੀ ਹੀ ਡੂੰਘਾਈ ਹੋਰ ਪੁੱਟੋ, ਫਿਰ ਇਸ ਨੂੰ ਵਾਪਸ ਵਿਛਾਓ। ਇਹ ਮਿੱਟੀ ਦੋ ਵਾਰ ਢੋਈ ਜਾਂਦੀ ਹੈ, ਅਤੇ ਪੁਟਾਈ-ਭਰਾਈ ਦੇ ਅੰਕੜਿਆਂ ਵਿੱਚ ਇਹ ਸ਼ਾਮਲ ਨਹੀਂ ਹੈ।',
+  'Organic matter': 'ਜੈਵਿਕ ਮਾਦਾ',
+  'Phosphorus': 'ਫ਼ਾਸਫ਼ੋਰਸ',
+  'Potassium': 'ਪੋਟਾਸ਼',
+  'Rate: {0}': 'ਮਾਤਰਾ: {0}',
+  'Rates were typed by the user. The app does not work out a dose.':
+    'ਮਾਤਰਾ ਵਰਤੋਂਕਾਰ ਨੇ ਭਰੀ ਹੈ। ਐਪ ਮਾਤਰਾ ਤੈਅ ਨਹੀਂ ਕਰਦੀ।',
+  'Reading pictures…': 'ਤਸਵੀਰਾਂ ਪੜ੍ਹ ਰਹੇ ਹਾਂ…',
+  'Set up a design in Cut / Fill first. This tab then shows where it cuts into the topsoil.':
+    'ਪਹਿਲਾਂ ਪੁਟਾਈ / ਭਰਾਈ ਵਿੱਚ ਡਿਜ਼ਾਈਨ ਬਣਾਓ। ਫਿਰ ਇਹ ਟੈਬ ਵਿਖਾਏਗੀ ਕਿ ਉੱਪਰਲੀ ਮਿੱਟੀ ਕਿੱਥੇ ਪੁੱਟੀ ਜਾਂਦੀ ਹੈ।',
+  'Show the spots on the map': 'ਨਮੂਨੇ ਦੀਆਂ ਥਾਵਾਂ ਨਕਸ਼ੇ \'ਤੇ ਵਿਖਾਓ',
+  'Soil samples': 'ਮਿੱਟੀ ਦੇ ਨਮੂਨੇ',
+  'Spots (CSV)': 'ਥਾਵਾਂ (CSV)',
+  'Spots (GeoJSON)': 'ਥਾਵਾਂ (GeoJSON)',
+  'Spreader file (shapefile)': 'ਸਪ੍ਰੈਡਰ ਫਾਈਲ (ਸ਼ੇਪਫਾਈਲ)',
+  'Spreader file: {0} blocks, {1} in all. The rate is in the RATE column, in {2}.':
+    'ਸਪ੍ਰੈਡਰ ਫਾਈਲ: {0} ਟੁਕੜੇ, ਕੁੱਲ {1}। ਮਾਤਰਾ RATE ਕਾਲਮ ਵਿੱਚ ਹੈ, {2} ਵਿੱਚ।',
+  'Spreader width': 'ਸਪ੍ਰੈਡਰ ਦੀ ਚੌੜਾਈ',
+  'TerraGrade topsoil plan. A guide to where to dig and test, not a soil survey.':
+    'TerraGrade ਦੀ ਉੱਪਰਲੀ ਮਿੱਟੀ ਦੀ ਯੋਜਨਾ। ਇਹ ਦੱਸਦੀ ਹੈ ਕਿ ਕਿੱਥੇ ਪੁੱਟ ਕੇ ਵੇਖਣਾ ਅਤੇ ਪਰਖਣਾ ਹੈ, ਇਹ ਮਿੱਟੀ ਦਾ ਸਰਵੇ ਨਹੀਂ ਹੈ।',
+  'The field is too small to split into samples.': 'ਖੇਤ ਇੰਨਾ ਛੋਟਾ ਹੈ ਕਿ ਨਮੂਨਿਆਂ ਵਿੱਚ ਨਹੀਂ ਵੰਡਿਆ ਜਾ ਸਕਦਾ।',
+  'The topsoil depth is the same everywhere here, which no field really is. The colours are a guide to where to dig and test, not a soil survey.':
+    'ਇੱਥੇ ਉੱਪਰਲੀ ਮਿੱਟੀ ਦੀ ਡੂੰਘਾਈ ਹਰ ਥਾਂ ਇੱਕੋ ਮੰਨੀ ਗਈ ਹੈ, ਜਦਕਿ ਅਸਲ ਖੇਤ ਵਿੱਚ ਇੰਝ ਨਹੀਂ ਹੁੰਦਾ। ਰੰਗ ਦੱਸਦੇ ਹਨ ਕਿ ਕਿੱਥੇ ਪੁੱਟ ਕੇ ਵੇਖਣਾ ਅਤੇ ਪਰਖਣਾ ਹੈ, ਇਹ ਮਿੱਟੀ ਦਾ ਸਰਵੇ ਨਹੀਂ ਹੈ।',
+  'These change the finished slope or add steps. Check in the Drainage tab and in 3D that water still leaves where you want it.':
+    'ਇਹਨਾਂ ਨਾਲ ਤਿਆਰ ਢਲਾਣ ਬਦਲਦੀ ਹੈ ਜਾਂ ਪੌੜੀਆਂ ਬਣਦੀਆਂ ਹਨ। ਪਾਣੀ ਦਾ ਨਿਕਾਸ ਟੈਬ ਅਤੇ 3D ਵਿੱਚ ਵੇਖ ਲਓ ਕਿ ਪਾਣੀ ਹਾਲੇ ਵੀ ਉੱਥੋਂ ਹੀ ਨਿਕਲੇ ਜਿੱਥੋਂ ਤੁਸੀਂ ਚਾਹੁੰਦੇ ਹੋ।',
+  'This app does not suggest a dose. Type the rates your soil test and your extension office or Krishi Vigyan Kendra give you.':
+    'ਇਹ ਐਪ ਮਾਤਰਾ ਨਹੀਂ ਸੁਝਾਉਂਦੀ। ਮਿੱਟੀ ਦੀ ਪਰਖ ਅਤੇ ਤੁਹਾਡੇ ਖੇਤੀਬਾੜੀ ਦਫ਼ਤਰ ਜਾਂ ਕ੍ਰਿਸ਼ੀ ਵਿਗਿਆਨ ਕੇਂਦਰ ਦੀ ਦੱਸੀ ਮਾਤਰਾ ਭਰੋ।',
+  'To bring': 'ਕੁੱਲ ਲਿਆਉਣਾ ਹੈ',
+  'To bring: {0}': 'ਕੁੱਲ ਲਿਆਉਣਾ ਹੈ: {0}',
+  'To save the topsoil, strip {0} {1} from the red and orange ground before cutting, cut that ground deeper by the same depth, then spread it back.':
+    'ਉੱਪਰਲੀ ਮਿੱਟੀ ਬਚਾਉਣ ਲਈ ਪੁਟਾਈ ਤੋਂ ਪਹਿਲਾਂ ਲਾਲ ਅਤੇ ਸੰਤਰੀ ਜ਼ਮੀਨ ਤੋਂ {0} {1} ਮਿੱਟੀ ਲਾਹੋ, ਉਸ ਜ਼ਮੀਨ ਨੂੰ ਓਨੀ ਹੀ ਡੂੰਘਾਈ ਹੋਰ ਪੁੱਟੋ, ਫਿਰ ਇਸ ਨੂੰ ਵਾਪਸ ਵਿਛਾਓ।',
+  'To spread': 'ਪਾਉਣਾ ਹੈ',
+  'Topsoil': 'ਉੱਪਰਲੀ ਮਿੱਟੀ',
+  'Topsoil cut off': 'ਪੁੱਟੀ ਜਾਣ ਵਾਲੀ ਉੱਪਰਲੀ ਮਿੱਟੀ',
+  'Topsoil depth': 'ਉੱਪਰਲੀ ਮਿੱਟੀ ਦੀ ਡੂੰਘਾਈ',
+  'Topsoil rescue map': 'ਉੱਪਰਲੀ ਮਿੱਟੀ ਬਚਾਉਣ ਦਾ ਨਕਸ਼ਾ',
+  'Topsoil taken as {0} deep everywhere: check with a spade. Deepest cut {1}.':
+    'ਉੱਪਰਲੀ ਮਿੱਟੀ ਹਰ ਥਾਂ {0} ਡੂੰਘੀ ਮੰਨੀ ਗਈ ਹੈ: ਕਹੀ ਨਾਲ ਪਰਖ ਲਓ। ਸਭ ਤੋਂ ਡੂੰਘੀ ਪੁਟਾਈ {1}।',
+  'Type at least one rate first': 'ਪਹਿਲਾਂ ਘੱਟੋ-ਘੱਟ ਇੱਕ ਮਾਤਰਾ ਭਰੋ',
+  'Use this': 'ਇਹ ਚੁਣੋ',
+  'What you spread': 'ਕੀ ਪਾਓਗੇ',
+  'Zinc': 'ਜ਼ਿੰਕ',
+  'all {0} half or more {1} a little {2} none': 'ਸਾਰੀ {0} ਅੱਧੀ ਜਾਂ ਵੱਧ {1} ਥੋੜ੍ਹੀ {2} ਬਿਲਕੁਲ ਨਹੀਂ',
+  'cut under {0}': '{0} ਤੋਂ ਘੱਟ ਪੁਟਾਈ',
+  'cut up to {0}': '{0} ਤੱਕ ਪੁਟਾਈ',
+  'cut {0} or deeper': '{0} ਜਾਂ ਵੱਧ ਡੂੰਘੀ ਪੁਟਾਈ',
+  'cut {0} to {1}': '{0} ਤੋਂ {1} ਪੁਟਾਈ',
+  'e.g. farmyard manure': 'ਜਿਵੇਂ ਰੂੜੀ ਦੀ ਖਾਦ',
+  'in': 'ਇੰਚ',
+  'nothing taken off': 'ਮਿੱਟੀ ਨਹੀਂ ਹਟਦੀ',
+  'ton/ac': 'ਟਨ/ਏਕੜ',
+  '{0} bags. For each bag, take a little soil at {1} spots, mix it in a clean bucket and fill the bag from that. Ask the lab how deep to sample.':
+    '{0} ਥੈਲੀਆਂ। ਹਰ ਥੈਲੀ ਲਈ {1} ਥਾਵਾਂ ਤੋਂ ਥੋੜ੍ਹੀ-ਥੋੜ੍ਹੀ ਮਿੱਟੀ ਲਓ, ਸਾਫ਼ ਬਾਲਟੀ ਵਿੱਚ ਮਿਲਾਓ ਅਤੇ ਉਸੇ ਵਿੱਚੋਂ ਥੈਲੀ ਭਰੋ। ਕਿੰਨੀ ਡੂੰਘਾਈ ਤੋਂ ਨਮੂਨਾ ਲੈਣਾ ਹੈ, ਇਹ ਲੈਬ ਤੋਂ ਪੁੱਛੋ।',
+  '{0} loses all its topsoil instead of {1}. Cut {2} {3}, now {4}.':
+    '{1} ਦੀ ਥਾਂ {0} ਜ਼ਮੀਨ ਸਾਰੀ ਉੱਪਰਲੀ ਮਿੱਟੀ ਗੁਆਏਗੀ। ਪੁਟਾਈ {2} {3}, ਹੁਣ {4}।',
+  '{0} strips, north to south (steps up to {1})': '{0} ਪੱਟੀਆਂ, ਉੱਤਰ ਤੋਂ ਦੱਖਣ ({1} ਤੱਕ ਦੀਆਂ ਪੌੜੀਆਂ)',
+  '{0} strips, west to east (steps up to {1})': '{0} ਪੱਟੀਆਂ, ਪੱਛਮ ਤੋਂ ਪੂਰਬ ({1} ਤੱਕ ਦੀਆਂ ਪੌੜੀਆਂ)',
+  '{0} tons': '{0} ਟਨ',
+  '⇩ Topsoil plan to print (PDF)': '⇩ ਛਾਪਣ ਲਈ ਉੱਪਰਲੀ ਮਿੱਟੀ ਦੀ ਯੋਜਨਾ (PDF)',
   'Too many points: pick a wider spacing.': 'ਬਿੰਦੂ ਬਹੁਤ ਜ਼ਿਆਦਾ ਹਨ: ਦੂਰੀ ਵਧਾਓ।',
   'too many points: use a wider spacing or a smaller field': 'ਬਿੰਦੂ ਬਹੁਤ ਜ਼ਿਆਦਾ ਹਨ: ਦੂਰੀ ਵਧਾਓ ਜਾਂ ਛੋਟਾ ਖੇਤ ਲਓ',
   'very heavy': 'ਬਹੁਤ ਭਾਰੀ',

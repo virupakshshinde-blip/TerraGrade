@@ -7,6 +7,7 @@ import {
   daysBetween, defaultCropRange, greenStats, GreenStats, greenToGrid, innerMask, MIN_CROP, readGreen, recovery, Recovery,
   RecoveryPoint, RIPE, versus, WAIT_DAYS, weakClasses, WeakPatch, weakPatches,
 } from '../core/cropHealth';
+import { plannedCut } from '../core/topsoil';
 import { lonLatToUtm, utmToLonLat } from '../core/utm';
 import { dateText, tr } from '../core/i18n';
 import { trx } from './trx';
@@ -77,7 +78,7 @@ export function useCrop(g: Grid, mask: Uint8Array | null, zone: number, fieldKey
   const classes = useMemo(() => (inner ? good.map((r) => weakClasses(r.v!, inner.mask, r.st!)) : []), [good, inner]);
   const cls = row ? classes[good.indexOf(row)] ?? null : null;
   const low = useMemo(() => (ctx.pond ? Uint8Array.from(ctx.pond, (d) => (d > 0.03 ? 1 : 0)) : null), [ctx.pond]);
-  const cut = useMemo(() => (ctx.cutfill ? Uint8Array.from(ctx.cutfill, (d) => (d > 0.05 ? 1 : 0)) : null), [ctx.cutfill]);
+  const cut = useMemo(() => (ctx.cutfill ? plannedCut(ctx.cutfill) : null), [ctx.cutfill]);
   const patches = useMemo<WeakPatch[]>(() => (row && cls ? weakPatches(g, { v: row.v!, cls, all: classes.filter((c): c is Uint8Array => !!c), low, cut }) : []), [g, row, cls, classes, low, cut]);
   const share = useMemo(() => {
     if (!cls) return null;

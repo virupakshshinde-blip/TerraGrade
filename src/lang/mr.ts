@@ -1971,6 +1971,109 @@ const mr: Dict = {
   'Too early to call: only {0} days after the flood. Look again after {1} days.':
     'आताच सांगता येणार नाही: पुराला फक्त {0} दिवस झाले आहेत. {1} दिवस झाल्यावर पुन्हा पाहा.',
   'Too little crop standing on {0} to compare.': '{0} रोजी तुलना करण्याइतके पीक उभे नव्हते.',
+  // topsoil tab
+  'A starting guess. Dig a few holes with a spade: topsoil is the darker, looser layer on top.':
+    'हा सुरुवातीचा अंदाज आहे. कुदळीने काही खड्डे खणून पाहा: वरची माती गडद रंगाची आणि भुसभुशीत असते.',
+  'After the work: test the soil': 'कामानंतर: माती परीक्षण',
+  'All topsoil cut off': 'सर्व वरची माती निघेल',
+  'Ask for pH, organic matter, phosphorus, potassium and zinc. The last three are often low where topsoil is gone.':
+    'pH, सेंद्रिय पदार्थ, स्फुरद, पालाश आणि जस्त यांची तपासणी मागा. जिथे वरची माती निघते तिथे शेवटच्या तिन्हींची बहुधा कमतरता असते.',
+  'Back to the design before': 'आधीच्या डिझाइनवर परत जा',
+  'Bag': 'पिशवी',
+  'Bag {0}, spot {1} of {2}': 'पिशवी {0}, जागा {1} / {2}',
+  'Before the work': 'कामाआधी',
+  'Could not make the topsoil plan ({0}).': 'वरच्या मातीची योजना तयार झाली नाही ({0}).',
+  'Crop tab': 'पीक टॅब',
+  'Deep cuts scrape off the best soil, and crops there are often weaker for the first seasons. See where, before the work starts.':
+    'खोल खोदाईत सर्वात चांगली माती निघून जाते आणि तिथे पहिले काही हंगाम पीक बहुधा कमजोर राहते. काम सुरू होण्याआधी हे कुठे होईल ते पाहा.',
+  'Fill or no cut': 'भराव किंवा खोदाई नाही',
+  'Find a design that cuts less here': 'इथे कमी खोदणारे डिझाइन शोधा',
+  'First spot (lat, lon)': 'पहिली जागा (अक्षांश, रेखांश)',
+  'Found none that leaves at least a tenth less ground bare. Plan to save the topsoil instead.':
+    'वरची माती गमावणारी जमीन किमान एक दशांशाने कमी होईल असे डिझाइन सापडले नाही. त्याऐवजी वरची माती वाचवण्याचे नियोजन करा.',
+  'Give the date, and the satellite can compare the crop on the deep cuts with the rest of the field.':
+    'तारीख भरा, मग उपग्रहावरून खोल खोदाईच्या जागेवरील पिकाची उरलेल्या शेताशी तुलना करता येईल.',
+  'Ground heights: {0}.': 'जमिनीची उंची: {0}.',
+  'Ground with different cuts is never mixed in one bag, or the lab result would fit neither. Spots keep clear of the lines between them where there is room.':
+    'वेगवेगळ्या खोदाईच्या जमिनीची माती एकाच पिशवीत मिसळत नाहीत, नाहीतर प्रयोगशाळेचा निकाल कोणालाच लागू होणार नाही. जागा असेल तिथे नमुन्याच्या जागा मधल्या रेषेपासून दूर ठेवल्या आहेत.',
+  'Half or more cut off': 'अर्धी किंवा जास्त निघेल',
+  'Has the cut ground caught up?': 'खोदलेली जमीन बरोबरीला आली का?',
+  'Lettered dots on the map are where each bag starts. Sample after the levelling is finished, before anything is spread. Write the lab\'s answers here.':
+    'नकाशावरील अक्षराचे बिंदू म्हणजे प्रत्येक पिशवीची पहिली जागा. नमुने सपाटीकरणानंतर आणि काहीही टाकण्याआधी घ्या. प्रयोगशाळेचे निकाल इथे लिहा.',
+  'Levelling finished on': 'सपाटीकरण पूर्ण झाले',
+  'Light cut': 'हलकी खोदाई',
+  'Manure or other feed for the soil': 'शेणखत किंवा मातीसाठी इतर खत',
+  'No ground loses all its topsoil with this design. Deepest cut: {0}.':
+    'या डिझाइनमध्ये कुठेही सर्व वरची माती निघत नाही. सर्वात खोल खोदाई: {0}.',
+  'No picture yet of a standing crop after that date. Find some in the {0}.':
+    'त्या तारखेनंतरचे उभ्या पिकाचे चित्र अजून नाही. {0} मध्ये चित्रे शोधा.',
+  'No rates are set yet. Take them from the soil test and your extension office or Krishi Vigyan Kendra.':
+    'मात्रा अजून भरलेली नाही. ती माती परीक्षण आणि आपले कृषी कार्यालय किंवा कृषी विज्ञान केंद्राकडून घ्या.',
+  'On {0} the crop on the deep cuts was as green as the rest ({1} against {2}).':
+    '{0} रोजी खोल खोदाईच्या जागेवरील पीक उरलेल्या शेताइतकेच हिरवे होते ({1}, उरलेले {2}).',
+  'On {0} the crop on the deep cuts was weaker than the rest ({1} against {2}). Test the soil there again.':
+    '{0} रोजी खोल खोदाईच्या जागेवरील पीक उरलेल्या शेतापेक्षा कमजोर होते ({1}, उरलेले {2}). तिथली माती पुन्हा तपासा.',
+  'One plane, tilted to {0}%': 'एकच समतल, उतार {0}%',
+  'Or save the topsoil: scrape it off the red and orange ground first ({0} {1} in place), pile it, cut that ground deeper by the same depth, then spread it back. That soil is moved twice, and the cut and fill figures do not include it.':
+    'किंवा वरची माती वाचवा: आधी लाल आणि नारिंगी जमिनीवरून ती खरवडा (जमिनीत {0} {1}), ढीग करा, ती जमीन तेवढीच आणखी खोल खोदा, मग माती परत पसरा. ही माती दोनदा वाहावी लागते आणि खोदाई-भरावाच्या आकड्यांत ती धरलेली नाही.',
+  'Organic matter': 'सेंद्रिय पदार्थ',
+  'Phosphorus': 'स्फुरद',
+  'Potassium': 'पालाश',
+  'Rate: {0}': 'मात्रा: {0}',
+  'Rates were typed by the user. The app does not work out a dose.':
+    'मात्रा वापरकर्त्याने भरली आहे. अ‍ॅप मात्रा ठरवत नाही.',
+  'Reading pictures…': 'चित्रे वाचत आहे…',
+  'Set up a design in Cut / Fill first. This tab then shows where it cuts into the topsoil.':
+    'आधी खोदाई / भराव मध्ये डिझाइन तयार करा. मग वरची माती कुठे निघते ते हा टॅब दाखवेल.',
+  'Show the spots on the map': 'नमुन्याच्या जागा नकाशावर दाखवा',
+  'Soil samples': 'मातीचे नमुने',
+  'Spots (CSV)': 'जागा (CSV)',
+  'Spots (GeoJSON)': 'जागा (GeoJSON)',
+  'Spreader file (shapefile)': 'स्प्रेडर फाइल (शेपफाइल)',
+  'Spreader file: {0} blocks, {1} in all. The rate is in the RATE column, in {2}.':
+    'स्प्रेडर फाइल: {0} तुकडे, एकूण {1}. मात्रा RATE स्तंभात आहे, {2} मध्ये.',
+  'Spreader width': 'स्प्रेडरची रुंदी',
+  'TerraGrade topsoil plan. A guide to where to dig and test, not a soil survey.':
+    'TerraGrade ची वरच्या मातीची योजना. कुठे खणून पाहायचे आणि तपासायचे याचा हा अंदाज आहे, मृदा सर्वेक्षण नाही.',
+  'The field is too small to split into samples.': 'शेत इतके लहान आहे की नमुन्यांत विभागता येत नाही.',
+  'The topsoil depth is the same everywhere here, which no field really is. The colours are a guide to where to dig and test, not a soil survey.':
+    'इथे वरच्या मातीची खोली सगळीकडे सारखी धरली आहे, प्रत्यक्ष शेतात तसे नसते. रंग कुठे खणून पाहायचे आणि तपासायचे ते सांगतात, हे मृदा सर्वेक्षण नाही.',
+  'These change the finished slope or add steps. Check in the Drainage tab and in 3D that water still leaves where you want it.':
+    'यामुळे तयार उतार बदलतो किंवा पायऱ्या तयार होतात. पाणी अजूनही तुम्हाला हवे तिथूनच जाते का ते पाण्याचा निचरा टॅबमध्ये आणि 3D मध्ये पाहा.',
+  'This app does not suggest a dose. Type the rates your soil test and your extension office or Krishi Vigyan Kendra give you.':
+    'हे अ‍ॅप मात्रा सुचवत नाही. माती परीक्षण आणि आपले कृषी कार्यालय किंवा कृषी विज्ञान केंद्र सांगेल ती मात्रा भरा.',
+  'To bring': 'एकूण आणायचे',
+  'To bring: {0}': 'एकूण आणायचे: {0}',
+  'To save the topsoil, strip {0} {1} from the red and orange ground before cutting, cut that ground deeper by the same depth, then spread it back.':
+    'वरची माती वाचवण्यासाठी खोदाईआधी लाल आणि नारिंगी जमिनीवरून {0} {1} माती काढा, ती जमीन तेवढीच आणखी खोल खोदा, मग माती परत पसरा.',
+  'To spread': 'टाकायचे',
+  'Topsoil': 'वरची माती',
+  'Topsoil cut off': 'निघणारी वरची माती',
+  'Topsoil depth': 'वरच्या मातीची खोली',
+  'Topsoil rescue map': 'वरची माती वाचवण्याचा नकाशा',
+  'Topsoil taken as {0} deep everywhere: check with a spade. Deepest cut {1}.':
+    'वरची माती सगळीकडे {0} खोल धरली आहे: कुदळीने तपासा. सर्वात खोल खोदाई {1}.',
+  'Type at least one rate first': 'आधी किमान एक मात्रा भरा',
+  'Use this': 'हे निवडा',
+  'What you spread': 'काय टाकणार',
+  'Zinc': 'जस्त',
+  'all {0} half or more {1} a little {2} none': 'सर्व {0} अर्धी किंवा जास्त {1} थोडी {2} अजिबात नाही',
+  'cut under {0}': '{0} पेक्षा कमी खोदाई',
+  'cut up to {0}': '{0} पर्यंत खोदाई',
+  'cut {0} or deeper': '{0} किंवा जास्त खोल खोदाई',
+  'cut {0} to {1}': '{0} ते {1} खोदाई',
+  'e.g. farmyard manure': 'उदा. शेणखत',
+  'in': 'इंच',
+  'nothing taken off': 'माती निघत नाही',
+  'ton/ac': 'टन/एकर',
+  '{0} bags. For each bag, take a little soil at {1} spots, mix it in a clean bucket and fill the bag from that. Ask the lab how deep to sample.':
+    '{0} पिशव्या. प्रत्येक पिशवीसाठी {1} जागांवरून थोडी थोडी माती घ्या, स्वच्छ बादलीत मिसळा आणि त्यातून पिशवी भरा. किती खोलीवरून नमुना घ्यायचा ते प्रयोगशाळेला विचारा.',
+  '{0} loses all its topsoil instead of {1}. Cut {2} {3}, now {4}.':
+    '{1} ऐवजी {0} जमीन सर्व वरची माती गमावेल. खोदाई {2} {3}, सध्या {4}.',
+  '{0} strips, north to south (steps up to {1})': '{0} पट्टे, उत्तर ते दक्षिण ({1} पर्यंतच्या पायऱ्या)',
+  '{0} strips, west to east (steps up to {1})': '{0} पट्टे, पश्चिम ते पूर्व ({1} पर्यंतच्या पायऱ्या)',
+  '{0} tons': '{0} टन',
+  '⇩ Topsoil plan to print (PDF)': '⇩ छापण्यासाठी वरच्या मातीची योजना (PDF)',
   'Too many points: pick a wider spacing.': 'बिंदू खूप जास्त आहेत: जास्त अंतर निवडा.',
   'too many points: use a wider spacing or a smaller field': 'बिंदू खूप जास्त आहेत: अंतर वाढवा किंवा लहान शेत घ्या',
   'very heavy': 'अति जोरदार',
