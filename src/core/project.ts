@@ -3,6 +3,7 @@ import type { UnitSystem } from './units';
 import { validSummary, type FieldSummary } from './farm';
 import { validHaulSettings, type HaulSettings } from './haul';
 import { validPay, type PaySettings } from './payback';
+import { validTopsoil, type TopsoilSettings } from './topsoil';
 import { tr } from './i18n';
 
 export type LonLat = [number, number];
@@ -26,6 +27,17 @@ export interface SavedProject {
   haul?: HaulSettings;
   /** Payback calculator inputs. Kept in this browser only: shared job links leave them out. */
   pay?: PaySettings;
+  /** Topsoil tab settings. Kept in this browser only, like the payback inputs. */
+  topsoil?: TopsoilSettings;
+  /** Which design was in use. Saves made before this was added have none and open in whatever is set. */
+  plan?: SavedPlan;
+}
+
+export interface SavedPlan { kind: 'plane' | 'optimised'; strips: number; stripAxis: 'ns' | 'ew' }
+export function validPlan(x: unknown): SavedPlan | undefined {
+  const q = x as SavedPlan;
+  if (!q || (q.kind !== 'plane' && q.kind !== 'optimised') || !Number.isInteger(q.strips) || q.strips < 1 || q.strips > 8 || (q.stripAxis !== 'ns' && q.stripAxis !== 'ew')) return undefined;
+  return { kind: q.kind, strips: q.strips, stripAxis: q.stripAxis };
 }
 
 // Storage key kept from the app's earlier name so projects saved before the rename still open.
@@ -48,7 +60,7 @@ export function validProject(x: unknown): SavedProject | null {
   if (q.balance !== 'section' && q.balance !== 'field') return null;
   if (q.slopeMode !== 'best' && q.slopeMode !== 'fixed') return null;
   if (q.units !== 'us' && q.units !== 'metric') return null;
-  return { ...q, savedAt: typeof q.savedAt === 'string' ? q.savedAt : '', source: q.source === 'live' ? 'live' : 'sample', summary: validSummary(q.summary), haul: validHaulSettings(q.haul), pay: validPay(q.pay) };
+  return { ...q, savedAt: typeof q.savedAt === 'string' ? q.savedAt : '', source: q.source === 'live' ? 'live' : 'sample', summary: validSummary(q.summary), haul: validHaulSettings(q.haul), pay: validPay(q.pay), topsoil: validTopsoil(q.topsoil), plan: validPlan(q.plan) };
 }
 
 export function listProjects(store: Pick<Storage, 'getItem'> = localStorage): SavedProject[] {

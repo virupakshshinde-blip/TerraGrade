@@ -1,6 +1,6 @@
 import type { Grid } from '../core/grid';
 
-export type Layer = 'elevation' | 'elevshade' | 'slope' | 'cutfill' | 'ponding' | 'hillshade' | 'watershed' | 'wet' | 'flood' | 'crop';
+export type Layer = 'elevation' | 'elevshade' | 'slope' | 'cutfill' | 'ponding' | 'hillshade' | 'watershed' | 'wet' | 'flood' | 'crop' | 'topsoil';
 /** The Rendering choices in the left panel. Contour modes draw flat colour plus USGS-style contour lines. */
 export type Rendering = 'relief' | 'elevshade' | 'elevflat' | 'slope' | 'contour2' | 'contour5';
 export const RENDERINGS: [Rendering, string][] = [
@@ -101,6 +101,8 @@ export interface RenderInput {
   /** 'crop': greenness (NDVI, NaN = not seen) and, when weak spots are shown, the class of each cell (C_* from core/cropHealth). */
   crop?: Float32Array | null;
   cropCls?: Uint8Array | null;
+  /** 'topsoil': what the cut leaves (classes from core/topsoil). */
+  topsoil?: Uint8Array | null;
 }
 
 /** Greenness on the map: one hue, pale (bare) to deep green (dense crop). */
@@ -109,6 +111,8 @@ export function greenColor(ndvi: number): RGB {
   return [244 - 236 * t, 240 - 158 * t, 214 - 176 * t];
 }
 export const CROP_CLASS_COLOR: Record<number, RGB> = { 1: [8, 110, 62], 2: [245, 165, 40], 3: [208, 59, 59] };
+/** Topsoil map: pale where nothing is lost, darker the more goes (1 kept … 4 all cut off). */
+export const TOPSOIL_COLOR: Record<number, RGB> = { 1: [196, 214, 200], 2: [250, 222, 112], 3: [238, 124, 48], 4: [150, 20, 38] };
 
 /** Flood map colours: flood (deeper is darker), river/pond, would flood, cloud. */
 export function floodColor(cls: number, depth: number, shade: number): RGB | null {
@@ -172,6 +176,7 @@ export function renderImage(r: RenderInput): ImageData {
       const v = r.crop[k], cc = r.cropCls ? CROP_CLASS_COLOR[r.cropCls[k]] : undefined;
       c = Number.isNaN(v) ? [200, 202, 206] : cc ?? greenColor(v);
     }
+    if (layer === 'topsoil' && r.topsoil?.[k]) c = TOPSOIL_COLOR[r.topsoil[k]].map((x) => x * (0.85 + 0.15 * shade[k])) as RGB;
     if (!inside && layer !== 'hillshade') c = c.map((v) => v * 0.55 + 40) as RGB;
     d[k * 4] = c[0]; d[k * 4 + 1] = c[1]; d[k * 4 + 2] = c[2]; d[k * 4 + 3] = 255;
   }

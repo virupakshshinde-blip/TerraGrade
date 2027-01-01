@@ -8,7 +8,7 @@ import { tr } from '../core/i18n';
 import { trx } from './trx';
 
 /** A number box that keeps what is being typed ("0." on the way to "0.5"); 0 shows as empty. */
-function NumBox({ v, on, min = 0, max = 1e12, step, name }: { v: number; on: (v: number) => void; min?: number; max?: number; step: number | 'any'; name: string }) {
+export function NumBox({ v, on, min = 0, max = 1e12, step, name }: { v: number; on: (v: number) => void; min?: number; max?: number; step: number | 'any'; name: string }) {
   const [draft, setDraft] = useState<string | null>(null);
   return <input type="number" inputMode="decimal" aria-label={name} min={min} max={max} step={step} placeholder="0" value={draft ?? (v === 0 ? '' : String(v))}
     onChange={(e) => { setDraft(e.target.value); on(Math.min(max, Math.max(min, +e.target.value || 0))); }} onBlur={() => setDraft(null)} />;

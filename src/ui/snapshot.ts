@@ -7,7 +7,7 @@ import type { Units } from '../core/units';
 export function fieldSnapshot(o: {
   g: Grid; img: ImageData; boundary: Pt[]; edges: Segment[]; stakes: Stake[]; units: Units; sectionLabels: { i: number; j: number; n: number }[]; width?: number;
   /** Measured points drawn on top, in UTM metres, each with its own colour. */
-  dots?: { x: number; y: number; color: string }[];
+  dots?: { x: number; y: number; color: string; /** a letter in a bigger dot */ label?: string }[];
 }): string | null {
   const { g, boundary } = o;
   if (boundary.length < 3) return null;
@@ -54,7 +54,8 @@ export function fieldSnapshot(o: {
   for (const d of o.dots ?? []) {
     const [x, y] = P((d.x - g.x0) / g.cell, (g.yTop - d.y) / g.cell);
     ctx.lineWidth = Math.max(2, W / 600); ctx.strokeStyle = '#ffffff'; ctx.fillStyle = d.color;
-    ctx.beginPath(); ctx.arc(x, y, Math.max(6, W / 140), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, Math.max(6, W / 140) * (d.label ? 1.6 : 1), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    if (d.label) { ctx.font = `700 ${W / 70}px Helvetica, Arial, sans-serif`; ctx.fillStyle = '#ffffff'; ctx.fillText(d.label, x, y + 1); }
   }
   // section numbers
   ctx.font = '700 26px Helvetica, Arial, sans-serif';

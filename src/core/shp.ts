@@ -159,3 +159,27 @@ export function designShapefiles(g: Grid, surf: Float32Array, mask: Uint8Array, 
   if (prj) files.push({ name: `${name}_design_points.prj`, data: enc.encode(prj) }, { name: `${name}_boundary.prj`, data: enc.encode(prj) });
   return { zip: zipStore(files), points: recs.length };
 }
+
+/** Zones with a rate (RATE, in whatever unit the file name says), zipped, in WGS 84 lat/lon as spreader displays expect. Rings are lon/lat. */
+export function rateShapefile(zones: { ring: Pt[]; rate: number }[], name: string): Uint8Array {
+  const all = [Infinity, Infinity, -Infinity, -Infinity];
+  const recs = zones.map(({ ring }) => {
+    let a2 = 0;
+    ring.forEach(([x1, y1], k) => { const [x2, y2] = ring[(k + 1) % ring.length]; a2 += x1 * y2 - x2 * y1; });
+    const r = a2 > 0 ? [...ring].reverse() : [...ring]; // outer rings run clockwise
+    r.push(r[0]);
+    const xs = r.map((p) => p[0]), ys = r.map((p) => p[1]), bb = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    bb.forEach((v, n) => { all[n] = n < 2 ? Math.min(all[n], v) : Math.max(all[n], v); });
+    const c = new Uint8Array(48 + 16 * r.length), v = new DataView(c.buffer);
+    v.setInt32(0, 5, true); bb.forEach((b, n) => v.setFloat64(4 + 8 * n, b, true));
+    v.setInt32(36, 1, true); v.setInt32(40, r.length, true); v.setInt32(44, 0, true);
+    r.forEach(([x, y], n) => { v.setFloat64(48 + 16 * n, x, true); v.setFloat64(56 + 16 * n, y, true); });
+    return c;
+  });
+  const f = shpFiles(5, recs, all);
+  return zipStore([
+    { name: `${name}.shp`, data: f.shp }, { name: `${name}.shx`, data: f.shx },
+    { name: `${name}.dbf`, data: dbf([{ name: 'ID', len: 9, dec: 0 }, { name: 'RATE', len: 12, dec: 3 }], zones.map((z, n) => [n + 1, z.rate])) },
+    { name: `${name}.prj`, data: new TextEncoder().encode('GEOGCS["GCS_WGS_1984",DATUM["D_WGS_1984",SPHEROID["WGS_1984",6378137.0,298.257223563]],PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]]') },
+  ]);
+}
