@@ -134,7 +134,7 @@ export const areaHeights = (lon: number, lat: number, zone: number, onProgress?:
   let why = noLidar();
   if (inConus(lon, lat) || inUsOther(lon, lat)) {
     try {
-      const grid = halve(await fetchThreeDep(x0, y0, x1, y1, utmEpsg(zone), cell / 2, { lidarOnly: true, maxCells: 5_000_000, timeoutMs: 60_000, onProgress }));
+      const grid = halve(await fetchThreeDep(x0, y0, x1, y1, utmEpsg(zone), cell / 2, { lidarOnly: true, maxCells: 5_000_000, timeoutMs: 60_000, tries: 6, onProgress }));
       if (covered(grid) > 0.02) return { grid, source: '3dep' };
     } catch (e) { why = e as Error; }
   }
