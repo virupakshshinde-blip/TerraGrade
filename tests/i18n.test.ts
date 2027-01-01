@@ -5,6 +5,7 @@ import { newClaim, PHOTO_KINDS, steps } from '../src/core/claim';
 import { WARN_TEXT } from '../src/core/floodForecast';
 import { FIX_LABEL } from '../src/core/nmea';
 import { CROPS, METHODS } from '../src/core/irrigation';
+import { COVERS } from '../src/core/waterRun';
 import { PAY_PRESETS } from '../src/core/payback';
 import { SOURCE_LABEL } from '../src/core/sources';
 import { TEXTURE_CLASSES } from '../src/core/soil';
@@ -35,7 +36,7 @@ export function usedKeys(): string[] {
   const c = { ...newClaim('x', [], 'x', new Date(0)), cause: 'manmade' as const };
   for (const s of [...PHOTO_KINDS.flatMap((k) => [k.name, k.hint]), ...steps(c).map((s) => s.text), ...Object.values(WARN_TEXT), ...Object.values(FIX_LABEL),
     'N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW', 'heavy', 'very heavy', 'extremely heavy',
-    ...Object.values(CROPS).map((q) => q.name), ...Object.values(METHODS).map((m) => m.name),
+    ...Object.values(CROPS).map((q) => q.name), ...Object.values(METHODS).map((m) => m.name), ...Object.values(COVERS).map((m) => m.name),
     ...Object.values(PAY_PRESETS).flatMap((p) => [p.label, ...p.gain.map((q) => q[0])]), 'quintal',
     ...Object.values(SOURCE_LABEL), ...TEXTURE_CLASSES, ...Object.values(SOIL_GROUPS).flatMap((g) => [g.label]),
     ...SHARE_STEPS.map((q) => q.label).filter((l) => /[a-z]/.test(l)), ...Object.values(STATUS_TEXT), ...BANDS.flatMap((b) => [b.name, b.hint]), ...RENDERINGS.map((q) => q[1]),
