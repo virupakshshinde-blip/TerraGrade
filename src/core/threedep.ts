@@ -65,7 +65,7 @@ export async function fetchThreeDep(x0: number, y0: number, x1: number, y1: numb
   const z = new Float32Array(w * h).fill(NaN);
   const plan = blockPlan(w, h);
   const tries = opts.tries ?? 3, timeoutMs = opts.timeoutMs ?? 30_000;
-  let done = 0;
+  let done = 0, failed = false;
   opts.onProgress?.(0, plan.length);
   await pool(plan.map((b) => async () => {
     const bx0 = x0 + b.c * cell, byTop = yTop - b.r * cell;
@@ -75,8 +75,12 @@ export async function fetchThreeDep(x0: number, y0: number, x1: number, y1: numb
       ...(opts.lidarOnly ? { mosaicRule: LIDAR_ONLY } : {}),
     });
     let err: Error | null = null;
-    for (let t = 0; t < tries; t++) {
-      if (t) await new Promise((r) => setTimeout(r, 1500 * t));
+    for (let t = 0; t < tries && !failed; t++) {
+      if (t) {
+        await new Promise((r) => setTimeout(r, 1500 * t));
+        if (failed) return;
+        q.set('try', String(t + 1)); // a new address: a failed answer seems to be kept for a while under the old one
+      }
       try {
         const r = await fetchWithTimeout(`${THREEDEP_URL}?${q}`, timeoutMs);
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -92,7 +96,8 @@ export async function fetchThreeDep(x0: number, y0: number, x1: number, y1: numb
         break;
       } catch (e) { err = e as Error; }
     }
-    if (err) throw err;
+    if (err) { failed = true; throw err; }
+    if (failed) return;
     opts.onProgress?.(++done, plan.length);
   }), 4);
   return { w, h, cell, x0, yTop, z };
